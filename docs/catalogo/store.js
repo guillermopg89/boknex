@@ -86,6 +86,7 @@ function display(){
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',a.name),play=a.source==='play';
   const icon=create('i',a.id==='com.caderazo.app'?'◉':a.name[0].toUpperCase());icon.className='glyph'+(play?' sport':'');icon.setAttribute('aria-hidden','true');
+  if(item){const version=create('small','v'+item.manifest.version+' · '+(item.manifest.artifact.bytes/1048576>=1?(item.manifest.artifact.bytes/1048576).toFixed(1)+' MiB':Math.ceil(item.manifest.artifact.bytes/1024)+' KiB'));version.style.color='#87e3bf';name.append(version)}
   name.append(create('small',a.author+' · '+(android(a)?'Android':item?.manifest.details?.platform==='any'?translate('Web · Descargar'):translate('Ordenador'))));
   if(pending.includes(a.id)){
    const tag=create('small',translate('Actualización disponible'));

@@ -105,8 +105,36 @@ $('publish').onclick=async()=>{
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({schema:1,envelope,publicPem})))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length<=8183)$('share').href='./#package='+code;
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
-  say('','');show('done');
+  say('','');show('done');offerListing(envelope,identity.signer);
  }catch{
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
  }finally{window.removeEventListener('beforeunload',warn);identity=null;account?.free?.();session=null;account=null}
 };
+
+import {catalogDraft,eligible} from './catalog-draft.mjs';
+
+function offerListing(release,signer){
+ const allowed=eligible(release.manifest.artifact);
+ $('listing').hidden=false;
+ $('copyOption').hidden=!allowed;$('onlyListing').hidden=allowed;
+ $('allowCopy').checked=false;
+ let generation=0;
+ const reset=()=>{
+  generation++;$('issue').hidden=true;$('issue').removeAttribute('href');$('listingStatus').textContent='';
+ };
+ $('listingForm').oninput=reset;
+ $('listingForm').onsubmit=async e=>{
+  e.preventDefault();reset();
+  const ticket=generation;
+  const values=Object.fromEntries(['title','author','url','description'].map(id=>[id,$(id).value.trim()]));
+  try{
+   const {title:name,author,url,description}=values;
+   const draft=await catalogDraft({name,author,url,description},{release,signer,authorizeCopy:allowed&&$('allowCopy').checked});
+   if(ticket!==generation)return;
+   $('listingStatus').textContent=draft.preview+(draft.proof?' · '+release.manifest.artifact.name+' · '+release.manifest.version+' · '+t('Signed request','Solicitud firmada'):' · '+t('Listing only','Solo ficha'));
+   $('issue').href=draft.href;$('issue').hidden=false;
+  }catch{
+   if(ticket===generation)$('listingStatus').textContent=t('Check the public URL and use plain text without contact details. If the release expired, request a listing only.','Revisa la URL pública y usa texto sin datos de contacto. Si la versión caducó, solicita solo la ficha.');
+  }
+ };
+}

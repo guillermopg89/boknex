@@ -71,3 +71,11 @@ node src/sia-review.mjs check ../private/sia-review.json ../private/boknex-submi
 ### En español
 
 Exporta la ficha en Studio y utiliza el manifiesto firmado de tu propia cuenta de Sia. Ejecuta el primer comando solo si autorizas las descargas públicas y aceptas los posibles costes en tu cuenta. **Abre únicamente sia-review.json en el formulario público.** El archivo boknex-submission.json permite descargar la versión y debe permanecer privado. El segundo comando comprueba que ambos archivos corresponden a la misma solicitud. La aprobación es manual.
+
+### From a private release to a public listing
+
+After a verified upload, expand **Request a catalog listing**. Enter the public project page and review the draft. Submitting on GitHub is a separate public action. A listing alone links to your project.
+
+For a ZIP or TAR.GZ up to 95 MiB, you can separately authorize a public HTTPS copy for 90 days. Make the identical archive available on the project's public release page. Studio signs a new public manifest and includes the proof in the draft. Never post the private package, access file or Sia link.
+
+The reviewer must verify the publisher fingerprint independently, check the request digest and obtain the exact named archive from the public project. Use the existing approval workflow. A submitted issue alone cannot change either signed feed. Expiration of a private share does not remove a public copy.

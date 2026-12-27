@@ -40,4 +40,20 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <section id="done" hidden><h2 data-i="Verified and signed|Verificado y firmado"></h2>
 <p data-i="Save a copy or go straight to the link and QR code. Keep your .boknex file private.|Guarda una copia o abre directamente el enlace y el QR. Mantén en privado el archivo .boknex."></p>
 <button id="save" data-i="Save signed package|Guardar paquete firmado"></button> <a id="share" href="./#share" data-i="Share →|Compartir →"></a></section>
+<section id="listing" hidden>
+<details><summary data-i="Request a catalog listing|Solicitar inclusión en el catálogo"></summary>
+<p data-i="Optional. After review, anyone can find your app without an invitation. Only enter public information. Never attach your access file or private package.|Opcional. Tras la aprobación, cualquiera podrá encontrar tu app sin invitación. Usa solo información pública. Nunca adjuntes el archivo de acceso ni el paquete privado."></p>
+<form id="listingForm">
+<label><span data-i="App name|Nombre de la app"></span><input id="title" maxlength="60" required></label>
+<label><span data-i="Public publisher name|Nombre público del desarrollador"></span><input id="author" maxlength="60" required></label>
+<label><span data-i="Public GitHub or Google Play page|Página pública en GitHub o Google Play"></span><input id="url" type="url" required placeholder="https://github.com/user/app"></label>
+<label><span data-i="What does your app do?|¿Qué hace tu app?"></span><input id="description" maxlength="280" required></label>
+<label id="copyOption" hidden><input type="checkbox" id="allowCopy" autocomplete="off"> <span data-i="Also sign a request for a public HTTPS copy for 90 days. The reviewer needs the same archive from your public project page. Its file name, version and checksum will be public.|Firmar también una solicitud de copia pública por HTTPS durante 90 días. El revisor necesita el mismo archivo en tu página pública. El nombre del archivo, la versión y la suma de comprobación serán públicos."></span></label>
+<p id="onlyListing" data-i="Listing only. Download requests require a ZIP or TAR.GZ up to 95 MiB.|Solo ficha. La descarga directa requiere un ZIP o TAR.GZ de hasta 95 MiB."></p>
+<button data-i="Preview request|Revisar solicitud"></button>
+</form>
+<output id="listingStatus" role="status"></output>
+<a class="go" id="issue" hidden target="_blank" rel="noopener noreferrer" data-i="Review on GitHub ↗|Revisar en GitHub ↗"></a>
+<p data-i="GitHub will make the request public when you submit it. The private Sia link stays out of the request.|GitHub hará pública la solicitud cuando la envíes. El enlace privado de Sia queda fuera de la solicitud."></p>
+</details></section>
 <script type="module" src="./publish.mjs"></script></html>

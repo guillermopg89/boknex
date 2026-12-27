@@ -96,3 +96,38 @@ test('catalog checks on resume and reconnect, waits for visibility and idle tran
  now+=905000;await tick();assert.equal(checks,4);
  stop();now+=70000;await emit(events,'pageshow');assert.equal(checks,4);
 });
+
+import {catalogDraft,eligible} from '../docs/portal/catalog-draft.mjs';
+import {publicReleases} from '../docs/catalogo/download.js';
+import {createPublicKey} from 'node:crypto';
+import {normalizeManifest} from '../docs/portal/manifest-schema.mjs';
+test('private upload to public request, approval and anonymous catalog',async t=>{
+ const {initial,first,approve,op}=await setup(t);
+ const author=key();
+ const signer={publicPem:createPublicKey(author).export({format:'pem',type:'spki'}),privateKey:author.toCryptoKey('Ed25519',false,['sign'])};
+ const original=first.proof.entry.envelope.manifest;
+ const manifest=normalizeManifest({...original,artifact:{...original.artifact,objectId:'private-origin-id',sharingSeed:'e'.repeat(64)}});
+ const release={manifest,signature:sign(null,Buffer.from(JSON.stringify(manifest)),author).toString('hex')};
+ const app=first.proof.app;
+ const request=await catalogDraft(app,{release,signer});
+ assert.equal(request.proof,undefined);
+ assert.ok(!new URL(request.href).searchParams.has('receipt'));
+ const opts={release,signer,authorizeCopy:true};
+ const draft=await catalogDraft(app,opts);
+ const query=new URL(draft.href).searchParams;
+ const proof=JSON.parse(query.get('description').split('\n\n')[1]);
+ assert.ok(!decodeURIComponent(draft.href).includes(manifest.artifact.sharingSeed));
+ assert.ok(!decodeURIComponent(draft.href).includes(manifest.artifact.objectId));
+ const {fingerprint,receipt}=await inspectProof(proof);
+ assert.equal(receipt,query.get('receipt'));
+ const decision={...first,proof,pin:fingerprint,receipt};
+ await assert.rejects(approve(initial,{...decision,pin:'0'.repeat(64)}));
+ const output=await approve(initial,decision);
+ const operator=createPublicKey(op).export({format:'der',type:'spki'}).toString('base64');
+ const listed=await publicReleases(output.downloads,operator,{getItem:()=>null,setItem(){}},output.listings.data.apps);
+ assert.equal(listed.get(first.id).manifest.artifact.sha256,original.artifact.sha256);
+ assert.equal(listed.get(first.id).transport,'https');
+ await assert.rejects(catalogDraft(app,{...opts,release:{...release,signature:'0'.repeat(128)}}));
+ assert.equal(eligible({name:'x.apk',bytes:12}),false);
+ assert.equal(eligible({name:'x.zip',bytes:95*1024**2+1}),false);
+});
