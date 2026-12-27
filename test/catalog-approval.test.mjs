@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign,createHash} from 'node:crypto';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {initialize,stage,writeStage} from '../src/catalog-approval.mjs';
+import {prepareProof} from '../src/public-review.mjs';
+import {inspectProof} from '../docs/portal/proof.js';
+const key=()=>generateKeyPairSync('ed25519').privateKey;
+async function setup(t){
+ const dir=await mkdtemp(join(tmpdir(),'review-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const file=join(dir,'demo.zip');await writeFile(file,'example');
+ const op=key(),author=key(),expiresAt=new Date(Date.now()+3600000).toISOString();
+ const signData=(domain,data)=>({data,signature:sign(null,Buffer.from(domain+'\n'+JSON.stringify(data)),op).toString('base64')});
+ const initial=await initialize({listings:signData('boknex-list-v1',{schema:1,revision:1,apps:[]}),downloads:signData('boknex-delivery-v1',{revision:1,entries:[],expiresAt})},op);
+ async function request(sequence,privateKey=author){
+  const app={name:'Demo',author:'Example',url:'https://github.com/example/demo',description:'An example'};
+  const draft={metadata:{schema:2,project:'demo',version:'1.0.'+sequence,sequence,expiresAt,details:{platform:'any',architecture:'any',notes:'Test'}},expectedArtifact:{name:'demo.zip',bytes:7,sha256:createHash('sha256').update('example').digest('hex')}};
+  const proof=await prepareProof(app,draft,privateKey,file);
+  const {fingerprint,receipt}=await inspectProof(proof);
+  return {action:'approve',id:'example/demo',file,pin:fingerprint,receipt,proof};
+ }
+ const first=await request(1);
+ const approve=(state,decision)=>stage(state,state.head,op,decision);
+ return {initial,first,approve,request,dir,op};
+}
+test('approval, update and withdrawal retain a signed high-water mark',async t=>{
+ const {initial,first,approve,request,dir}=await setup(t);
+ const one=await approve(initial,first);
+ assert.equal(one.listings.data.apps[0].name,'Demo');
+ await writeStage(join(dir,'out'),one);
+ const output=join(dir,'out','public');
+ assert.equal(await readFile(join(output,'files',one.artifact.sha256,'demo.zip'),'utf8'),'example');
+ await assert.rejects(readFile(join(output,'ledger.json')));
+ await assert.rejects(approve(one,first));
+ await assert.rejects(approve(one,await request(2,key())));
+ const two=await approve(one,await request(2));
+ const remove={action:'withdraw',id:first.id,sequence:2};
+ await assert.rejects(approve(two,{...remove,sequence:1}));
+ const withdrawn=await approve(two,remove);
+ assert.equal(withdrawn.listings.data.apps.length,0);
+ assert.equal(withdrawn.downloads.data.entries.length,0);
+ assert.equal(withdrawn.ledger.data.records[0].sequence,2);
+ await assert.rejects(approve(withdrawn,await request(3)));
+});
+test('refuses forged history, stale heads, unapproved actions and changed artifacts',async t=>{
+ const {initial,first,approve,op,dir}=await setup(t);
+ const one=await approve(initial,first);
+ await assert.rejects(stage(initial,one.head,op,first));
+ await assert.rejects(approve(initial,{...first,action:'pending'}));
+ await assert.rejects(approve(initial,{...first,id:'other/demo'}));
+ await assert.rejects(approve(initial,{...first,action:'adopt'}));
+ await assert.rejects(approve(initial,{...first,pin:'0'.repeat(64)}));
+ const forged=structuredClone(initial);forged.listings.data.revision=90;
+ await assert.rejects(approve(forged,first));
+ await writeFile(first.file,'changed');
+ await assert.rejects(writeStage(join(dir,'bad'),one));
+ await assert.rejects(readFile(join(dir,'bad','head.txt')));
+});

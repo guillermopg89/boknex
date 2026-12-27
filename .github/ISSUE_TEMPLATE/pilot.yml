@@ -1,0 +1,36 @@
+name: Test two releases with Boknex
+description: Volunteer for an independent developer pilot or report your results. This issue is public.
+title: "[Pilot] "
+body:
+  - type: markdown
+    attributes:
+      value: "Try the signed review workflow with two releases of your own project. Share public metadata only. Never include a private key, an APK, a private package, personal contact data or a download capability. Volunteering does not authorize distribution."
+  - type: input
+    id: project
+    attributes:
+      label: Public project URL
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Progress
+      options:
+        - I would like to try the pilot
+        - I tested the first release
+        - I tested both releases
+        - I need help
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What worked or stopped you?
+      description: Include version numbers and public steps to reproduce where relevant.
+  - type: checkboxes
+    id: participation
+    attributes:
+      label: Participation
+      options:
+        - label: I work on this project and volunteer to discuss the pilot here.
+          required: true

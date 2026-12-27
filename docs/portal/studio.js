@@ -163,3 +163,5 @@ $('copyJSON').onclick=async()=>{
  try{await navigator.clipboard.writeText(field.value);$('validation').textContent=t('JSON copiado.','JSON copied.')}
  catch{field.focus();field.select();$('validation').textContent=t('Copia el texto seleccionado.','Copy the selected text.')}
 };
+
+if(location.hash==='#pilot'){$('pilot').open=true;$('pilot').scrollIntoView()}
