@@ -1,0 +1,38 @@
+name: Request a public app listing
+description: Suggest your published application for review. Requests are public.
+title: "[Catalog] "
+body:
+  - type: markdown
+    attributes:
+      value: "Only public Google Play or GitHub listings. Do not include private links, access keys, APKs or personal data. A request does not guarantee inclusion."
+  - type: input
+    id: app
+    attributes:
+      label: Application name
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Public publisher name
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Public Google Play or GitHub URL
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What does your application do?
+    validations:
+      required: true
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Authorization
+      options:
+        - label: I represent this project and authorize Boknex to list its public name, description, publisher and public URL.
+          required: true
