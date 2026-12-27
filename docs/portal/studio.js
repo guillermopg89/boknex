@@ -15,28 +15,40 @@ function tab(id){
 }
 function row(parent,name,info,button){
  const el=document.createElement('article'),i=document.createElement('i'),text=document.createElement('div'),desc=document.createElement('small');
- i.textContent=name.slice(0,1).toUpperCase();text.textContent=name;desc.textContent=info;text.append(desc);el.append(i,text);if(button)el.append(button);parent.append(el);
+ el.className='tile';i.innerHTML=name==='Caderazo'?'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M5 7q8 2 9 14M4 16Q17 15 18 5M9 4q2 8 12 9"/></svg>':name==='Bobak IPTV'?'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v13H3zM8 21h8M10 9l4 2.5-4 2.5z"/></svg>':'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-5"/></svg>';text.textContent=name;desc.textContent=info;text.append(desc);el.append(i,text);if(button)el.append(button);parent.append(el);
 }
 function render(){
  document.documentElement.lang=en?'en':'es';$('lang').textContent=t('English','Español');
  for(const e of document.querySelectorAll('[data-t]'))e.textContent=e.dataset.t.split('|')[+en];
- $('list').replaceChildren();$('rows').replaceChildren();
+ $('filter').placeholder=t('Buscar aplicación','Search apps');$('list').replaceChildren();$('rows').replaceChildren();
  for(const [name,id,info] of entries){
  if(!name.toLowerCase().includes($('filter').value.trim().toLowerCase()))continue;
  const reader=id==='boknex-reader',a=document.createElement(reader?'a':'button');
  if(reader){a.href='https://github.com/guillermopg89/boknex';a.textContent=t('Código','Source');a.className='action'}
- else{a.textContent=t('Preparar','Prepare');a.onclick=()=>{$('project').value=id;tab('studio')}}
- row($('list'),name,info+(reader?'':t(' · Ejemplo sin APK pública',' · Sample without public APK')),a);
+ else{a.textContent=t('Preparar','Prepare');a.onclick=()=>{setProject(id);tab('studio')}}
+ row($('list'),name,info+(reader?'':t(' · Ejemplo',' · Example')),a);
  }
  const history=rows();
- for(const r of history)row($('rows'),r.project+' · '+r.version,(r.kind==='draft'?t('Borrador','Draft'):t('Firma comprobada','Signature checked'))+' · #'+r.sequence+' · '+r.bytes+' B');
+ for(const r of history){
+ const next=document.createElement('button');next.textContent='+1';next.title=t('Preparar otra versión','Prepare next release');next.setAttribute('aria-label',next.title+' '+r.project);
+ next.onclick=()=>{setProject(r.project);$('version').focus()};
+ row($('rows'),r.project+' · '+r.version,(r.kind==='draft'?t('Borrador','Draft'):t('Firma comprobada','Signature checked'))+' · #'+r.sequence,next);
+ }
  $('clear').hidden=!history.length;
  $('stats').textContent=new Set(history.map(r=>r.project)).size+t(' proyectos · ',' projects · ')+history.length+t(' registros · ',' entries · ')+history.reduce((s,r)=>s+r.bytes,0)+t(' bytes procesados',' bytes processed');
 }
-$('clear').onclick=()=>{localStorage.removeItem('studio-v1');render()};
+function setProject(id){
+ $('project').value=id;
+ const prior=rows().filter(r=>r.project===id).sort((a,b)=>b.sequence-a.sequence)[0];
+ $('seq').value=prior?prior.sequence+1:1;
+ const version=prior?.version?.match(/^(\d+)\.(\d+)\.(\d+)$/);
+ $('version').value=version?version[1]+'.'+version[2]+'.'+(Number(version[3])+1):prior?'':'0.1.0';
+ $('artifact').value='';$('notes').value='';$('msg').textContent='';
+}
+$('clear').onclick=()=>{if(!confirm(t('¿Borrar el historial local?','Clear local history?')))return;localStorage.removeItem('studio-v1');render()};
 $('lang').onclick=()=>{en=!en;render()};$('filter').oninput=render;
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
-$('new').onclick=()=>tab('studio');
+$('new').onclick=()=>{setProject($('project').value);tab('studio')};
 $('prepare').onsubmit=async e=>{
  e.preventDefault();const f=$('artifact').files[0];
  try{
@@ -45,8 +57,9 @@ $('prepare').onsubmit=async e=>{
  const expectedArtifact={name:f.name,bytes:f.size,sha256:hex(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))};
  const m=normalizeManifest({...metadata,artifact:{...expectedArtifact,indexer:'https://sia.storage',objectId:'pending',sharingSeed:'0'.repeat(64)}});
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({metadata,expectedArtifact},null,2)],{type:'application/json'}));a.download=m.project+'-'+m.sequence+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
- record(m,'draft');$('msg').textContent=t('Borrador exportado. No se ha subido el archivo.','Draft exported. No upload occurred.');
+ record(m,'draft');$('seq').value=m.sequence+1;$('msg').textContent=t('Borrador exportado. No se ha subido el archivo.','Draft exported. No upload occurred.');
  }catch{$('msg').textContent=t('Revisa el tamaño, el nombre del archivo y la versión (1.0.0).','Check size, file name and version (1.0.0).')}
+ $('msg').scrollIntoView({block:'center'});
 };
 async function openPackage(promise){
  const token=++pending;link='';$('ready').hidden=true;$('qr').hidden=true;$('msg').textContent='';
