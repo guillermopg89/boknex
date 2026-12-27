@@ -1,0 +1,20 @@
+# Release notes
+
+## 0.2.0-preview.1 · 2026-12-27
+
+Boknex Reader now checks two signed releases of one project in a single run. [Run the pilot](PILOT.md) with generated offline samples or authorized Sia objects.
+
+- Checks the trusted publisher key, project, sequence floor, distinct versions, expiry and combined payload limit before network reads.
+- Checks the payload digests and rejects a release that expires during verification.
+- Prints a minimal local summary. No automatic reporting or installation.
+- Adds a public feedback form that separates offline testing from actual Sia use.
+
+### Maintainer verification
+
+A controlled test on 27 December 2026 read two temporary Sia shares through the same command shipped in this preview. The payloads were the existing web Reader releases 1.0.1 and 1.0.2, totaling 13,909 bytes. Both signatures and digests verified. The maintainer then revoked both shares, removed the two test objects and confirmed the storage quota returned to its prior level.
+
+This is internal functional evidence. It does not measure independent adoption, public Sia traffic, network overhead or operating costs. The two test capabilities have expired or been revoked. To repeat the test, use your own authorized materials.
+
+### Limits
+
+This is a source preview for Node.js 24. Direct Sia reads require the optional SDK and permission from the account owner. The catalog continues to deliver its public files through HTTPS. Android builds remain private. Report sensitive problems through [the security channel](SECURITY.md).

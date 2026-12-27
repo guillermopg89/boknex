@@ -1,10 +1,22 @@
 # Boknex Reader
 
-[Developer portal](https://guillermopg89.github.io/boknex/portal/) ? [Browser demo](https://guillermopg89.github.io/boknex/)
+Check a signed software release before using it. Boknex verifies the publisher signature, the minimum acceptable release sequence, the expiry date and the downloaded bytes. Publishers can share files through Sia Storage. Recipients do not need the publisher's account credentials.
 
-Studio prepares local drafts and verifies signed packages. Upload and signing run separately on the publisher?s machine. Never upload private keys. The QR encoder under docs/portal is MIT licensed, see docs/portal/NOTICE.txt.
+[Try the browser demo](https://guillermopg89.github.io/boknex/) · [Explore the catalog](https://guillermopg89.github.io/boknex/catalogo/) · [Developer portal](https://guillermopg89.github.io/boknex/portal/)
 
-Independent preview for recipients of signed Boknex releases. Requires Node.js 24 and a private working directory on a filesystem with hard links. This package contains source code and tests. It includes no SDK, Android application, access credentials or hosted service.
+## New in 0.2.0-preview.1
+
+[Check two releases](PILOT.md) in one command. With Node.js 24, try the offline example from this checkout.
+
+    node src/pilot.mjs demo
+
+For real Sia transfers, follow the [private setup instructions](PILOT.md#check-your-sia-releases). [Tell us what worked](https://github.com/guillermopg89/boknex/issues/new?template=pilot.yml) without sharing private files. [Read the release notes](CHANGELOG.md).
+
+## Scope
+
+This independent Apache-2.0 preview includes the command-line reader, the browser demo, catalog and public review tools. Studio prepares local drafts and verifies signed submissions. Upload and signing run separately on the publisher's machine. The public catalog currently serves verified downloads over HTTPS. The optional CLI transport reads directly from Sia. The private Android candidate and signing credentials are excluded.
+
+The QR encoder under docs/portal is MIT licensed. See docs/portal/NOTICE.txt.
 
 ## Verify the reader
 

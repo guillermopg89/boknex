@@ -22,10 +22,19 @@ body:
         - I need help
     validations:
       required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: What did you use?
+      options:
+        - I have not tried it yet
+        - Offline demo
+        - Signed review workflow only
+        - Direct Sia reads with my own authorized manifests
   - type: textarea
     id: feedback
     attributes:
-      label: What worked or stopped you?
+      label: How did the tool help your project, or what stopped you?
       description: Include version numbers and public steps to reproduce where relevant.
   - type: checkboxes
     id: participation
