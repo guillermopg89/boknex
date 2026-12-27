@@ -70,7 +70,13 @@ function attachDownload(detail,item){
   }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.')}
   finally{downloading=false;el('language').disabled=false;btn.disabled=false}
  };
- box.append(info,note,btn,state);detail.append(box);
+ box.append(info,note,btn,state);
+ if(!window.PrivateStage&&m.project==='boknex-reader-web'&&m.sequence===3&&Date.now()<item.deadline){
+  const sia=create('a',spanish?'Descargar por Sia':'Download via Sia');
+  sia.href='./reader-sia.html';sia.style.cssText='display:inline-block;margin:10px 12px;color:#a3edcf;font-weight:600';
+  box.append(sia);
+ }
+ detail.append(box);
 }
 function display(){
  const q=clean(el('findApp').value.trim());

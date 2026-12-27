@@ -1,0 +1,28 @@
+# Boknex Reader · Sia delivery check
+
+28 December 2026 · Independent project · First-party test
+
+[Download from Sia](https://guillermopg89.github.io/boknex/catalogo/reader-sia.html) · [Compare with the HTTPS copy](https://guillermopg89.github.io/boknex/catalogo/)
+
+## What was measured
+
+| Field | Observation |
+| --- | --- |
+| Release | Boknex Reader 1.0.2, sequence 3 |
+| File | Boknex-Reader-1.0.2.html |
+| Size | 7,962 bytes |
+| SHA-256 | `439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e` |
+| Public share | One dedicated read-only object, 40 MiB of logical quota |
+| Access expiry | 25 June 2027, 12:43 UTC |
+
+A local Chrome session ran Studio’s publishArtifact with the browser SDK, using an already authorized test account. The test uploaded the file, fetched the shared bytes and verified the Ed25519 signature. Revocation and deletion restored the original quota. This bypassed first-time account registration.
+
+The public copy was uploaded separately with the native SDK. Its dedicated read capability is intentionally public. The operator signed a route binding it to the approved catalog release. The browser checks the catalog, publisher and route signatures, then verifies the length and digest of the bytes received directly from Sia before offering a file. The Sia button never substitutes HTTPS bytes on failure. HTTPS is a separate choice.
+
+## Independent reproduction
+
+1. Open the Sia link in a fresh browser without signing into Sia. Choose **Download via Sia**. The browser loads the integrity-pinned SDK from jsDelivr.
+2. Download the same release through the ordinary catalog button. Compare both SHA-256 values with the table before opening either file.
+3. In a checkout with Node.js 24 run `node --test test/reader-route.test.mjs` to check tampering, expiry, truncation and the catalog copy. These automated tests use local fixtures.
+
+This checks a small first-party release. It does not measure external adoption, sustained traffic or a 20 GiB browser upload. Before expiry, renew or retire the route, test anonymous retrieval again and remove any unused pinned copy.
