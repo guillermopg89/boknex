@@ -1,0 +1,31 @@
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {bounded,releases,verifiedBytes} from '../docs/catalogo/download.js';
+import {verifyListings} from '../docs/catalogo/listings.js';
+const origin='https://guillermopg89.github.io/boknex/';
+const operator='MCowBQYDK2VwAyEAqmcbTHC+magG55CxjVg/A7nNV6mFP1ov1+oKbOGZnzI=';
+const paths=['catalogo/listings.json','catalogo/downloads.json','catalogo/index.html','catalogo/store.js','catalogo/language.js','catalogo/pending.js','catalogo/download.js','catalogo/manifest.js','catalogo/listings.js','portal/index.html','portal/studio.js','portal/request.js','portal/proof.js','portal/manifest-schema.mjs','portal/qrcode.js'];
+export async function audit({read=bounded,now=Date.now()}={}){
+ const receipts=new Map();
+ for(const path of paths){
+  const expected=await readFile(new URL('../docs/'+path,import.meta.url));
+  const result=Buffer.from(await read(origin+path,expected.length));
+  if(!result.equals(expected))throw Error('Deployment mismatch: '+path);
+  if(path.endsWith('.json'))receipts.set(path,JSON.parse(result));
+ }
+ const listings=await verifyListings(receipts.get('catalogo/listings.json'),operator,{revision:0});
+ const feed=receipts.get('catalogo/downloads.json');
+ const items=await releases(feed,operator,{getItem:()=>null,setItem:()=>{}},now);
+ if(items.size!==feed.data.entries.length)throw Error('Expired release');
+ let downloaded=0,bytes=0,nextExpiry=Date.parse(feed.data.expiresAt);
+ for(const [id,item] of items){
+  if(!listings.apps.some(a=>a.id===id))throw Error('Unlisted release');
+  nextExpiry=Math.min(nextExpiry,item.deadline);
+  if(item.transport!=='https')throw Error('Transport requires separate acceptance');
+  const data=await verifiedBytes(origin+'catalogo/',item);
+  downloaded++;bytes+=data.length;
+ }
+ return {staticFiles:paths.length,listingRevision:listings.revision,releaseRevision:feed.data.revision,apps:listings.apps.length,downloaded,bytes,nextExpiry:new Date(nextExpiry).toISOString()};
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
+ audit().then(result=>console.log(JSON.stringify(result))).catch(error=>{console.error(error.message);process.exitCode=1});

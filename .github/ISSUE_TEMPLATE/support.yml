@@ -1,0 +1,29 @@
+name: Report a Boknex problem
+description: Help us reproduce a catalog, update or Studio problem. This report is public.
+title: "[Support] "
+body:
+  - type: markdown
+    attributes:
+      value: "Leave out keys, private links, personal information and attachments. For a security concern, do not post exploit details here."
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      options:
+        - Catalog
+        - Android
+        - Reader
+        - Studio
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App or browser version
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened?
+      description: Include the expected result and any public error message.
+    validations:
+      required: true
