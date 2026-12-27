@@ -20,7 +20,7 @@ async function validate(listings,downloads,key,now){
  await releases(downloads,pk,transient,now);
  const ids=new Set(),projects=new Set();
  for(const e of downloads.data.entries){
-  if(ids.has(e.id)||projects.has(e.project)||!listings.data.apps.some(a=>a.id===e.id))throw Error('Ambiguous catalog');
+  if(e.transport!=='https'||ids.has(e.id)||projects.has(e.project)||!listings.data.apps.some(a=>a.id===e.id))throw Error('Ambiguous catalog');
   ids.add(e.id);projects.add(e.project);
  }
 }

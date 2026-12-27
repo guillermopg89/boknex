@@ -1,6 +1,6 @@
 import {pendingUpdates,savedSequence} from './pending.js';
 import {translate,spanish} from './language.js';
-import {bounded,releases,verifiedBytes} from './download.js';
+import {bounded,publicReleases,verifiedBytes} from './download.js';
 import {destination,verifyListings} from './listings.js';
 const seed={"schema":1,"revision":1,"apps":[{"id":"com.caderazo.app","name":"Caderazo","author":"GPG Digital","category":"Juegos","description":"Crea tu jugador y vive una carrera de balonmano. Elige equipo, compite y construye tu legado.","source":"play"},{"id":"guillermopg89/boknex","name":"Boknex Reader","author":"Boknex","category":"Herramientas","description":"Comprueba en el ordenador que el archivo recibido coincide con el que firmó su autor. Requiere Node.js 24.","source":"github"}]};
 const key='MCowBQYDK2VwAyEAqmcbTHC+magG55CxjVg/A7nNV6mFP1ov1+oKbOGZnzI=';
@@ -24,8 +24,8 @@ const base=feed.slice(0,feed.lastIndexOf('/')+1);
 async function loadDownloads(){
  try{
   const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(base+'downloads.json',131072)));
-  available=await releases(raw,key,localStorage);
-  if(!window.PrivateStage)for(const [id,x] of available)if(x.transport!=="https")available.delete(id);
+  available=await publicReleases(raw,key,localStorage,data.apps);
+
   return true;
  }catch{available=new Map();return false}
 }
