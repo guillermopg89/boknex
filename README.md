@@ -31,3 +31,5 @@ Only https://sia.storage is accepted. No publisher credentials are requested. An
 Para verificar sin red, usa el modo local. Obtén la clave pública, el identificador de proyecto y la secuencia mínima por una vía de confianza. Mantén actualizada esa secuencia. El archivo de salida debe ser nuevo. El modo sia requiere instalar el SDK por separado y comprobar las condiciones de tráfico. Esta herramienta no instala programas ni acredita la seguridad del contenido firmado.
 
 Apache-2.0. See LICENSE.
+
+[Request review of a signed public release](REVIEW.md)

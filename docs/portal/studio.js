@@ -1,3 +1,4 @@
+import {publicApp,inspectProof} from './proof.js';
 import {requestDraft} from './request.js';
 const savedLanguage=()=>{try{return localStorage.getItem('boknex-language')}catch{return null}};
 function remember(value){try{localStorage.setItem('boknex-language',value)}catch{}}
@@ -103,17 +104,62 @@ if(location.hash.startsWith('#package=')){
  openPackage(Promise.resolve().then(()=>{if(raw.length>8183)throw Error();return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}));
 }
 
+let requestGeneration=0;
 function resetRequest(){
+ requestGeneration++;
+ $('verifiedJSON').value='';$('verifiedJSON').hidden=true;$('copyJSON').hidden=true;
  $('preview').hidden=true;$('previewText').textContent='';$('reviewLink').removeAttribute('href');$('validation').textContent='';
 }
 $('request').oninput=resetRequest;
-$('request').onsubmit=e=>{
- e.preventDefault();resetRequest();
+function formApp(){
+ return publicApp(Object.fromEntries(['name','author','url','description'].map((key,i)=>[key,$(['appName','publisherName','publicURL','purpose'][i]).value.trim()])));
+}
+$('exportListing').onclick=()=>{
+ if(!$('request').reportValidity())return;
  try{
-  const draft=requestDraft(...['appName','publisherName','publicURL','purpose'].map(id=>$(id).value.trim()));
+  const a=document.createElement('a');a.download='listing.json';
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(formApp(),null,2)],{type:'application/json'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ }catch{$('validation').textContent=t('Revisa la ficha pública.','Check your public listing.')}
+};
+$('proof').onchange=async()=>{
+ resetRequest();const generation=requestGeneration,file=$('proof').files[0];
+ if(!file)return;
+ try{
+  if(file.size>32768)throw Error();
+  const checked=await inspectProof(JSON.parse(await file.text()));
+  if(generation!==requestGeneration)return;
+  const {name,author,url,description}=checked.app;
+  for(const [id,value] of Object.entries({appName:name,publisherName:author,publicURL:url,purpose:description}))$(id).value=value;
+  $('request').requestSubmit();
+ }catch{if(generation===requestGeneration)$('validation').textContent=t('Solicitud firmada inválida o caducada.','Invalid or expired signed request.')}
+};
+$('request').onsubmit=async e=>{
+ e.preventDefault();resetRequest();const generation=requestGeneration,file=$('proof').files[0];
+ try{
+  const app=formApp(),draft=requestDraft(app.name,app.author,app.url,app.description);
+  if(file){
+   if(file.size>32768)throw Error();
+   const proof=JSON.parse(await file.text()),checked=await inspectProof(proof);
+   if(generation!==requestGeneration)return;
+   if(JSON.stringify(checked.app)!==JSON.stringify(app))throw Error();
+   const m=checked.entry.envelope.manifest,target=new URL(draft.href);
+   target.searchParams.set('receipt',checked.receipt);
+   draft.href=target.href;
+   draft.preview+='\n\n'+t('Firma válida · autor pendiente de revisión','Signature valid · publisher review pending')+'\n'+m.project+' · '+m.version+' · #'+m.sequence+'\n'+m.artifact.name+' · '+m.artifact.bytes+' B\nSHA-256 '+m.artifact.sha256+'\n'+t('Solicitud','Request')+' '+checked.receipt;
+   $('verifiedJSON').value=JSON.stringify({schema:1,app:checked.app,entry:checked.entry,consent:proof.consent},null,2);
+   $('verifiedJSON').hidden=false;$('copyJSON').hidden=false;
+   $('validation').textContent=t('Revisa el JSON público y pégalo en la descripción de GitHub.','Review the public JSON and paste it into the GitHub description.');
+  }
   $('previewText').textContent=draft.preview;$('reviewLink').href=draft.href;$('preview').hidden=false;
  }catch{
-  $('validation').textContent=t('Usa texto público sin enlaces y la URL exacta de Google Play o del repositorio de GitHub.','Use plain public text and the exact Google Play or GitHub repository URL.');
+  if(generation===requestGeneration)$('validation').textContent=file?t('La firma no coincide con la ficha o ha caducado.','The signature does not match this listing or has expired.'):t('Usa texto público y la URL exacta de Google Play o GitHub.','Use plain public text and the exact Google Play or GitHub URL.');
  }
 };
 if(location.hash==='#apply'){$('apply').open=true;$('apply').scrollIntoView()}
+
+$('copyJSON').onclick=async()=>{
+ const field=$('verifiedJSON');if(field.hidden||!field.value)return;
+ try{await navigator.clipboard.writeText(field.value);$('validation').textContent=t('JSON copiado.','JSON copied.')}
+ catch{field.focus();field.select();$('validation').textContent=t('Copia el texto seleccionado.','Copy the selected text.')}
+};

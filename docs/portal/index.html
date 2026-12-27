@@ -15,8 +15,14 @@
 <label><span data-t="Enlace público de Google Play o GitHub|Public Google Play or GitHub URL"></span><input id="publicURL" required type="url" maxlength="220" placeholder="https://github.com/owner/project"></label>
 <label><span data-t="¿Para qué sirve?|What does it do?"></span><input id="purpose" required maxlength="280"></label>
 <p data-t="Se abrirá un borrador en GitHub. Si lo envías, será público. No incluyas datos personales, claves ni enlaces privados.|Review a draft on GitHub. Submitting it makes it public. Omit personal data, keys and private links."></p>
+<details id="signedReview"><summary data-t="Añadir versión firmada (opcional)|Add a signed release (optional)"></summary>
+<p data-t="Exporta la ficha y firma en tu ordenador. Mantén tu clave privada fuera de la web.|Export the listing and sign it on your computer. Keep your private key off the web."></p>
+<button type="button" id="exportListing" data-t="Exportar ficha|Export listing"></button>
+<a class="action" href="https://github.com/guillermopg89/boknex/blob/main/REVIEW.md" target="_blank" rel="noreferrer" data-t="Cómo firmar ↗|Signing guide ↗"></a>
+<label><span data-t="Abrir review.json público|Open public review.json"></span><input id="proof" type="file" accept=".json,application/json"></label>
+</details>
 <button type="submit" data-t="Revisar solicitud|Preview request"></button>
-<p id="validation" role="status"></p><div hidden id="preview"><pre id="previewText"></pre><a id="reviewLink" class="action" rel="noreferrer noopener" target="_blank" data-t="Continuar en GitHub ↗|Continue on GitHub ↗"></a></div>
+<p id="validation" role="status"></p><div hidden id="preview"><pre id="previewText"></pre><textarea id="verifiedJSON" aria-label="Public JSON" rows="5" readonly hidden></textarea><button type="button" id="copyJSON" hidden data-t="Copiar JSON público|Copy public JSON"></button> <a id="reviewLink" class="action" rel="noreferrer noopener" target="_blank" data-t="Continuar en GitHub ↗|Continue on GitHub ↗"></a></div>
 </form></details>
 <div class="line"><h2 data-t="Aplicaciones|Applications"></h2></div><div class="search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17l4 4M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg><input id="filter" type="search" aria-label="Search"></div>
 <div id="list"></div></div>

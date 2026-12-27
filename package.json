@@ -8,6 +8,6 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test/boknex-reader.test.mjs"
+    "test": "node --test"
   }
 }
