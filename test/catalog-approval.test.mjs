@@ -62,3 +62,37 @@ test('validly signed third-party HTML cannot use the reviewed Reader exception',
  const {initial,first,approve}=await setup(t,'Boknex-Reader-1.0.2.html');
  await assert.rejects(approve(initial,first),/Only non-active/);
 });
+
+test('metadata approval leaves delivery signatures unchanged and permits reviewed removal',async t=>{
+ const {initial,first,approve}=await setup(t);
+ const decision={action:'list',id:first.id,app:first.proof.app,reviewed:true,android:true};
+ const state=await approve(initial,decision);
+ assert.deepEqual(state.downloads,initial.downloads);
+ assert.equal(state.listings.data.apps[0].category,'Android');
+ await assert.rejects(approve(initial,{...decision,id:'wrong/project'}));
+ await assert.rejects(approve(initial,{...decision,reviewed:false}));
+ await assert.rejects(approve(state,decision));
+ await assert.rejects(approve(await approve(initial,first),decision));
+ const drop={action:'unlist',id:first.id,reviewed:true};
+ await assert.rejects(approve(state,drop));
+ const expectedDigest=createHash('sha256').update(JSON.stringify(state.listings.data.apps[0])).digest('hex');
+ const removed=await approve(state,{...drop,expectedDigest});
+ assert.equal(removed.listings.data.apps.length,0);
+ assert.deepEqual(removed.downloads,initial.downloads);
+});
+import {watchCatalog} from '../docs/catalogo/pending.js';
+test('catalog checks on resume and reconnect, waits for visibility and idle transfers',async()=>{
+ const page=new EventTarget(),events=new EventTarget();let now=0,tick,checks=0,busy=false;
+ const stop=watchCatalog({page,events,clock:()=>now,busy:()=>busy,refresh:async()=>{checks++},repeat:fn=>{tick=fn},clear:()=>{}});
+ const emit=async(target,name)=>{target.dispatchEvent(new Event(name));await new Promise(r=>setImmediate(r))};
+ await emit(events,'pageshow');assert.equal(checks,0);
+ page.hidden=true;now=1000000;await tick();assert.equal(checks,0);
+ page.hidden=false;busy=true;await emit(page,'visibilitychange');assert.equal(checks,0);
+ busy=false;await tick();assert.equal(checks,1);
+ now+=61000;await emit(page,'visibilitychange');assert.equal(checks,2);
+ await emit(events,'offline');now+=990000;await tick();assert.equal(checks,2);
+ await emit(events,'online');assert.equal(checks,3);
+ await emit(events,'online');assert.equal(checks,3);
+ now+=905000;await tick();assert.equal(checks,4);
+ stop();now+=70000;await emit(events,'pageshow');assert.equal(checks,4);
+});

@@ -1,4 +1,4 @@
-import {pendingUpdates,savedSequence} from './pending.js';
+import {watchCatalog,pendingUpdates,savedSequence} from './pending.js';
 import {translate,spanish} from './language.js';
 import {bounded,publicReleases,verifiedBytes} from './download.js';
 import {destination,verifyListings} from './listings.js';
@@ -38,7 +38,8 @@ function attachDownload(detail,item){
  const last=savedSequence(localStorage,m.project);
  if(last)btn.textContent=Number(last)<m.sequence?(spanish?'Actualizar':'Update'):translate('Descargar otra vez');
  btn.onclick=async()=>{
-  if(downloading||refreshing)return;
+  if(downloading)return;
+  if(refreshing){state.textContent=translate('Actualizando catálogo…');return}
   downloading=true;el('language').disabled=true;btn.disabled=true;state.textContent=translate('Comprobando versión…');
   try{
    if(Date.now()>=item.deadline||!Array.from(available.values()).includes(item))throw Error();
@@ -74,7 +75,8 @@ function attachDownload(detail,item){
 function display(){
  const q=clean(el('findApp').value.trim());
  const pending=refreshUpdates();
- const items=data.apps.filter(a=>(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===a.source||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&clean([a.name,a.author,a.category,translate(a.category)].join(' ')).includes(q));
+ const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
+ const items=data.apps.filter(a=>(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&clean([a.name,a.author,a.category,translate(a.category)].join(' ')).includes(q));
  const featured=items.find(a=>a.id==='com.caderazo.app'&&a.source==='play'&&a.name==='Caderazo');
  el('featured').hidden=!featured||!!q||filter!=='all';
  el('featureLink').onclick=featured?()=>visit(featured):null;
@@ -84,14 +86,14 @@ function display(){
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',a.name),play=a.source==='play';
   const icon=create('i',a.id==='com.caderazo.app'?'◉':a.name[0].toUpperCase());icon.className='glyph'+(play?' sport':'');icon.setAttribute('aria-hidden','true');
-  name.append(create('small',a.author+' · '+(play?'Android':item?.manifest.details?.platform==='any'?translate('Web · Descargar'):translate('Ordenador'))));
+  name.append(create('small',a.author+' · '+(android(a)?'Android':item?.manifest.details?.platform==='any'?translate('Web · Descargar'):translate('Ordenador'))));
   if(pending.includes(a.id)){
    const tag=create('small',translate('Actualización disponible'));
    tag.className='updateLabel';tag.style.color='#87e3bf';name.append(tag);
   }
   summary.dataset.app=a.id;summary.append(icon,name);detail.open=a.id===opened;
   detail.ontoggle=()=>{if(detail.open)opened=a.id;else if(opened===a.id)opened=''};
-  const controls=create('div',''),btn=create('button',play?translate('Ver en Google Play ↗'):translate('Ver código en GitHub ↗')),star=create('button',favorites.has(a.id)?'★':'☆');
+  const controls=create('div',''),btn=create('button',play?translate('Ver en Google Play ↗'):translate(a.category==='Android'?'Ver proyecto en GitHub ↗':'Ver código en GitHub ↗')),star=create('button',favorites.has(a.id)?'★':'☆');
   if(a.id==='guillermopg89/boknex'&&['11f2f39ed5848b81d737c8a23fe8af11cd8ccdfba2d558aa5e098f2f38de94c8','439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'].includes(item?.manifest.artifact.sha256)){
    btn.textContent=translate('Abrir Reader ↗');btn.onclick=()=>openURL(base+'files/'+item.manifest.artifact.sha256+'/'+(item.manifest.artifact.sha256==='439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'?'Boknex-Reader-1.0.2.html':'Boknex-Reader-1.0.1.html'));
   }else btn.onclick=()=>visit(a);
@@ -101,10 +103,11 @@ function display(){
   detail.append(summary);if(item){attachDownload(detail,item)}else detail.append(create('p',translate(a.description)));detail.append(controls);card.append(detail);el('apps').append(card);
  }
 }
-async function refresh(){
+async function refresh(quiet=false){
+ const previous=available,priorData=data;
  if(downloading||refreshing)return;
  refreshing=true;el('reload').disabled=true;el('fresh').textContent=translate('Actualizando catálogo…');
- available=new Map();display();
+ if(quiet!==true){available=new Map();display();}
  try{
   const raw=await bounded(feed,131072);
   const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);
@@ -113,9 +116,12 @@ async function refresh(){
   const ok=await loadDownloads();
   el('fresh').textContent=ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
-  el('fresh').textContent=translate('Mostrando el catálogo guardado');
+  available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');
  }finally{
-  refreshing=false;display();el('reload').disabled=false;
+  refreshing=false;
+  const same=quiet===true&&!el('apps').querySelector('[role=status]:not(:empty)')&&!Array.from(available.values()).some(x=>x.deadline<=Date.now())&&data.revision===priorData.revision&&JSON.stringify([...previous])===JSON.stringify([...available]);
+  if(same){available=previous;refreshUpdates()}else display();
+  el('reload').disabled=false;
  }
 }
 function refreshUpdates(){
@@ -138,5 +144,7 @@ for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=
 display();el('reload').disabled=true;
 (async()=>{
  try{const saved=localStorage.getItem('public-list-v1');if(saved){data=await verifyListings(JSON.parse(saved),key,seed);display()}}catch{}
- el('reload').onclick=refresh;await refresh();
+ el('reload').onclick=()=>refresh();await refresh();
+ window.addEventListener('storage',e=>{if(e.key?.startsWith('saved-release:')&&!downloading&&!refreshing)display()});
+ watchCatalog({page:document,events:window,busy:()=>downloading||refreshing,refresh:()=>refresh(true)});
 })();

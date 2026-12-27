@@ -1,9 +1,9 @@
 import {createHash,createPublicKey,sign,verify} from 'node:crypto';
 import {mkdir,writeFile,copyFile,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {normalizeListings,verifyListings} from '../docs/catalogo/listings.js';
+import {destination,normalizeListings,verifyListings} from '../docs/catalogo/listings.js';
 import {releases} from '../docs/catalogo/download.js';
-import {inspectProof} from '../docs/portal/proof.js';
+import {publicApp,inspectProof} from '../docs/portal/proof.js';
 import {reviewProof} from './public-review.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -42,6 +42,22 @@ export async function stage(state,head,key,decision){
  const {action,id}=decision;
  const idx=apps.findIndex(a=>a.id===id),j=entries.findIndex(e=>e.id===id),old=records.find(r=>r.id===id);
  let event={action,id,at:new Date().toISOString()},artifact;
+ if(action==='list'||action==='unlist'){
+  if(decision.reviewed!==true||old||j>=0)throw Error('Listing decision refused');
+  if(action==='list'){
+   const app=publicApp(decision.app);
+   const source=app.url.startsWith('https://github.com/')?'github':'play';
+   if(idx>=0||destination({id,source})!==app.url||records.some(r=>r.id.toLowerCase()===id.toLowerCase()))throw Error('Reserved or mismatched ID');
+   apps.push({id,name:app.name,author:app.author,category:decision.android===true?'Android':'App',description:app.description,source});
+  }else{
+   if(idx<0||decision.expectedDigest!==digest(apps[idx]))throw Error('Stale listing');
+   apps.splice(idx,1);
+  }
+  const next=pack('boknex-list-v1',normalizeListings({schema:1,revision:listings.data.revision+1,apps}),key);
+  if(Buffer.byteLength(JSON.stringify(next))>131072)throw Error('Feed size exceeded');
+  await validate(next,downloads,key,Date.now());
+  return seal(next,downloads,records,event,head,key);
+ }
  if(action==='withdraw'){
   if(!old||old.withdrawn||idx<0||j<0||decision.sequence!==old.sequence)throw Error('Stale withdrawal');
   apps.splice(idx,1);entries.splice(j,1);old.withdrawn=true;
