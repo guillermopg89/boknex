@@ -1,4 +1,5 @@
 const words={
+ "Desarrolladores":"Developers","Comprobar descarga":"Check download",
  "Reproductor multimedia para Android y Android TV. El repositorio público contiene versiones anteriores. Las actualizaciones actuales se distribuyen por un canal privado.":"Media player for Android and Android TV. The public repository contains older versions. Current updates use a private channel.",
  "Ver proyecto en GitHub ↗":"View project on GitHub ↗",
  "actualización disponible":"update available","actualizaciones disponibles":"updates available","Descargas sin verificar. Vuelve a intentarlo.":"Downloads unverified. Please retry.","Actualizaciones":"Updates","Informar de un problema":"Report a problem","Actualización disponible":"Update available","No quedan actualizaciones pendientes.":"No updates left.",

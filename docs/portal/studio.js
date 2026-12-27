@@ -1,3 +1,4 @@
+import {limit} from './inspect.mjs';
 import {publicApp,inspectRequest} from './proof.js';
 import {requestDraft,pilotSummary} from './request.js';
 const savedLanguage=()=>{try{return localStorage.getItem('boknex-language')}catch{return null}};
@@ -15,7 +16,7 @@ function record(m,kind){
 }
 function tab(id){
  for(const b of document.querySelectorAll('[data-tab]')){const active=b.dataset.tab===id;$(b.dataset.tab).hidden=!active;b.classList.toggle('active',active)}
- $('msg').textContent='';window.scrollTo(0,0);
+ $('msg').textContent='';window.scrollTo(0,0);if(id==='studio')$('prepare').scrollIntoView({block:'start'});
 }
 function row(parent,name,info,button){
  const el=document.createElement('article'),i=document.createElement('i'),text=document.createElement('div'),desc=document.createElement('small');
@@ -39,9 +40,10 @@ function render(){
  row($('rows'),r.project+' · '+r.version,(r.kind==='draft'?t('Borrador','Draft'):t('Firma comprobada','Signature checked'))+' · #'+r.sequence,next);
  }
  $('clear').hidden=!history.length;
- $('stats').textContent=new Set(history.map(r=>r.project)).size+t(' proyectos · ',' projects · ')+history.length+t(' registros · ',' entries · ')+history.reduce((s,r)=>s+r.bytes,0)+t(' bytes procesados',' bytes processed');
+ $('stats').textContent=new Set(history.map(r=>r.project)).size+t(' proyectos · ',' projects · ')+history.length+t(' registros · ',' entries · ')+size(history.reduce((s,r)=>s+r.bytes,0));
 }
 function setProject(id){
+ if(active)return;
  $('project').value=id;
  const prior=rows().filter(r=>r.project===id).sort((a,b)=>b.sequence-a.sequence)[0];
  $('seq').value=prior?prior.sequence+1:1;
@@ -53,16 +55,57 @@ $('clear').onclick=()=>{if(!confirm(t('¿Borrar el historial local?','Clear loca
 $('lang').onclick=()=>{en=!en;remember(en?'en':'es');render()};$('filter').oninput=render;
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
 $('new').onclick=()=>{setProject($('project').value);tab('studio')};
+let active=false;
+function size(bytes){
+ const unit=Math.min(3,Math.floor(Math.log2(Math.max(1,bytes))/10));
+ return +(bytes/1024**unit).toFixed(2)+' '+['B','KiB','MiB','GiB'][unit];
+}
+function processFile(file){
+ return new Promise((resolve,reject)=>{
+  const worker=new Worker('./worker.mjs',{type:'module'});
+  let paused=false;
+  const meter=$('meter');
+  meter.max=file.size;meter.value=0;
+  function paint(){
+   $('percent').textContent=(paused?t('En pausa','Paused'):t('Comprobando','Checking'))+' · '+Math.floor(meter.value/file.size*100)+'% · '+size(meter.value)+' / '+size(file.size);
+   $('pause').textContent=paused?t('Continuar','Resume'):t('Pausar','Pause');
+  }
+  function finish(error,digest){
+   worker.terminate();
+   $('pause').onclick=$('stop').onclick=null;
+   error?reject(Error(error)):resolve(digest);
+  }
+  $('pause').onclick=()=>{paused=!paused;worker.postMessage(paused?'pause':'resume');paint()};
+  $('stop').onclick=()=>finish('cancel');
+  worker.onerror=()=>finish('read');
+  worker.onmessage=({data})=>{
+   if(data.error)return finish('read');
+   if(data.digest)return finish(null,data.digest);
+   meter.value=data.bytes;paint();
+  };
+  paint();worker.postMessage(file);
+ });
+}
 $('prepare').onsubmit=async e=>{
- e.preventDefault();const f=$('artifact').files[0];
+ e.preventDefault();
+ if(active)return;
+ $('prepare').append($('job'));const f=$('artifact').files[0];
+ const fields=[...$('prepare').querySelectorAll('input,textarea,#export'),$('new')];
+ $('msg').textContent='';
  try{
- if(!f||!f.size||f.size>134217728)throw Error();
+ if(!f||!f.size||f.size>limit)throw Error('size');
  const metadata={schema:2,project:$('project').value,version:$('version').value,sequence:Number($('seq').value),expiresAt:new Date(Date.now()+86400000).toISOString(),details:{notes:$('notes').value,platform:'any',architecture:'any'}};
- const expectedArtifact={name:f.name,bytes:f.size,sha256:hex(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))};
+ const artifact={name:f.name,bytes:f.size,sha256:'0'.repeat(64),indexer:'https://sia.storage',objectId:'pending',sharingSeed:'0'.repeat(64)};
+ normalizeManifest({...metadata,artifact});
+ active=true;fields.forEach(el=>el.disabled=true);$('job').hidden=false;
+ const expectedArtifact={name:f.name,bytes:f.size,sha256:await processFile(f)};
+ metadata.expiresAt=new Date(Date.now()+86400000).toISOString();
  const m=normalizeManifest({...metadata,artifact:{...expectedArtifact,indexer:'https://sia.storage',objectId:'pending',sharingSeed:'0'.repeat(64)}});
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({metadata,expectedArtifact},null,2)],{type:'application/json'}));a.download=m.project+'-'+m.sequence+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
  record(m,'draft');$('seq').value=m.sequence+1;$('msg').textContent=t('Borrador exportado. No se ha subido el archivo.','Draft exported. No upload occurred.');
- }catch{$('msg').textContent=t('Revisa el tamaño, el nombre del archivo y la versión (1.0.0).','Check size, file name and version (1.0.0).')}
+ }catch(err){
+ $('msg').textContent=err.message==='cancel'?t('Cancelado.','Cancelled.'):err.message==='size'?t('Elige un archivo de 1 byte a 20 GiB.','Choose a file between 1 byte and 20 GiB.'):err.message==='read'?t('No se pudo leer el archivo. Vuelve a seleccionarlo.','Could not read the file. Select it again.'):t('Revisa la versión, el proyecto y el nombre del archivo. Usa letras sin acentos, números, puntos, guiones o guiones bajos.','Check the version, project and file name. Use plain letters, numbers, dots, hyphens or underscores.');
+ }finally{active=false;fields.forEach(el=>el.disabled=false);$('job').hidden=true}
  $('msg').scrollIntoView({block:'center'});
 };
 async function openPackage(promise){
@@ -186,3 +229,25 @@ function previewPilot(){
 $('pilotInput').oninput=previewPilot;
 $('lang').addEventListener('click',previewPilot);
 previewPilot();
+
+if(location.hash==='#check'){$('check').open=true;$('check').scrollIntoView()}
+const verdict=$('verdict');
+$('verify').oninput=()=>verdict.textContent='';
+$('verify').onsubmit=async e=>{
+ e.preventDefault();
+ if(active)return;
+ const file=$('download').files[0];
+ verdict.textContent='';
+ if(!file?.size||file.size>limit){verdict.textContent=t('Elige un archivo de 1 byte a 20 GiB.','Choose a file between 1 byte and 20 GiB.');return}
+ active=true;
+ const fields=['compare','download','checksum','export'];
+ fields.forEach(id=>$(id).disabled=true);
+ $('verify').append($('job'));$('job').hidden=false;
+ try{
+  const digest=await processFile(file);
+  verdict.textContent=digest===$('checksum').value.toLowerCase()
+   ?t('Coincide. Comprueba también que confías en el autor.','Match. Make sure you also trust the publisher.')
+   :t('No coincide. No abras el archivo.','Mismatch. Do not open this file.');
+ }catch(err){verdict.textContent=err.message==='cancel'?t('Cancelado.','Cancelled.'):t('Vuelve a elegir el archivo.','Select the file again.')}
+ finally{active=false;fields.forEach(id=>$(id).disabled=false);$('job').hidden=true}
+};
