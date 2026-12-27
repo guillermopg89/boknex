@@ -4,7 +4,7 @@ import {bounded,releases,verifiedBytes} from '../docs/catalogo/download.js';
 import {verifyListings} from '../docs/catalogo/listings.js';
 const origin='https://guillermopg89.github.io/boknex/';
 const operator='MCowBQYDK2VwAyEAqmcbTHC+magG55CxjVg/A7nNV6mFP1ov1+oKbOGZnzI=';
-const paths=['catalogo/listings.json','catalogo/downloads.json','catalogo/index.html','catalogo/store.js','catalogo/language.js','catalogo/pending.js','catalogo/download.js','catalogo/manifest.js','catalogo/listings.js','portal/index.html','portal/studio.js','portal/request.js','portal/proof.js','portal/manifest-schema.mjs','portal/qrcode.js'];
+const paths=['catalogo/listings.json','catalogo/downloads.json','catalogo/index.html','catalogo/store.js','catalogo/language.js','catalogo/pending.js','catalogo/download.js','catalogo/manifest.js','catalogo/listings.js','portal/index.html','portal/studio.js','portal/request.js','portal/proof.js','portal/manifest-schema.mjs','portal/qrcode.js','portal/inspect.mjs','portal/worker.mjs','portal/hash/sha2.js','portal/hash/md.js','portal/hash/u64.js','portal/hash/utils.js'];
 export async function audit({read=bounded,now=Date.now()}={}){
  const receipts=new Map();
  for(const path of paths){
