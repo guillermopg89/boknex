@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TNTsBeXDIZat/lnGHbTacZ5co9cCVy9x363zpcfntqM='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Boknex Reader · Comparar archivos</title>
+<style>
+:root{color-scheme:dark;background:#0b1118;color:#edf4f4;font:16px/1.5 system-ui}main{max-width:510px;margin:auto;padding:22px 12px}strong{font-size:21px}b,a{color:#86e2bf}h1{font-size:30px;letter-spacing:-1px;line-height:1.12;margin:26px 0 12px}p,small{color:#b4c7cf}section{background:#15212c;border:1px solid #293844;padding:17px;border-radius:20px;margin-top:22px}label{display:block;font-weight:650}input,button{box-sizing:border-box;display:block;width:100%;margin:8px 0 17px;border-radius:12px;padding:12px;font:inherit;background:#0e161e;color:inherit;border:1px solid #344d55;min-height:44px}button{background:#83dfbd;color:#102521;font-weight:680;cursor:pointer;margin-bottom:0}input::file-selector-button{border:0;border-radius:8px;padding:9px;color:#b9fae1;background:#1f463f}input[type=file]{font-size:14px}output{display:block;margin:14px 0 0;color:#8bebc6;overflow-wrap:anywhere;font-weight:bold}output.bad{color:#ffb085}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c9d9e3}summary{cursor:pointer}details{margin-top:14px}[hidden]{display:none}
+</style><main><strong>Boknex <b>Reader</b></strong>
+<h1>¿Son iguales estos archivos?</h1>
+<p>Compara una descarga con el original. Los archivos se quedan en tu dispositivo.</p>
+<section><label>1. Archivo original<input id="original" type="file"></label><label>2. Copia o descarga<input id="copy" type="file"></label>
+<button id="check">Comparar</button><output id="result" role="status"></output>
+<details id="more" hidden><summary>Ver códigos SHA-256</summary><pre id="hashes"></pre></details></section>
+<p><small>Hasta 128 MiB por archivo. El nombre puede cambiar. Que coincidan los contenidos no garantiza que sean seguros.</small></p></main>
+<script>const el=id=>document.getElementById(id);
+let run=0;
+function reset(){run++;el('result').textContent='';el('more').hidden=true;el('hashes').textContent='';el('check').disabled=false}
+for(const input of document.querySelectorAll('input'))input.onchange=reset;
+async function digest(file){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('')}
+el('check').onclick=async()=>{
+ reset();const token=run,a=el('original').files[0],b=el('copy').files[0],result=el('result');
+ result.className='bad';
+ if(!a||!b){result.textContent='Selecciona los dos archivos.';return}
+ if(Math.max(a.size,b.size)>134217728){result.textContent='El límite es de 128 MiB por archivo.';return}
+ if(a.size!==b.size){result.textContent='Son diferentes. Los tamaños no coinciden.';return}
+ el('check').disabled=true;result.className='';result.textContent='Comparando…';
+ try{
+ const x=await digest(a),y=await digest(b);if(run!==token)return;
+ result.className=x===y?'':'bad';result.textContent=x===y?'Coinciden. El contenido es idéntico.':'Son diferentes. El contenido ha cambiado.';
+ el('hashes').textContent='Original\n'+x+'\n\nCopia\n'+y;el('more').hidden=false;
+ }catch{if(run===token)result.textContent='No se pudieron leer los archivos. Prueba con un navegador actualizado.'}
+ finally{if(run===token)el('check').disabled=false}
+};</script></html>
