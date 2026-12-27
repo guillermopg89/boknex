@@ -28,6 +28,14 @@
 </form></details>
 <details id="pilot" style="margin:12px 0;padding:12px 16px;border:1px solid #406860;border-radius:16px"><summary style="cursor:pointer" data-t="Prueba con dos versiones de tu app|Test two releases of your app"></summary>
 <p data-t="Verifica dos versiones sin instalarlas. Prueba la demo sin conexión o usa tus manifiestos firmados de Sia. Tu respuesta en GitHub será pública.|Verify two releases without installing them. Try the offline demo first or use your own signed Sia manifests. GitHub feedback is public."></p>
+<p data-t="Con Node.js 24, descomprime el código y ejecuta este comando en la carpeta del proyecto.|With Node.js 24, unzip the source and run this command in the project folder."></p>
+<a class="action" href="https://github.com/guillermopg89/boknex/archive/refs/tags/v0.2.0-preview.2.zip" data-t="Descargar código ZIP|Download source ZIP"></a>
+<p><code>node src/pilot.mjs demo</code></p>
+<p data-t="La demo no usa la red. Para comprobar dos versiones en Sia consulta la guía y usa archivos autorizados.|The demo runs offline. For two real Sia releases, follow the guide and use authorized files."></p>
+<label><span data-t="Pega solo el resultado de Reader (opcional)|Paste only the Reader result (optional)"></span><textarea rows="3" maxlength="512" id="pilotInput" autocomplete="off" spellcheck="false"></textarea></label>
+<p data-t="No pegues claves, manifiestos ni registros. El resultado se procesa aquí. GitHub solo recibe el resumen si abres el borrador.|Never paste keys, manifests or logs. Processing stays in this tab. GitHub receives the summary only when you open the draft."></p>
+<p id="pilotStatus" role="status"></p><p id="pilotPreview" hidden></p>
+<a hidden class="action" id="pilotDraft" target="_blank" rel="noopener noreferrer" data-t="Revisar borrador en GitHub ↗|Review draft on GitHub ↗"></a>
 <a class="action" rel="noreferrer" href="https://github.com/guillermopg89/boknex/blob/main/PILOT.md" data-t="Guía del piloto|Pilot guide"></a> <a class="action" rel="noreferrer" href="https://github.com/guillermopg89/boknex/issues/new?template=pilot.yml" data-t="Participar en GitHub ↗|Join on GitHub ↗"></a></details>
 <div class="line"><h2 data-t="Aplicaciones|Applications"></h2></div><div class="search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17l4 4M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg><input id="filter" type="search" aria-label="Search"></div>
 <div id="list"></div></div>

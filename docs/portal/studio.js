@@ -1,5 +1,5 @@
 import {publicApp,inspectRequest} from './proof.js';
-import {requestDraft} from './request.js';
+import {requestDraft,pilotSummary} from './request.js';
 const savedLanguage=()=>{try{return localStorage.getItem('boknex-language')}catch{return null}};
 function remember(value){try{localStorage.setItem('boknex-language',value)}catch{}}
 import {normalizeManifest,exactKeys} from './manifest-schema.mjs';
@@ -172,3 +172,17 @@ $('copyJSON').onclick=async()=>{
 };
 
 if(location.hash==='#pilot'){$('pilot').open=true;$('pilot').scrollIntoView()}
+
+function previewPilot(){
+ const field=$('pilotInput'),link=$('pilotDraft'),summary=$('pilotPreview'),status=$('pilotStatus');
+ link.hidden=summary.hidden=true;link.removeAttribute('href');summary.textContent=status.textContent='';
+ if(!field.value.trim())return;
+ try{
+  const result=pilotSummary(field.value.trim());
+  status.textContent=result.live?t('Lectura en Sia declarada. Añade tu proyecto y explica cómo te ayudó.','Self-reported Sia read. Add your project and explain the benefit.'):t('Demo local. No cuenta como uso de Sia.','Offline demo. This does not count as Sia usage.');
+  summary.textContent=result.feedback;link.href=result.href;link.hidden=summary.hidden=false;
+ }catch{status.textContent=t('Resultado no válido. Usa solo la línea JSON de Reader.','Invalid result. Use only the Reader JSON output line.')}
+}
+$('pilotInput').oninput=previewPilot;
+$('lang').addEventListener('click',previewPilot);
+previewPilot();
