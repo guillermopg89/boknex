@@ -1,6 +1,9 @@
+import {requestDraft} from './request.js';
+const savedLanguage=()=>{try{return localStorage.getItem('boknex-language')}catch{return null}};
+function remember(value){try{localStorage.setItem('boknex-language',value)}catch{}}
 import {normalizeManifest,exactKeys} from './manifest-schema.mjs';
 const $=id=>document.getElementById(id),hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''),encode=s=>new TextEncoder().encode(s);
-let en=!navigator.language.startsWith('es'),link='',until=0,pending=0;
+let en=savedLanguage()!=='es',link='',until=0,pending=0;
 const t=(a,b)=>en?b:a;
 const entries=[['Boknex Reader','boknex-reader','Apache-2.0'],['Caderazo','caderazo','Android'],['Bobak IPTV','bobak-iptv','Android']];
 const rows=()=>{try{const a=JSON.parse(localStorage.getItem('studio-v1'));return Array.isArray(a)?a.slice(0,50):[]}catch{return []}};
@@ -46,7 +49,7 @@ function setProject(id){
  $('artifact').value='';$('notes').value='';$('msg').textContent='';
 }
 $('clear').onclick=()=>{if(!confirm(t('¿Borrar el historial local?','Clear local history?')))return;localStorage.removeItem('studio-v1');render()};
-$('lang').onclick=()=>{en=!en;render()};$('filter').oninput=render;
+$('lang').onclick=()=>{en=!en;remember(en?'en':'es');render()};$('filter').oninput=render;
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
 $('new').onclick=()=>{setProject($('project').value);tab('studio')};
 $('prepare').onsubmit=async e=>{
@@ -99,3 +102,18 @@ if(location.hash.startsWith('#package=')){
  const raw=location.hash.slice(9);history.replaceState(null,'',location.pathname);tab('share');
  openPackage(Promise.resolve().then(()=>{if(raw.length>8183)throw Error();return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}));
 }
+
+function resetRequest(){
+ $('preview').hidden=true;$('previewText').textContent='';$('reviewLink').removeAttribute('href');$('validation').textContent='';
+}
+$('request').oninput=resetRequest;
+$('request').onsubmit=e=>{
+ e.preventDefault();resetRequest();
+ try{
+  const draft=requestDraft(...['appName','publisherName','publicURL','purpose'].map(id=>$(id).value.trim()));
+  $('previewText').textContent=draft.preview;$('reviewLink').href=draft.href;$('preview').hidden=false;
+ }catch{
+  $('validation').textContent=t('Usa texto público sin enlaces y la URL exacta de Google Play o del repositorio de GitHub.','Use plain public text and the exact Google Play or GitHub repository URL.');
+ }
+};
+if(location.hash==='#apply'){$('apply').open=true;$('apply').scrollIntoView()}
