@@ -141,7 +141,7 @@ for(const id of ['copy','send','code'])$(id).onclick=async()=>{
  await navigator.clipboard.writeText(link);$('msg').textContent=t('Enlace copiado','Link copied');
  }catch(e){if(e.name!=='AbortError')$('msg').textContent=t('No se pudo compartir. Prueba a copiar el enlace.','Cannot share. Try copying the link.')}
 };
-render();tab('catalog');
+render();tab(location.hash==='#share'?'share':'catalog');
 if(location.hash.startsWith('#package=')){
  const raw=location.hash.slice(9);history.replaceState(null,'',location.pathname);tab('share');
  openPackage(Promise.resolve().then(()=>{if(raw.length>8183)throw Error();return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}));

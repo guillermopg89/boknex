@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Boknex · Sia</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;background:#0d141a;color:#ecf2f5;font:16px/1.45 system-ui;margin:auto;max-width:580px;padding:24px 18px 72px}
+header,.pair{display:flex;gap:12px;align-items:center;justify-content:space-between}.pair label{flex:1;min-width:0}
+a,output{color:#92eac6}h1{font-size:28px;letter-spacing:-.7px;margin:32px 0 0}h2{font-size:19px;margin:0 0 14px}p,label{color:#bdd0db;font-size:15px}
+section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:16px;margin:18px 0}label,output{display:block;margin:12px 0}input,button,.go{font:inherit;border:1px solid #405461;border-radius:9px;padding:11px;background:#101b22;color:inherit;max-width:100%}input:not([type=checkbox]){width:100%;margin-top:5px}button,.go,summary{cursor:pointer;font-weight:600}button,.go{background:#a3edcf;color:#10271e;display:inline-block;text-decoration:none}button:disabled{opacity:.52}button#lang{padding:6px 12px;color:#cde2ed;background:transparent}summary{color:#a3edcf}output{overflow-wrap:anywhere}#notice{position:sticky;bottom:8px;background:#193b35;border-radius:10px;padding:13px}#notice:empty,[hidden]{display:none!important}
+</style>
+<header><a href="./">‹ Boknex Studio</a><button id="lang"></button></header>
+<h1 data-i="Publish on Sia|Publicar en Sia"></h1>
+<p data-i="Private release · Preview · Up to 20 GiB. Anyone with the link can download for 24 hours. Keep this tab open. Storage may remain in use after expiry. This does not list the app in the catalog.|Versión privada · En pruebas · Hasta 20 GiB. Quien tenga el enlace podrá descargar durante 24 horas. Mantén abierta esta pestaña. El archivo puede seguir ocupando espacio al caducar. La app no se añade al catálogo."></p>
+<section><h2 data-i="1. Choose a release|1. Elige una versión"></h2>
+<form id="release">
+<label><span data-i="Project ID|Identificador del proyecto"></span><input id="project" placeholder="my-app" pattern="[a-z0-9][a-z0-9\-]{0,62}" required></label>
+<div class="pair"><label><span data-i="Version|Versión"></span><input id="version" value="1.0.0" required maxlength="64"></label><label><span data-i="Release number|N.º de publicación"></span><input id="seq" type="number" value="1" min="1" required></label></div>
+<label><span data-i="File|Archivo"></span><input id="file" type="file" required></label>
+<output id="plan"></output>
+<button data-i="Continue|Continuar"></button></form></section>
+<section id="identity" hidden><h2 data-i="2. Publisher access|2. Acceso del desarrollador"></h2>
+<p data-i="Use the same Boknex file for every update. Never enter a wallet phrase. This step loads the Sia SDK from jsDelivr.|Usa el mismo archivo de Boknex para cada actualización. Nunca escribas la frase de una cartera. Este paso carga el SDK de Sia desde jsDelivr."></p>
+<details id="first"><summary data-i="First time? Create an access file|¿Primera vez? Crea un archivo de acceso"></summary>
+<p data-i="Save it privately and keep the password separately. Losing either can prevent future updates.|Guárdalo en privado y conserva la contraseña por separado. Sin ambos puedes perder la posibilidad de actualizar."></p>
+<label><span data-i="New password · 12 characters minimum|Nueva contraseña · 12 caracteres como mínimo"></span><input type="password" id="pass" autocomplete="new-password"></label>
+<button id="create" data-i="Save access file|Guardar archivo de acceso"></button></details>
+<label><span data-i="Open your .boknex file|Abre tu archivo .boknex"></span><input type="file" id="vault" accept=".boknex"></label>
+<label><span data-i="Password|Contraseña"></span><input id="password" type="password" autocomplete="off"></label>
+<button id="connect" data-i="Connect to Sia|Conectar con Sia"></button></section>
+<section id="approval" hidden><h2 data-i="3. Authorize Boknex|3. Autoriza Boknex"></h2>
+<a class="go" id="approve" target="_blank" rel="noopener noreferrer" data-i="Open sia.storage ↗|Abrir sia.storage ↗"></a>
+<p data-i="Approve access in Sia, then return here. Do not select a paid plan if you want to avoid charges.|Aprueba el acceso en Sia y vuelve aquí. Evita los planes de pago si no quieres gastos."></p>
+<button id="finish" data-i="Check available space|Consultar espacio"></button></section>
+<section id="review" hidden><h2 data-i="4. Review and publish|4. Revisar y publicar"></h2>
+<output id="summary"></output>
+<label><input id="consent" type="checkbox" autocomplete="off"> <span data-i="I authorize uploading, sharing and downloading a verification copy using my Sia quota. My provider may charge for usage.|Autorizo la subida, el uso compartido y la descarga de comprobación con mi cuota de Sia. Mi proveedor puede cobrar por el uso."></span></label>
+<button id="publish" disabled data-i="Publish on Sia|Publicar en Sia"></button></section>
+<output id="notice" role="status"></output>
+<section id="done" hidden><h2 data-i="Verified and signed|Verificado y firmado"></h2>
+<p data-i="Save a copy or go straight to the link and QR code. Keep your .boknex file private.|Guarda una copia o abre directamente el enlace y el QR. Mantén en privado el archivo .boknex."></p>
+<button id="save" data-i="Save signed package|Guardar paquete firmado"></button> <a id="share" href="./#share" data-i="Share →|Compartir →"></a></section>
+<script type="module" src="./publish.mjs"></script></html>

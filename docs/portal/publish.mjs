@@ -1,0 +1,112 @@
+import {beginPublisher,finishPublisher,accountCapacity,storagePlan,publishArtifact} from './publisher.mjs';
+import {loadSia} from './sdk.mjs';
+import {createVault,unlock} from './vault.mjs';
+import {normalizeManifest} from './manifest-schema.mjs';
+const $=id=>document.getElementById(id);
+let es=navigator.language.startsWith('es');
+try{es=localStorage.getItem('boknex-language')==='es'}catch{}
+const t=(a,b)=>es?b:a;
+function render(){
+ document.documentElement.lang=t('en','es');
+ for(const el of document.querySelectorAll('[data-i]'))el.textContent=t(...el.dataset.i.split('|'));
+ $('lang').textContent=t('Español','English');
+}
+render();
+$('lang').onclick=()=>{es=!es;render();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
+const say=(a,b)=>$('notice').textContent=t(a,b);
+const show=id=>{$(id).hidden=false;$(id).scrollIntoView({block:'start'})};
+function save(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+let metadata,file,session,identity,account,started=false;
+const mib=n=>Math.floor(Number(n)/1048576)+' MiB';
+const plan=f=>t('Estimated storage · ','Espacio estimado · ')+mib(storagePlan(f.size).logicalBytes);
+$('file').onchange=()=>{
+ try{$('plan').textContent=plan($('file').files[0])}
+ catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
+};
+$('release').onsubmit=e=>{
+ e.preventDefault();
+ if(window.top!==window.self||metadata)return;
+ try{
+  file=$('file').files[0];plan(file);
+  const m={schema:1,project:$('project').value,version:$('version').value,sequence:Number($('seq').value),expiresAt:new Date(Date.now()+86400000).toISOString()};
+  normalizeManifest({...m,artifact:{name:file.name,bytes:file.size,sha256:'0'.repeat(64),sharingSeed:'0'.repeat(64),objectId:'pending',indexer:'https://sia.storage'}});
+  metadata=m;
+  for(const field of $('release').elements)field.disabled=true;
+  say('','');show('identity');
+ }catch{say('Check the file name (letters, digits, dot, dash or underscore), size and version (1.0.0).','Revisa nombre de archivo (letras sin acentos, números, punto o guion), tamaño y versión (1.0.0).')}
+};
+$('create').onclick=async()=>{
+ if(!metadata||session)return;
+ if($('pass').value.length<12)return say('Use at least 12 characters.','Usa al menos 12 caracteres.');
+ $('create').disabled=true;
+ try{
+  say('Preparing access…','Preparando acceso…');
+  const vault=await createVault(await loadSia(),$('pass').value);
+  save(vault,'boknex-access.boknex');
+  $('first').open=false;
+  say('Now open the saved file and enter the same password.','Ahora abre el archivo guardado y escribe la misma contraseña.');
+ }catch{say('Could not create access. Check your connection and use a recent browser.','No se pudo crear el acceso. Revisa la conexión y usa un navegador reciente.')}
+ finally{$('pass').value='';$('create').disabled=false}
+};
+$('connect').onclick=async()=>{
+ if(session||!metadata||$('create').disabled)return;
+ $('connect').disabled=$('create').disabled=true;
+ try{
+  say('Opening access file…','Abriendo archivo…');
+  identity=await unlock($('vault').files[0],$('password').value);
+  $('password').value='';
+  say('Contacting Sia…','Contactando con Sia…');
+  session=await beginPublisher();
+  $('approve').href=session.url;
+  $('vault').disabled=$('password').disabled=true;
+  say('','');show('approval');
+ }catch{
+  if(identity)say('Could not connect to Sia. Check your connection and retry.','No se pudo conectar con Sia. Revisa tu conexión y vuelve a intentarlo.');
+  else say('Check the access file and password.','Revisa el archivo de acceso y la contraseña.');
+  identity=null;$('password').value='';$('connect').disabled=$('create').disabled=false;
+ }
+};
+$('finish').onclick=async()=>{
+ if(!session||started)return;
+ $('finish').disabled=true;
+ try{
+  say('Checking Sia approval…','Comprobando autorización…');
+  account??=await finishPublisher(session,identity.phrase);
+  identity.phrase='';
+  const capacity=accountCapacity(await account.account());
+  if(!capacity||file.size>capacity.browserMaxBytes){
+   say('Insufficient space or account unavailable. No upload started.','Espacio insuficiente o cuenta no disponible. No se inició la subida.');$('finish').disabled=false;return;
+  }
+  $('summary').textContent=[metadata.project,metadata.version,file.name,plan(file),mib(capacity.usableBytes)+t(' available',' disponibles')].join(' · ');
+  $('consent').checked=false;$('publish').disabled=true;
+  show('review');say('','');
+ }catch(err){
+  $('finish').disabled=false;
+  if(err.code==='PHRASE_MISMATCH')say('Reopen this page with the original access file.','Vuelve a abrir la página con tu archivo de acceso original.');
+  else say('Check approval in Sia and try again.','Comprueba la autorización en Sia y vuelve a intentarlo.');
+ }
+};
+$('consent').onchange=()=>{$('publish').disabled=started||!$('consent').checked};
+$('publish').onclick=async()=>{
+ if(started||!account||$('review').hidden||!$('consent').checked)return;
+ started=true;$('consent').disabled=$('publish').disabled=true;
+ const warn=e=>{e.preventDefault();e.returnValue=true};
+ window.addEventListener('beforeunload',warn);
+ try{
+  metadata.expiresAt=new Date(Date.now()+86400000).toISOString();
+  const {envelope,publicPem}=await publishArtifact({lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
+   if(m.startsWith('Hash'))say('Checking file '+m.slice(5),'Comprobando archivo '+m.slice(5));
+   else if(m.startsWith('Uploading'))say(m,'Subiendo a Sia · '+(m.match(/\d+/)?.[0]||0)+' fragmentos');
+   else say(m,'Verificando la copia en Sia '+(m.match(/\d+%/)?.[0]||'…'));
+  }});
+  const blob=new Blob([JSON.stringify({schema:1,envelope,publicPem})],{type:'application/json'});
+  const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({schema:1,envelope,publicPem})))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  if(code.length<=8183)$('share').href='./#package='+code;
+  $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
+  say('','');show('done');
+ }catch{
+  say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
+ }finally{window.removeEventListener('beforeunload',warn);identity=null;account?.free?.();session=null;account=null}
+};
