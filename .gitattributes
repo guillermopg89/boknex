@@ -1,0 +1,2 @@
+# Static site and signed releases must match deployed bytes on every platform.
+docs/** -text

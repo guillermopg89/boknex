@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.2.0-preview.2 · 2026-12-27
+
+Use this version for the pilot. Windows checkouts now preserve the exact bytes of the published site and signed files, even when Git normally converts line endings. Preview 1 could fail offline catalog verification on Windows. The payloads and verification rules are unchanged.
+
 ## 0.2.0-preview.1 · 2026-12-27
 
 Boknex Reader now checks two signed releases of one project in a single run. [Run the pilot](PILOT.md) with generated offline samples or authorized Sia objects.

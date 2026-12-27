@@ -4,7 +4,7 @@ Check a signed software release before using it. Boknex verifies the publisher s
 
 [Try the browser demo](https://guillermopg89.github.io/boknex/) · [Explore the catalog](https://guillermopg89.github.io/boknex/catalogo/) · [Developer portal](https://guillermopg89.github.io/boknex/portal/)
 
-## New in 0.2.0-preview.1
+## New in 0.2.0-preview.2
 
 [Check two releases](PILOT.md) in one command. With Node.js 24, try the offline example from this checkout.
 
