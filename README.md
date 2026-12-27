@@ -1,5 +1,9 @@
 # Boknex Reader
 
+[Developer portal](https://guillermopg89.github.io/boknex/portal/) ? [Browser demo](https://guillermopg89.github.io/boknex/)
+
+Studio prepares local drafts and verifies signed packages. Upload and signing run separately on the publisher?s machine. Never upload private keys. The QR encoder under docs/portal is MIT licensed, see docs/portal/NOTICE.txt.
+
 Independent preview for recipients of signed Boknex releases. Requires Node.js 24 and a private working directory on a filesystem with hard links. This package contains source code and tests. It includes no SDK, Android application, access credentials or hosted service.
 
 ## Verify the reader

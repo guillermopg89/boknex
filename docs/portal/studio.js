@@ -1,0 +1,88 @@
+import {normalizeManifest,exactKeys} from './manifest-schema.mjs';
+const $=id=>document.getElementById(id),hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''),encode=s=>new TextEncoder().encode(s);
+let en=!navigator.language.startsWith('es'),link='',until=0,pending=0;
+const t=(a,b)=>en?b:a;
+const entries=[['Boknex Reader','boknex-reader','Apache-2.0'],['Caderazo','caderazo','Android'],['Bobak IPTV','bobak-iptv','Android']];
+const rows=()=>{try{const a=JSON.parse(localStorage.getItem('studio-v1'));return Array.isArray(a)?a.slice(0,50):[]}catch{return []}};
+function record(m,kind){
+ const entry={project:m.project,version:m.version,sequence:m.sequence,bytes:m.artifact.bytes,kind};
+ try{localStorage.setItem('studio-v1',JSON.stringify([entry,...rows().filter(x=>x.project!==m.project||x.sequence!==m.sequence||x.kind!==kind)].slice(0,50)))}catch{$('msg').textContent=t('No se pudo guardar el historial.','History unavailable.')}
+ render();
+}
+function tab(id){
+ for(const b of document.querySelectorAll('[data-tab]')){const active=b.dataset.tab===id;$(b.dataset.tab).hidden=!active;b.classList.toggle('active',active)}
+ $('msg').textContent='';window.scrollTo(0,0);
+}
+function row(parent,name,info,button){
+ const el=document.createElement('article'),i=document.createElement('i'),text=document.createElement('div'),desc=document.createElement('small');
+ i.textContent=name.slice(0,1).toUpperCase();text.textContent=name;desc.textContent=info;text.append(desc);el.append(i,text);if(button)el.append(button);parent.append(el);
+}
+function render(){
+ document.documentElement.lang=en?'en':'es';$('lang').textContent=t('English','Español');
+ for(const e of document.querySelectorAll('[data-t]'))e.textContent=e.dataset.t.split('|')[+en];
+ $('list').replaceChildren();$('rows').replaceChildren();
+ for(const [name,id,info] of entries){
+ if(!name.toLowerCase().includes($('filter').value.trim().toLowerCase()))continue;
+ const reader=id==='boknex-reader',a=document.createElement(reader?'a':'button');
+ if(reader){a.href='https://github.com/guillermopg89/boknex';a.textContent=t('Código','Source');a.className='action'}
+ else{a.textContent=t('Preparar','Prepare');a.onclick=()=>{$('project').value=id;tab('studio')}}
+ row($('list'),name,info+(reader?'':t(' · Ejemplo sin APK pública',' · Sample without public APK')),a);
+ }
+ const history=rows();
+ for(const r of history)row($('rows'),r.project+' · '+r.version,(r.kind==='draft'?t('Borrador','Draft'):t('Firma comprobada','Signature checked'))+' · #'+r.sequence+' · '+r.bytes+' B');
+ $('clear').hidden=!history.length;
+ $('stats').textContent=new Set(history.map(r=>r.project)).size+t(' proyectos · ',' projects · ')+history.length+t(' registros · ',' entries · ')+history.reduce((s,r)=>s+r.bytes,0)+t(' bytes procesados',' bytes processed');
+}
+$('clear').onclick=()=>{localStorage.removeItem('studio-v1');render()};
+$('lang').onclick=()=>{en=!en;render()};$('filter').oninput=render;
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
+$('new').onclick=()=>tab('studio');
+$('prepare').onsubmit=async e=>{
+ e.preventDefault();const f=$('artifact').files[0];
+ try{
+ if(!f||!f.size||f.size>134217728)throw Error();
+ const metadata={schema:2,project:$('project').value,version:$('version').value,sequence:Number($('seq').value),expiresAt:new Date(Date.now()+86400000).toISOString(),details:{notes:$('notes').value,platform:'any',architecture:'any'}};
+ const expectedArtifact={name:f.name,bytes:f.size,sha256:hex(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))};
+ const m=normalizeManifest({...metadata,artifact:{...expectedArtifact,indexer:'https://sia.storage',objectId:'pending',sharingSeed:'0'.repeat(64)}});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({metadata,expectedArtifact},null,2)],{type:'application/json'}));a.download=m.project+'-'+m.sequence+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ record(m,'draft');$('msg').textContent=t('Borrador exportado. No se ha subido el archivo.','Draft exported. No upload occurred.');
+ }catch{$('msg').textContent=t('Revisa el tamaño, el nombre del archivo y la versión (1.0.0).','Check size, file name and version (1.0.0).')}
+};
+async function openPackage(promise){
+ const token=++pending;link='';$('ready').hidden=true;$('qr').hidden=true;$('msg').textContent='';
+ try{
+ const p=await promise;exactKeys(p,['schema','envelope','publicPem']);exactKeys(p.envelope,['manifest','signature']);
+ if(p.schema!==1||typeof p.publicPem!=='string'||p.publicPem.length>1024||!/^-----BEGIN PUBLIC KEY-----\s+[A-Za-z0-9+/=\s]+-----END PUBLIC KEY-----\s*$/.test(p.publicPem))throw Error();
+ const m=normalizeManifest(p.envelope.manifest),sig=p.envelope.signature;
+ if(typeof sig!=='string'||!/^[a-f0-9]{128}$/.test(sig)||m.artifact.indexer!=='https://sia.storage'||/^0+$/.test(m.artifact.sharingSeed)||Date.parse(m.expiresAt)<=Date.now())throw Error();
+ const spki=Uint8Array.from(atob(p.publicPem.replace(/-----[^-]+-----|\s/g,'')),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('spki',spki,'Ed25519',false,['verify']);
+ if(!await crypto.subtle.verify('Ed25519',key,Uint8Array.from(sig.match(/../g),s=>parseInt(s,16)),encode(JSON.stringify(m))))throw Error();
+ const fp=hex(await crypto.subtle.digest('SHA-256',spki));
+ const code=btoa(String.fromCharCode(...encode(JSON.stringify(p)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ if(code.length>8183||token!==pending)throw Error();
+ until=Date.parse(m.expiresAt);link='https://guillermopg89.github.io/boknex/portal/#package='+code;
+ $('result').textContent=m.project+' · '+m.version+' · '+m.artifact.bytes+' B\n'+(m.details?.notes||'')+'\nSHA-256 (SPKI)\n'+fp;
+ $('ready').hidden=false;record(m,'signed');
+ }catch{if(token===pending)$('msg').textContent=t('Paquete inválido, alterado o caducado.','Invalid, modified or expired package.')}
+}
+$('signed').onchange=()=>{const f=$('signed').files[0];openPackage(f&&f.size<16384?f.text().then(JSON.parse):Promise.reject())};
+for(const id of ['copy','send','code'])$(id).onclick=async()=>{
+ if(!link||Date.now()>=until){$('ready').hidden=true;$('msg').textContent=t('Enlace caducado','Expired link');return}
+ try{
+ if(id==='code'){
+ if(link.length>2300)throw Error();
+ const qr=qrcode(0,'M');qr.addData(link);qr.make();const c=$('qr'),n=qr.getModuleCount();c.width=c.height=(n+8)*4;
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='black';
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))ctx.fillRect((j+4)*4,(i+4)*4,4,4);
+ c.hidden=!c.hidden;return;
+ }
+ if(id==='send'&&navigator.share){await navigator.share({text:link});return}
+ await navigator.clipboard.writeText(link);$('msg').textContent=t('Enlace copiado','Link copied');
+ }catch(e){if(e.name!=='AbortError')$('msg').textContent=t('No se pudo compartir. Prueba a copiar el enlace.','Cannot share. Try copying the link.')}
+};
+render();tab('catalog');
+if(location.hash.startsWith('#package=')){
+ const raw=location.hash.slice(9);history.replaceState(null,'',location.pathname);tab('share');
+ openPackage(Promise.resolve().then(()=>{if(raw.length>8183)throw Error();return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}));
+}
