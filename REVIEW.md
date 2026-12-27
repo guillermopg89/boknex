@@ -46,3 +46,28 @@ En Studio puedes solicitar una ficha sin firmar. Para añadir una versión, expo
 The catalog-approval module stages decisions offline. Initialize once from trusted signed feeds. Retain the operator key, publisher consent, ledger and independently pinned current head in private storage. Recheck ownership, rights and safety separately. Serialize changes and reject a stale head before deploying. Only deploy the contents of the public staging folder after the complete stage succeeds and its head is recorded. Preserve the prior ledger and advance the trusted head after confirming deployment.
 
 Approval supports ZIP and tar.gz archives. Adoption binds an identical existing release to reviewed metadata once. Withdrawal removes a listing and its delivery entry and reserves the identity against reuse. Remove any hosted file separately if needed. Withdrawal does not delete copies already downloaded.
+
+## Sia
+
+This pilot accepts a public review request for an existing developer-hosted Sia release. Studio verifies the signed request in your browser. Catalog approval, storage-account ownership, costs and distribution rights still need separate review. No automatic publication takes place.
+
+1. In [Studio](https://guillermopg89.github.io/boknex/portal/#apply), enter the public listing and choose **Add a signed release → Export listing**. Check the listing for confidential information. The URL must identify the exact GitHub repository or Google Play app you maintain.
+2. Use a signed Sia release manifest from your own account, with an APK, ZIP or tar.gz up to 8 MiB. Keep the manifest, publisher key and output files in a private folder outside the checkout. The key must match the one used for this release. Use Node.js 24.
+3. Only proceed if you authorize public downloads and accept the storage and possible traffic costs on your account. Anyone with the eventual public share can download the file. The following command signs that authorization locally. It does not upload data.
+
+```sh
+node src/sia-review.mjs --authorize-public-sia ../private/listing.json ../private/release-manifest.json ../private/publisher.pem ../private/boknex-submission.json ../private/sia-review.json
+```
+
+4. **Only sia-review.json is for the public form.** Open it in Studio and check the preview. It includes the listing, signing public key, version, sequence, size, expiry and hashes. The share credential and download location stay in the private package. If you submit the request, use only the verified public JSON in the GitHub description.
+5. Keep boknex-submission.json private. It grants access to the release. Share it only through a separately agreed private review channel. Never post it in issues or attach it to the public request. Do not send signing keys or account credentials.
+
+A reviewer with both files can verify the match locally. Compare the returned receipt with the public request and the publisher fingerprint with an independent trusted source. Check the artifact, ownership, prior releases and permissions before any approval.
+
+```sh
+node src/sia-review.mjs check ../private/sia-review.json ../private/boknex-submission.json
+```
+
+### En español
+
+Exporta la ficha en Studio y utiliza el manifiesto firmado de tu propia cuenta de Sia. Ejecuta el primer comando solo si autorizas las descargas públicas y aceptas los posibles costes en tu cuenta. **Abre únicamente sia-review.json en el formulario público.** El archivo boknex-submission.json permite descargar la versión y debe permanecer privado. El segundo comando comprueba que ambos archivos corresponden a la misma solicitud. La aprobación es manual.

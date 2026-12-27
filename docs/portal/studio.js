@@ -1,4 +1,4 @@
-import {publicApp,inspectProof} from './proof.js';
+import {publicApp,inspectRequest} from './proof.js';
 import {requestDraft} from './request.js';
 const savedLanguage=()=>{try{return localStorage.getItem('boknex-language')}catch{return null}};
 function remember(value){try{localStorage.setItem('boknex-language',value)}catch{}}
@@ -127,7 +127,7 @@ $('proof').onchange=async()=>{
  if(!file)return;
  try{
   if(file.size>32768)throw Error();
-  const checked=await inspectProof(JSON.parse(await file.text()));
+  const checked=await inspectRequest(JSON.parse(await file.text()));
   if(generation!==requestGeneration)return;
   const {name,author,url,description}=checked.app;
   for(const [id,value] of Object.entries({appName:name,publisherName:author,publicURL:url,purpose:description}))$(id).value=value;
@@ -140,14 +140,21 @@ $('request').onsubmit=async e=>{
   const app=formApp(),draft=requestDraft(app.name,app.author,app.url,app.description);
   if(file){
    if(file.size>32768)throw Error();
-   const proof=JSON.parse(await file.text()),checked=await inspectProof(proof);
+   const proof=JSON.parse(await file.text()),checked=await inspectRequest(proof);
    if(generation!==requestGeneration)return;
    if(JSON.stringify(checked.app)!==JSON.stringify(app))throw Error();
-   const m=checked.entry.envelope.manifest,target=new URL(draft.href);
+   const target=new URL(draft.href);
    target.searchParams.set('receipt',checked.receipt);
    draft.href=target.href;
+   if(checked.publicJSON){
+    const s=checked.publicJSON.data;
+    draft.preview+='\n\n'+t('Sia · Firma válida · Pendiente de revisión','Sia · Signature valid · Review pending')+'\n'+s.version+' · #'+s.sequence+' · '+s.bytes+' B\nSHA-256 '+s.sha256+'\n'+t('Solicitud','Request')+' '+checked.receipt;
+    $('verifiedJSON').value=JSON.stringify(checked.publicJSON,null,2);
+   }else{
+   const m=checked.entry.envelope.manifest;
    draft.preview+='\n\n'+t('Firma válida · autor pendiente de revisión','Signature valid · publisher review pending')+'\n'+m.project+' · '+m.version+' · #'+m.sequence+'\n'+m.artifact.name+' · '+m.artifact.bytes+' B\nSHA-256 '+m.artifact.sha256+'\n'+t('Solicitud','Request')+' '+checked.receipt;
    $('verifiedJSON').value=JSON.stringify({schema:1,app:checked.app,entry:checked.entry,consent:proof.consent},null,2);
+   }
    $('verifiedJSON').hidden=false;$('copyJSON').hidden=false;
    $('validation').textContent=t('Revisa el JSON público y pégalo en la descripción de GitHub.','Review the public JSON and paste it into the GitHub description.');
   }

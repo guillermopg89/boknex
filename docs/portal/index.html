@@ -19,7 +19,9 @@
 <p data-t="Exporta la ficha y firma en tu ordenador. Mantén tu clave privada fuera de la web.|Export the listing and sign it on your computer. Keep your private key off the web."></p>
 <button type="button" id="exportListing" data-t="Exportar ficha|Export listing"></button>
 <a class="action" href="https://github.com/guillermopg89/boknex/blob/main/REVIEW.md" target="_blank" rel="noreferrer" data-t="Cómo firmar ↗|Signing guide ↗"></a>
-<label><span data-t="Abrir review.json público|Open public review.json"></span><input id="proof" type="file" accept=".json,application/json"></label>
+<p data-t="Para Sia abre solo sia-review.json. No compartas el manifiesto, el paquete privado ni tu clave.|For Sia, open only sia-review.json. Keep your manifest, private submission and key secret."></p>
+<a class="action" href="https://github.com/guillermopg89/boknex/blob/main/REVIEW.md#sia" rel="noopener noreferrer" target="_blank" data-t="Preparar ficha de Sia ↗|Prepare a Sia review ↗"></a>
+<label><span data-t="Abrir ficha pública firmada|Open signed public review"></span><input id="proof" type="file" accept=".json,application/json"></label>
 </details>
 <button type="submit" data-t="Revisar solicitud|Preview request"></button>
 <p id="validation" role="status"></p><div hidden id="preview"><pre id="previewText"></pre><textarea id="verifiedJSON" aria-label="Public JSON" rows="5" readonly hidden></textarea><button type="button" id="copyJSON" hidden data-t="Copiar JSON público|Copy public JSON"></button> <a id="reviewLink" class="action" rel="noreferrer noopener" target="_blank" data-t="Continuar en GitHub ↗|Continue on GitHub ↗"></a></div>
