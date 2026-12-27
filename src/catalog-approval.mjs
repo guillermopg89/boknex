@@ -54,7 +54,10 @@ export async function stage(state,head,key,decision){
   }else if(old?.withdrawn||(!old&&idx>=0))throw Error('Reserved listing');
   const checked=await reviewProof(proof,file,pin,receipt,action==='adopt'?null:old??null);
   const a=entry.envelope.manifest.artifact;
-  if(action!=='adopt'&&!/\.(?:zip|tar\.gz)$/i.test(a.name))throw Error('Only non-active release archives permitted');
+  const reviewedReader=old?.receipt&&id==='guillermopg89/boknex'&&entry.project==='boknex-reader-web'&&
+   entry.publisher==='MCowBQYDK2VwAyEABOXUIWTTbLvI3dEmlW2oiCjfWVeemsNI0fiOT7C+UNE='&&
+   a.name==='Boknex-Reader-1.0.2.html'&&a.sha256==='439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e';
+  if(action!=='adopt'&&!reviewedReader&&!/\.(?:zip|tar\.gz)$/i.test(a.name))throw Error('Only non-active release archives permitted');
   const {name,author,url,description}=checked.app;
   const listing={id,name,author,category:apps[idx]?.category??'App',description,source:url.startsWith('https://github.com/')?'github':'play'};
   if(idx<0)apps.push(listing);else apps[idx]=listing;

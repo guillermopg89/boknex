@@ -76,8 +76,8 @@ function display(){
   summary.append(icon,name);detail.open=a.id===opened;
   detail.ontoggle=()=>{if(detail.open)opened=a.id;else if(opened===a.id)opened=''};
   const controls=create('div',''),btn=create('button',play?translate('Ver en Google Play ↗'):translate('Ver código en GitHub ↗')),star=create('button',favorites.has(a.id)?'★':'☆');
-  if(a.id==='guillermopg89/boknex'&&item?.manifest.artifact.sha256==='11f2f39ed5848b81d737c8a23fe8af11cd8ccdfba2d558aa5e098f2f38de94c8'){
-   btn.textContent=translate('Abrir Reader ↗');btn.onclick=()=>openURL('https://guillermopg89.github.io/boknex/catalogo/files/11f2f39ed5848b81d737c8a23fe8af11cd8ccdfba2d558aa5e098f2f38de94c8/Boknex-Reader-1.0.1.html');
+  if(a.id==='guillermopg89/boknex'&&['11f2f39ed5848b81d737c8a23fe8af11cd8ccdfba2d558aa5e098f2f38de94c8','439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'].includes(item?.manifest.artifact.sha256)){
+   btn.textContent=translate('Abrir Reader ↗');btn.onclick=()=>openURL(base+'files/'+item.manifest.artifact.sha256+'/'+(item.manifest.artifact.sha256==='439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'?'Boknex-Reader-1.0.2.html':'Boknex-Reader-1.0.1.html'));
   }else btn.onclick=()=>visit(a);
   star.className='star';star.setAttribute('aria-label',favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}opened=a.id;display()};

@@ -1,4 +1,5 @@
 const words={
+ "Compara dos archivos o verifica una descarga con el SHA-256 del autor. Hasta 128 MiB por archivo.":"Compare two files or check a download against the publisher’s SHA-256. Up to 128 MiB each.",
  "Explorar": "Explore",
  "Enlace privado": "Private link",
  "Biblioteca": "Library",

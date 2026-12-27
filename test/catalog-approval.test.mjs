@@ -8,15 +8,15 @@ import {initialize,stage,writeStage} from '../src/catalog-approval.mjs';
 import {prepareProof} from '../src/public-review.mjs';
 import {inspectProof} from '../docs/portal/proof.js';
 const key=()=>generateKeyPairSync('ed25519').privateKey;
-async function setup(t){
+async function setup(t,name="demo.zip"){
  const dir=await mkdtemp(join(tmpdir(),'review-'));t.after(()=>rm(dir,{recursive:true,force:true}));
- const file=join(dir,'demo.zip');await writeFile(file,'example');
+ const file=join(dir,name);await writeFile(file,'example');
  const op=key(),author=key(),expiresAt=new Date(Date.now()+3600000).toISOString();
  const signData=(domain,data)=>({data,signature:sign(null,Buffer.from(domain+'\n'+JSON.stringify(data)),op).toString('base64')});
  const initial=await initialize({listings:signData('boknex-list-v1',{schema:1,revision:1,apps:[]}),downloads:signData('boknex-delivery-v1',{revision:1,entries:[],expiresAt})},op);
  async function request(sequence,privateKey=author){
   const app={name:'Demo',author:'Example',url:'https://github.com/example/demo',description:'An example'};
-  const draft={metadata:{schema:2,project:'demo',version:'1.0.'+sequence,sequence,expiresAt,details:{platform:'any',architecture:'any',notes:'Test'}},expectedArtifact:{name:'demo.zip',bytes:7,sha256:createHash('sha256').update('example').digest('hex')}};
+  const draft={metadata:{schema:2,project:'demo',version:'1.0.'+sequence,sequence,expiresAt,details:{platform:'any',architecture:'any',notes:'Test'}},expectedArtifact:{name,bytes:7,sha256:createHash('sha256').update('example').digest('hex')}};
   const proof=await prepareProof(app,draft,privateKey,file);
   const {fingerprint,receipt}=await inspectProof(proof);
   return {action:'approve',id:'example/demo',file,pin:fingerprint,receipt,proof};
@@ -57,4 +57,8 @@ test('refuses forged history, stale heads, unapproved actions and changed artifa
  await writeFile(first.file,'changed');
  await assert.rejects(writeStage(join(dir,'bad'),one));
  await assert.rejects(readFile(join(dir,'bad','head.txt')));
+});
+test('validly signed third-party HTML cannot use the reviewed Reader exception',async t=>{
+ const {initial,first,approve}=await setup(t,'Boknex-Reader-1.0.2.html');
+ await assert.rejects(approve(initial,first),/Only non-active/);
 });

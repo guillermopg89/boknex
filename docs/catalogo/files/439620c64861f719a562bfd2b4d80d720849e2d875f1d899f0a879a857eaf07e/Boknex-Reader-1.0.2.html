@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EaNKZ8weApZKiKDoLyhrkBHZL1YC6Muy6fe78yxEhXw='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Boknex Reader · Comparar archivos</title>
+<style>
+:root{color-scheme:dark;background:#0b1118;color:#edf4f4;font:16px/1.5 system-ui}main{max-width:510px;margin:auto;padding:22px 12px}strong{font-size:21px}b,a{color:#86e2bf}h1{font-size:30px;letter-spacing:-1px;line-height:1.12;margin:26px 0 12px}p,small{color:#b4c7cf}section{background:#15212c;border:1px solid #293844;padding:17px;border-radius:20px;margin-top:22px}label{display:block;font-weight:650}input,button{box-sizing:border-box;display:block;width:100%;margin:8px 0 17px;border-radius:12px;padding:12px;font:inherit;background:#0e161e;color:inherit;border:1px solid #344d55;min-height:44px}button{background:#83dfbd;color:#102521;font-weight:680;cursor:pointer;margin-bottom:0}input::file-selector-button{border:0;border-radius:8px;padding:9px;color:#b9fae1;background:#1f463f}input[type=file]{font-size:14px}output{display:block;margin:14px 0 0;color:#8bebc6;overflow-wrap:anywhere;font-weight:bold}output.bad{color:#ffb085}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c9d9e3}summary{cursor:pointer}details{margin-top:14px}[hidden]{display:none}
+</style><main><strong>Boknex <b>Reader</b></strong><button style="float:right;width:auto;margin:0;padding:6px 12px;font-size:14px" id="language">Español</button>
+<h1 id="title">¿Son iguales estos archivos?</h1>
+<p id="intro">Compara una descarga con el original. Los archivos se quedan en tu dispositivo.</p>
+<section><label style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><input id="byCode" type="checkbox" style="width:22px;min-height:22px;margin:0;accent-color:#83dfbd">Verificar con SHA-256</label>
+<div id="one" hidden><label>Archivo descargado<input id="download" type="file"></label><label>SHA-256 del autor<input id="expected" maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="SHA-256"></label></div>
+<div id="two"><label>1. Archivo original<input id="original" type="file"></label><label>2. Copia o descarga<input id="copy" type="file"></label></div>
+<button id="check">Comparar</button><output id="result" role="status"></output>
+<details id="more" hidden><summary>Ver códigos SHA-256</summary><pre id="hashes"></pre></details></section>
+<p><small>Hasta 128 MiB por archivo. El nombre puede cambiar. Que coincidan los contenidos no garantiza que sean seguros.</small></p></main>
+<script>const words={"Boknex Reader · Comparar archivos":"Boknex Reader · Compare files","¿Son iguales estos archivos?":"Do these files match?","Compara una descarga con el original. Los archivos se quedan en tu dispositivo.":"Compare a download with the original. Your files stay on this device.","1. Archivo original":"1. Original file","2. Copia o descarga":"2. Copy or download","Comparar":"Compare","Ver códigos SHA-256":"View SHA-256 hashes","Hasta 128 MiB por archivo. El nombre puede cambiar. Que coincidan los contenidos no garantiza que sean seguros.":"Up to 128 MiB per file. Names can differ. Matching content does not guarantee safety.","Selecciona los dos archivos.":"Select both files.","El límite es de 128 MiB por archivo.":"Each file must be 128 MiB or smaller.","Son diferentes. Los tamaños no coinciden.":"Different files. Sizes do not match.","Comparando…":"Comparing…","Coinciden. El contenido es idéntico.":"Match. The contents are identical.","Son diferentes. El contenido ha cambiado.":"Different files. The contents have changed.","No se pudieron leer los archivos. Prueba con un navegador actualizado.":"Unable to read the files. Try an up-to-date browser."};
+Object.assign(words,{"Verificar con SHA-256":"Verify with SHA-256","Archivo descargado":"Downloaded file","SHA-256 del autor":"Publisher SHA-256"});
+const languageKey='boknex-language';
+let spanish=false;
+try{spanish=localStorage.getItem(languageKey)==='es'}catch{}
+function translate(s){return !spanish&&Object.hasOwn(words,s)?words[s]:s}
+function localize(){
+ document.documentElement.lang=spanish?'es':'en';
+ const tree=document.createTreeWalker(document,NodeFilter.SHOW_TEXT);
+ while(tree.nextNode()){
+  const node=tree.currentNode;
+  if(['STYLE','SCRIPT'].includes(node.parentElement?.tagName))continue;
+  const key=node.data.trim();
+  if(Object.hasOwn(words,key))node.data=node.data.replace(key,translate(key));
+ }
+ for(const e of document.querySelectorAll('[placeholder],[aria-label]')){
+  for(const a of ['placeholder','aria-label'])if(e.hasAttribute(a))e.setAttribute(a,translate(e.getAttribute(a)));
+ }
+ const button=document.getElementById('language');
+ button.textContent=spanish?'English':'Español';
+ button.lang=spanish?'en':'es';
+ button.onclick=()=>{
+  try{localStorage.setItem(languageKey,spanish?'en':'es')}catch{}
+  location.reload();
+ };
+}
+localize();
+const el=id=>document.getElementById(id);
+let run=0;
+function reset(){run++;el('result').textContent='';el('more').hidden=true;el('hashes').textContent='';el('check').disabled=false}
+for(const input of document.querySelectorAll('input'))input.onchange=reset;
+async function digest(file){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('')}
+const codeMode=el('byCode');
+function mode(){
+ reset();
+ el('two').hidden=codeMode.checked;
+ el('one').hidden=!codeMode.checked;
+ el('title').textContent=codeMode.checked?(spanish?'¿Coincide la descarga?':'Does the download match?'):translate('¿Son iguales estos archivos?');
+ el('intro').textContent=codeMode.checked?(spanish?'Usa el SHA-256 de una fuente de confianza. El archivo se queda en tu dispositivo.':'Use the SHA-256 from a trusted source. The file stays on this device.'):translate('Compara una descarga con el original. Los archivos se quedan en tu dispositivo.');
+ el('check').textContent=codeMode.checked?(spanish?'Verificar':'Verify'):translate('Comparar');
+}
+codeMode.onchange=mode;
+el('expected').oninput=reset;
+mode();
+el('check').onclick=async()=>{
+ reset();const token=run,single=codeMode.checked,a=el(single?'download':'original').files[0],b=single?a:el('copy').files[0],expected=el('expected').value.trim().toLowerCase(),result=el('result');
+ result.className='bad';
+ if(single&&!a){result.textContent=spanish?'Selecciona el archivo.':'Select a file.';return}
+ if(single&&!/^[a-f0-9]{64}$/.test(expected)){result.textContent=spanish?'Introduce los 64 caracteres del SHA-256.':'Enter all 64 characters of the SHA-256.';return}
+ if(!a||!b){result.textContent=translate('Selecciona los dos archivos.');return}
+ if(Math.max(a.size,b.size)>134217728){result.textContent=translate('El límite es de 128 MiB por archivo.');return}
+ if(a.size!==b.size){result.textContent=translate('Son diferentes. Los tamaños no coinciden.');return}
+ el('check').disabled=true;result.className='';result.textContent=translate('Comparando…');
+ try{
+ const x=await digest(a),y=single?expected:await digest(b);if(run!==token)return;
+ result.className=x===y?'':'bad';result.textContent=x===y?translate('Coinciden. El contenido es idéntico.'):translate('Son diferentes. El contenido ha cambiado.');
+ if(single){
+  result.textContent=x===y?(spanish?'El archivo coincide con el código.':'File matches the supplied hash.'):(spanish?'El archivo no coincide.':'File does not match.');
+  el('hashes').textContent='SHA-256\n'+x;el('more').hidden=false;return;
+ }
+ el('hashes').textContent='Original\n'+x+(spanish?'\n\nCopia\n':'\n\nCopy\n')+y;el('more').hidden=false;
+ }catch{if(run===token)result.textContent=translate('No se pudieron leer los archivos. Prueba con un navegador actualizado.')}
+ finally{if(run===token)el('check').disabled=false}
+};</script></html>
