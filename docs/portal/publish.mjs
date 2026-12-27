@@ -19,8 +19,17 @@ function save(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 let metadata,file,session,identity,account,started=false;
-const mib=n=>Math.floor(Number(n)/1048576)+' MiB';
-const plan=f=>t('Estimated storage · ','Espacio estimado · ')+mib(storagePlan(f.size).logicalBytes);
+function amount(n){
+ const unit=n>=2**30?'GiB':n>=2**20?'MiB':n>=1024?'KiB':'B';
+ const scale={GiB:2**30,MiB:2**20,KiB:1024,B:1}[unit];
+ return (n/scale).toLocaleString(es?'es-ES':'en-US',{maximumFractionDigits:2})+' '+unit;
+}
+function plan(file){
+ const p=storagePlan(file.size);
+ return [t('Storage','Espacio')+' '+amount(p.logicalBytes),
+ t('Estimated upload','Subida estimada')+' '+amount(p.encodedBytes),
+ t('Verification download','Descarga de verificación')+' '+amount(p.verificationReadBytes)].join(' · ');
+}
 $('file').onchange=()=>{
  try{$('plan').textContent=plan($('file').files[0])}
  catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
@@ -79,7 +88,7 @@ $('finish').onclick=async()=>{
   if(!capacity||file.size>capacity.browserMaxBytes){
    say('Insufficient space or account unavailable. No upload started.','Espacio insuficiente o cuenta no disponible. No se inició la subida.');$('finish').disabled=false;return;
   }
-  $('summary').textContent=[metadata.project,metadata.version,file.name,plan(file),mib(capacity.usableBytes)+t(' available',' disponibles')].join(' · ');
+  $('summary').textContent=[metadata.project,metadata.version,file.name,plan(file),amount(capacity.usableBytes-BigInt(storagePlan(file.size).logicalBytes) > 0n ? Number(capacity.usableBytes-BigInt(storagePlan(file.size).logicalBytes)) : 0)+t(' left after upload',' libres tras la subida')].join(' · ');
   $('consent').checked=false;$('publish').disabled=true;
   show('review');say('','');
  }catch(err){
