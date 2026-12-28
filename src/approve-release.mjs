@@ -7,8 +7,20 @@ import {inspectProof} from '../docs/portal/proof.js';
 const read=async(p,max=131072)=>decodePrivateJson((await readPrivateRegularFile(p,max)).bytes);
 // The policy is operator-controlled, never part of a publisher submission.
 export async function approveRelease(state,policy,key,proof,file,dir){
- const {entry,fingerprint,receipt}=await inspectProof(proof);
+ const {entry,fingerprint,receipt,app}=await inspectProof(proof);
  const m=entry.envelope.manifest;
+ // An operator may preauthorize one exact archive before its signed receipt arrives.
+ if(policy?.action==='stage-next-archive'){
+  const old=state.ledger.data.records.find(r=>r.id===entry.id);
+  const listing=state.listings.data.apps.find(a=>a.id===entry.id);
+  const a=m.artifact;
+  if(!old?.receipt||old.withdrawn||old.publisher!==entry.publisher||old.project!==entry.project||
+     old.sequence+1!==m.sequence||!listing||listing.name!==app.name||listing.author!==app.author||
+     listing.description!==app.description||policy.name!==a.name||policy.sha256!==a.sha256||
+     policy.version!==m.version||!(/\.(zip|tar\.gz)$/i.test(a.name))||Object.hasOwn(policy,'receipt'))
+   throw Error('Update outside archive authorization');
+  policy={...policy,action:'approve',receipt};
+ }
  if(!policy||policy.action!=='approve'||policy.id!==entry.id||policy.project!==entry.project||
     policy.pin!==fingerprint||policy.receipt!==receipt||policy.sequence!==m.sequence||
     policy.head!==state.head||!(Date.parse(policy.until)>Date.now()))throw Error('Missing or stale authorization');

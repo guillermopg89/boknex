@@ -142,3 +142,28 @@ test('operator approval is bound to the exact release, author and catalog',async
  const result=await run(policy);assert.equal(result.sequence,1);
  await assert.rejects(run(policy),/EEXIST/);
 });
+
+test('stage only the preauthorized next archive of an established publisher',async t=>{
+ const {initial,first,approve,request,dir,op}=await setup(t);
+ const one=await approve(initial,first);
+ const next=await request(2);
+ const policy={action:'stage-next-archive',head:one.head,id:first.id,project:'demo',pin:first.pin,
+  sequence:2,version:'1.0.2',name:'demo.zip',sha256:createHash('sha256').update('example').digest('hex'),
+  until:new Date(Date.now()+60000).toISOString()};
+ const out=join(dir,'next');
+ const run=(changes={},r=next,state=one)=>approveRelease(state,{...policy,...changes},op,r.proof,r.file,out);
+ for(const change of [{sha256:'0'.repeat(64)},{version:'1.0.3'},{name:'other.zip'},{pin:'bad'},
+  {until:'2001-01-01'},{head:'bad'},{sequence:3},{receipt:next.receipt},{project:'other'},{id:'other'}])
+  await assert.rejects(run(change));
+ await assert.rejects(run({head:initial.head,sequence:1,version:'1.0.1'},first,initial));
+ await assert.rejects(run({sequence:3,version:'1.0.3'},await request(3)));
+ const other=await request(2,key());
+ await assert.rejects(run({pin:other.pin},other));
+ await assert.rejects(readFile(join(out,'ledger.json')));
+ const result=await run();
+ const ledger=JSON.parse(await readFile(join(out,'ledger.json'),'utf8'));
+ assert.equal(result.sequence,2);
+ assert.equal(ledger.data.event.receipt,next.receipt);
+ assert.equal(ledger.data.parent,one.head);
+ await assert.rejects(run());
+});

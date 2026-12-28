@@ -90,3 +90,11 @@ Only add a Sia source after obtaining explicit authorization for a dedicated pub
     node src/catalog-sources.mjs remove owner/project candidate-withdrawal.json
 
 Each command reads the current index and creates an independent candidate. Review the diff before replacing docs/catalogo/sources.json. Removal from the index does not revoke a Sia sharing key. Revoke the dedicated share separately. Run node --test before deployment and node src/verify-live.mjs afterward.
+
+### Preauthorize the next archive
+
+Use this option only for an existing reviewed publisher. In a private operator policy, set the action to `stage-next-archive`. Supply the current ledger head, id, project, independently verified publisher pin, exact next sequence, version, archive name, SHA-256 and authorization deadline (fields `head`, `id`, `project`, `pin`, `sequence`, `version`, `name`, `sha256`, `until`). Obtain the expected archive digest independently. Omit the receipt. Keep policy, state and operator key outside the submission directory.
+
+    node src/approve-release.mjs STATE POLICY OPERATOR_PEM SIGNED_PROOF ARCHIVE NEW_STAGE
+
+The command verifies the proof, derives its receipt and checks the archive against the approved digest. Only ZIP and TAR.GZ updates with unchanged listing text qualify. A new publisher, key change, skipped sequence or changed listing needs separate review. Check release notes, platform and expiry in the private stage before deployment. This command neither deploys nor grants Sia access. Use the existing exact receipt policy when all signed metadata must be preapproved.
