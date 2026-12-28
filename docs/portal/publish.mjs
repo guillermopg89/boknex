@@ -1,3 +1,4 @@
+import {makeChannel,resolveChannel,channelPath} from './channel.mjs';
 import {onApprovalReturn} from './approval.mjs';
 import {uploadStore} from './upload-checkpoint.mjs';
 import {beginPublisher,finishPublisher,accountCapacity,storagePlan,publishArtifact} from './publisher.mjs';
@@ -125,15 +126,24 @@ $('finish').onclick=async()=>{
   else say('Check approval in Sia and try again.','Comprueba la autorización en Sia y vuelve a intentarlo.');
  }
 };
+function changeMode(){
+ $('consent').checked=false;$('publish').disabled=true;
+ $('repoFields').hidden=!$('channelMode').checked;$('privateTime').hidden=$('channelMode').checked;
+}
+$('channelMode').onchange=changeMode;$('repo').oninput=changeMode;
 $('consent').onchange=()=>{$('publish').disabled=started||!$('consent').checked};
 $('publish').onclick=async()=>{
  if(started||!account||$('review').hidden||!$('consent').checked)return;
+ const publicMode=$('channelMode').checked;
+ const repository=$('repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'');
+ if(publicMode)try{channelPath(repository,metadata.project,'a'.repeat(64))}catch{say('Enter owner/repository.','Escribe propietario/repositorio.');return}
+ $('repo').disabled=$('channelMode').disabled=true;
  started=true;$('consent').disabled=$('publish').disabled=true;
  const warn=e=>{e.preventDefault();e.returnValue=true};
  window.addEventListener('beforeunload',warn);
  let store;
  try{
-  metadata.expiresAt=new Date(Date.now()+86400000).toISOString();
+  metadata.expiresAt=new Date(Date.now()+(publicMode?30:1)*86400000).toISOString();
   if(file.size>41943040){
    try{store=await uploadStore()}catch{
     say('Enable browser storage and reload to upload large files.','Activa el almacenamiento del navegador y recarga para subir archivos grandes.');
@@ -163,6 +173,23 @@ $('publish').onclick=async()=>{
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
   $('review').hidden=true;$('selection').hidden=true;say('','');show('done');
   try{rememberRelease(localStorage,envelope.manifest,publicPem)}catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}
+  if(publicMode){
+   const pkg={schema:1,envelope,publicPem};
+   const channel=await makeChannel(repository,pkg);
+   $('copyPrivate').hidden=true;$('channelSteps').hidden=false;
+   $('uploadChannel').href=channel.upload;
+   $('saveChannel').onclick=()=>save(blob,channel.name);
+   $('checkChannel').onclick=async()=>{
+    const out=$('channelStatus');
+    out.textContent=t('Checking…','Comprobando…');
+    try{
+     const current=await resolveChannel(channel.path,localStorage);
+     if(current.pkg.envelope.signature!==envelope.signature)throw Error();
+     const url=new URL('./receive.html#channel='+channel.path,location.href).href;
+     try{await navigator.clipboard.writeText(url);out.textContent=t('Verified. Link copied.','Verificado. Enlace copiado.')}catch{out.textContent=url}
+    }catch{out.textContent=t('Release not found yet. Check the file on main and retry in a few minutes.','Versión aún no disponible. Comprueba el archivo en main y reintenta en unos minutos.')}
+   };
+  }
   offerListing(envelope,identity.signer);
  }catch{
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');

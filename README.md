@@ -87,3 +87,25 @@ When updating a feed, prepare all signed data and verified files first. Generate
 After verification, select **Copy download link**. Share it privately. Anyone who receives it has read access until expiry or revocation. The recipient checks the sender and chooses **Download via Sia**. The browser verifies the signed content. A signature made with a key included in the link does not establish the sender's identity.
 
 Links from earlier versions also open the download screen. The fragment is cleared when opened. To retry after a reload, open the original link again. Files over 128 MiB require a browser with a disk save picker. The download is committed after the final SHA-256 check. The maximum accepted size is 20 GiB. Never share an access file or publish a private link in an issue.
+
+## Publish independently
+
+In [Studio](https://guillermopg89.github.io/boknex/portal/publish.html), choose **Public GitHub channel** at the final review only for a public release. The default private-by-link option lasts 24 hours. A public channel uses a dedicated 30-day share. Keep your original .boknex access file and password private.
+
+1. Enter your public GitHub repository as owner/repo. Use the main branch.
+2. After verification, save the channel JSON. It grants public read access to that release. Upload it unchanged to the repository root and commit. Never upload an access file or a private package.
+3. Select **Verify and copy link**. Share that link from your official project page. Recipients can check the signing fingerprint there. The link pins a key, not the real-world identity of its holder.
+4. Before expiration, publish with the same project ID and signing key, increase the release number and replace the same JSON. GitHub may cache the old file for several minutes. Older copies can remain in Git history. Revoke a share separately in Sia when needed.
+
+For automation, run these from this checkout with Node 24 and GitHub CLI authenticated to your own public repository. Each command publishes the selected read capability immediately. Use only a channel file intended for public access. No catalog approval or GitHub token in Studio is required.
+
+    node src/publish-channel.mjs --create-public owner/repo boknex-my-app.json
+    node src/publish-channel.mjs --update-public owner/repo boknex-my-app.json
+
+The publisher supplies a new signed file for each release. An update checks the existing key, project, sequence and GitHub file revision. Previously seen versions are remembered per browser. New browsers cannot detect an older still-valid release on their first visit. Catalog inclusion is a separate reviewed process.
+
+## Adoption evidence
+
+The [dashboard](https://guillermopg89.github.io/boknex/catalogo/network.html) separates signed catalog storage from voluntary usage reports. In the web reader open Sia activity, review your counters and optionally open a public GitHub draft. This shares platform and totals with GitHub. Posting associates them with your public GitHub account. Do not report tests or duplicate activity. Browser counts track verified payloads before operating-system save confirmation. Cached bytes are counted separately.
+
+Maintainers review external reports before applying the usage-reviewed label. Exclude staff, automated tests and suspected duplicates. Remove the label if a report changes or is withdrawn. The dashboard reads public issues and counts only the newest reviewed snapshot per account and platform. These are self-reported totals, not authenticated usage, unique installs or a complete network download count. No automatic download telemetry is sent.

@@ -1,7 +1,9 @@
+import {resolveChannel} from './channel.mjs';
 import {decodePackage,inspectPackage,receivePackage,memoryLimit} from './receive.mjs';
 const $=id=>document.getElementById(id);
 let es=false;try{es=localStorage.getItem('boknex-language')==='es'}catch{}
 const t=(en,sp)=>es?sp:en;
+const channel=location.hash.startsWith('#channel=')?location.hash.slice(9):'';
 const code=location.hash.startsWith('#package=')?location.hash.slice(9):'';
 history.replaceState(null,'',location.pathname);
 let pkg,checked,busy=false,message=['Checking signature…','Comprobando firma…'];
@@ -47,7 +49,8 @@ $('get').onclick=async()=>{
 };
 display();
 try{
- pkg=decodePackage(code);checked=await inspectPackage(pkg);
+ if(channel)({pkg,checked}=await resolveChannel(channel,localStorage));
+ else{pkg=decodePackage(code);checked=await inspectPackage(pkg)}
  message=['',''];
-}catch{message=['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
+}catch{message=channel?['No verified release available. Retry or contact the publisher.','No hay una versión verificable. Reintenta o contacta con el autor.']:['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
 display();

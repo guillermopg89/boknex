@@ -1,3 +1,4 @@
+import {draft} from './reports.mjs';
 import {resolveCurrent} from './reader-route.mjs';
 import {sources} from './sources.mjs';
 import {transfer} from './transfer.mjs';
@@ -29,8 +30,11 @@ function stats(){
  $('resetStats').textContent=t('Reset counts','Borrar contadores');
  try{
   const a=activity(localStorage);
-  $('stats').textContent=[a.verified+t(' verified files',' archivos verificados'),a.received.toLocaleString(document.documentElement.lang)+t(' bytes downloaded',' bytes descargados'),a.reused.toLocaleString(document.documentElement.lang)+t(' bytes reused',' bytes reutilizados')].join(' · ');
-  $('resetStats').hidden=!a.verified;
+  $('stats').textContent=[t('Verified files','Archivos verificados')+' · '+a.verified,a.received.toLocaleString(document.documentElement.lang)+t(' bytes downloaded',' bytes descargados'),a.reused.toLocaleString(document.documentElement.lang)+t(' bytes reused',' bytes reutilizados')].join(' · ');
+  $('resetStats').hidden=$('privacy').hidden=$('report').hidden=!a.verified;
+  $('privacy').textContent=t('Optional. GitHub will receive the three totals above and platform when you open the draft. Submitting makes them and your GitHub name public. Exclude tests.','Opcional. Al abrir el borrador, GitHub recibirá los tres totales y la plataforma. Al enviarlo serán públicos junto a tu usuario. Excluye pruebas.');
+  $('report').textContent=t('Review GitHub draft','Revisar borrador en GitHub');
+  $('report').onclick=()=>window.open(draft(a),'_blank','noopener,noreferrer');
  }catch{$('stats').textContent=t('Storage unavailable','Almacenamiento no disponible')}
 }
 $('resetStats').onclick=()=>{try{reset(localStorage);stats()}catch{}};
