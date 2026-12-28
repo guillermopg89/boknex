@@ -34,7 +34,7 @@ async function fromSia(bundle,id,folder){
   }
   if(written!==length)throw Error('Incomplete range');
   return bytes;
- },cache);
+ },cache,undefined,32);
 }
 export async function catalog([command,id,min,dir,transport]){
  if(command==='review'&&id&&!min){

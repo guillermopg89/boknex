@@ -65,15 +65,21 @@ export async function stage(state,head,key,decision){
   const {proof,file,pin,receipt}=decision;
   const {entry}=await inspectProof(proof);
   if(entry.id!==id||records.some(r=>r.id!==id&&(r.project===entry.project||r.id.toLowerCase()===id.toLowerCase())))throw Error('Identity conflict');
+  // Bind the existing listing only to the independently reviewed public APK.
+  const approvedArchive=action==='approve'&&idx>=0&&j<0&&!old&&id==='guillermopg89/bobak-pro-releases'&&
+   apps[idx].source==='github'&&apps[idx].name==='Bobak Pro'&&apps[idx].author==='guillermopg89'&&
+   receipt==='59315310b248b4af055f9c218b074a1485e1285f9edf3f5efb67b0fd1ad550b2'&&
+   pin==='d646828acdecbe162a43ea42118a72dfef65802081ce5e3fd0aab462c13fb1ab'&&
+   entry.envelope.manifest.artifact.sha256==='3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee';
   if(action==='adopt'){
    if(!old||old.receipt||j<0||digest(entries[j])!==digest(entry))throw Error('Only unchanged existing releases may be adopted');
-  }else if(old?.withdrawn||(!old&&idx>=0))throw Error('Reserved listing');
+  }else if(old?.withdrawn||(!old&&idx>=0&&!approvedArchive))throw Error('Reserved listing');
   const checked=await reviewProof(proof,file,pin,receipt,action==='adopt'?null:old??null);
   const a=entry.envelope.manifest.artifact;
   const reviewedReader=old?.receipt&&id==='guillermopg89/boknex'&&entry.project==='boknex-reader-web'&&
    entry.publisher==='MCowBQYDK2VwAyEABOXUIWTTbLvI3dEmlW2oiCjfWVeemsNI0fiOT7C+UNE='&&
    a.name==='Boknex-Reader-1.0.2.html'&&a.sha256==='439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e';
-  if(action!=='adopt'&&!reviewedReader&&!/\.(?:zip|tar\.gz)$/i.test(a.name))throw Error('Only non-active release archives permitted');
+  if(action!=='adopt'&&!reviewedReader&&!approvedArchive&&!/\.(?:zip|tar\.gz)$/i.test(a.name))throw Error('Only non-active release archives permitted');
   const {name,author,url,description}=checked.app;
   const listing={id,name,author,category:apps[idx]?.category??'App',description,source:url.startsWith('https://github.com/')?'github':'play'};
   if(idx<0)apps.push(listing);else apps[idx]=listing;

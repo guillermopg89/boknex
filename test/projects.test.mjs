@@ -22,3 +22,19 @@ test('file suggestions respect the chosen project and prior releases',()=>{
  assert.deepEqual(suggestRelease('other-2.0.0.apk',rows,'demo-app'),{project:'demo-app',version:'1.2.4',seq:9});
  assert.deepEqual(suggestRelease('Example.apk',rows),{project:'example',version:'1.0.0',seq:1});
 });
+
+import {rememberListing,listingFields} from '../docs/portal/projects.mjs';
+test('reuse public fields only for the same project and publisher, never reuse approval',()=>{
+ let raw;
+ const store={getItem:()=>raw,setItem:(_,s)=>raw=s};
+ const m={project:'demo-app',sequence:1,version:'1.0.0',expiresAt:new Date().toISOString()};
+ rememberRelease(store,m,'owner');
+ const listing={name:'Demo',author:'Example',url:'https://github.com/example/demo',description:'Test app',allowCopy:true,sharingSeed:'private'};
+ assert.equal(rememberListing(store,m.project,'other',listing),false);
+ assert.ok(rememberListing(store,m.project,'owner',listing));
+ rememberRelease(store,{...m,sequence:2},'owner');
+ assert.doesNotMatch(raw,/private|allowCopy/);
+ assert.equal(listingFields(projects(store),m.project,'owner').url,listing.url);
+ assert.equal(listingFields(projects(store),m.project,'other').url,'');
+ assert.equal(listingFields([],m.project,'owner').title,'Demo App');
+});

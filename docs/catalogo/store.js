@@ -37,7 +37,7 @@ function attachDownload(detail,item,id){
  const box=create('div',''),info=create('small','v'+m.version+' · '+(a.bytes/1024).toFixed(1)+' KiB · '+(item.transport==='sia'?'Sia':'HTTPS'));
  box.style.padding='0 14px 8px';
  const btn=create('button',translate('Descargar')),state=create('span','');state.setAttribute('role','status');state.style.fontSize='14px';
- const note=create('p',translate(m.details?.notes)||a.name);note.style.padding='0';
+ const note=create('p',a.sha256==='3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee'?(spanish?'Android 8+ · ARM64. Versión pública anterior. Conserva tu versión si es más reciente.':'Android 8+ · ARM64. Public archive. Keep your newer version if installed.'):translate(m.details?.notes)||a.name);note.style.padding='0';
  const last=savedSequence(localStorage,m.project);
  if(last)btn.textContent=Number(last)<m.sequence?(spanish?'Actualizar':'Update'):translate('Descargar otra vez');
  btn.onclick=async()=>{
@@ -73,6 +73,11 @@ function attachDownload(detail,item,id){
   }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.')}
   finally{downloading=false;el('language').disabled=false;btn.disabled=false}
  };
+ if(a.sha256==='3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee'){
+  const source=create('a',spanish?'Código y licencias':'Sources and licenses');
+  source.href='https://github.com/guillermopg89/bobak-pro-releases/releases/tag/v1.0.22';source.rel='noreferrer';source.style.color='#a3edcf';
+  note.append(' ',source);
+ }
  box.append(info,note,btn,state);
  if(!window.PrivateStage&&matchesSource(routes.get(id),item)&&Date.now()<item.deadline){
   const sia=create('a',spanish?'Descargar por Sia':'Download via Sia');

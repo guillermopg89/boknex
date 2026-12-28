@@ -163,6 +163,13 @@ function offerListing(release,signer){
  $('listing').hidden=false;
  $('copyOption').hidden=!allowed;$('onlyListing').hidden=allowed;
  $('allowCopy').checked=false;
+ const project=release.manifest.project;
+ const fields=listingFields(recent(),project,signer.publicPem);
+ for(const [id,value] of Object.entries(fields))$(id).value=value;
+ $('url').onchange=()=>{
+  const parts=$('url').value.trim().match(/^https:\/\/github\.com\/([A-Za-z0-9-]+)\/[A-Za-z0-9_.-]+$/);
+  if(parts&&!$('author').value)$('author').value=parts[1];
+ };
  let generation=0;
  const reset=()=>{
   generation++;$('exportRequest').hidden=true;$('exportRequest').onclick=null;$('issue').hidden=true;$('issue').removeAttribute('href');$('listingStatus').textContent='';
@@ -176,6 +183,7 @@ function offerListing(release,signer){
    const {title:name,author,url,description}=values;
    const draft=await catalogDraft({name,author,url,description},{release,signer,authorizeCopy:allowed&&$('allowCopy').checked});
    if(ticket!==generation)return;
+   try{rememberListing(localStorage,project,signer.publicPem,{name,author,url,description})}catch{}
    $('listingStatus').textContent=draft.preview+(draft.proof?' · '+release.manifest.artifact.name+' · '+release.manifest.version+' · '+t('Signed request','Solicitud firmada'):' · '+t('Listing only','Solo ficha'));
    $('exportRequest').hidden=false;
    $('exportRequest').onclick=()=>save(new Blob([JSON.stringify(draft.proof??{name,author,url,description},null,2)],{type:'application/json'}),'public-review.json');
@@ -186,7 +194,7 @@ function offerListing(release,signer){
  };
 }
 
-import {projects,checkUpdate,rememberRelease,nextVersion,suggestRelease} from './projects.mjs';
+import {projects,checkUpdate,rememberRelease,nextVersion,suggestRelease,rememberListing,listingFields} from './projects.mjs';
 function recent(){
  try{return projects(localStorage)}catch{return []}
 }

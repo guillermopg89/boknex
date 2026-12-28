@@ -41,3 +41,14 @@ A local Chrome instance used the browser publisher with an existing Sia test acc
 | Signature and expected digest | Both verified |
 | Cleanup | Test share revoked and object deleted |
 | Available account storage | 39,346,467,840 bytes before and after |
+
+## Bobak Pro · public Android archive
+
+[Version 1.0.22](https://github.com/guillermopg89/bobak-pro-releases/releases/tag/v1.0.22) · Android 8 or later · arm64-v8a · 32,742,515 bytes. Keep newer installations. This first-party test uses a separate public read-only share and leaves the private channel unchanged. The share uses 40 MiB of logical storage and expires 24 June 2027 at 12:00 UTC.
+
+[Download via Sia](https://guillermopg89.github.io/boknex/catalogo/reader-sia.html?app=guillermopg89%2Fbobak-pro-releases) · [Third-party notices and sources](https://github.com/guillermopg89/bobak-pro-releases/releases/download/v1.0.22/third-party-sources-and-licenses.zip)
+
+- SHA-256 3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee
+- Android certificate SHA-256 c8415bc1d939dfbcf5e2022c4874495a09dea11dcc97232b281545be159102f9
+
+The operator exception applies only to the reviewed receipt, publisher fingerprint, current listing and exact file hash. New APKs still require separate review.

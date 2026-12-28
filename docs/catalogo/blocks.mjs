@@ -5,20 +5,33 @@ export async function blockMap(bytes){
  for(let i=0;i<bytes.length;i+=blockSize)hashes.push(await sha(bytes.subarray(i,i+blockSize)));
  return hashes;
 }
-export async function assemble({artifact:a,deadline},hashes,read,cache,report=()=>{}){
+export async function assemble({artifact:a,deadline},hashes,read,cache,report=()=>{},batch=1){
  if(!Number.isSafeInteger(a.bytes)||a.bytes<1||a.bytes>134217728||!Array.isArray(hashes)||hashes.length!==Math.ceil(a.bytes/blockSize)||hashes.some(h=>typeof h!=='string'||!/^[0-9a-f]{64}$/.test(h)))throw Error('Invalid map');
  const valid=()=>{if(!(Date.now()<deadline))throw Error('Expired')};
  valid();
- let reused=0;
+ if(!Number.isInteger(batch)||batch<1||batch>32)throw Error('Invalid batch');
+ let reused=0,range,startOfRange=0;
+ const cached=async i=>{
+  const b=await cache?.get(hashes[i]).catch(()=>null);
+  return b instanceof Uint8Array&&b.length===Math.min(blockSize,a.bytes-i*blockSize)&&await sha(b)===hashes[i]?b:null;
+ };
  const bytes=new Uint8Array(a.bytes);
  for(const [i,digest] of hashes.entries()){
   valid();
   const start=i*blockSize,size=Math.min(blockSize,a.bytes-start);
-  let block=await cache?.get(digest).catch(()=>null);
-  if(block instanceof Uint8Array&&block.length===size&&await sha(block)===digest)reused+=size;
+  const buffered=range&&start<startOfRange+range.length;
+  let block=buffered?null:await cached(i);
+  if(block)reused+=size;
   else{
-   block=await read(start,size);
-   if(!(block instanceof Uint8Array)||block.length!==size||await sha(block)!==digest)throw Error('Block mismatch');
+   if(!buffered){
+    let end=i+1;
+    while(end<hashes.length&&end-i<batch&&!await cached(end))end++;
+    const length=Math.min(a.bytes,end*blockSize)-start;
+    valid();range=await read(start,length);startOfRange=start;
+    if(!(range instanceof Uint8Array)||range.length!==length)throw Error('Block mismatch');
+   }
+   block=range.subarray(start-startOfRange,start-startOfRange+size);
+   if(await sha(block)!==digest)throw Error('Block mismatch');
    valid();await cache?.put(digest,block).catch(()=>{});
   }
   bytes.set(block,start);report(start+size,reused);

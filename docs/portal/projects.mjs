@@ -13,7 +13,8 @@ export function rememberRelease(storage,m,publisher){
  const rows=projects(storage);
  checkUpdate(rows.find(x=>x.project===m.project),m,publisher);
  const {project,version,sequence,expiresAt}=m;
- storage.setItem(key,JSON.stringify([{project,version,sequence,expiresAt,publisher},...rows.filter(x=>x.project!==project)].slice(0,100)));
+ const listing=rows.find(x=>x.project===project&&x.publisher===publisher)?.listing;
+ storage.setItem(key,JSON.stringify([{project,version,sequence,expiresAt,publisher,listing},...rows.filter(x=>x.project!==project)].slice(0,100)));
 }
 export function nextVersion(version){
  const parts=version.match(/^(\d+\.\d+\.)(\d+)$/);
@@ -26,4 +27,19 @@ export function suggestRelease(name,history,selected=''){
  const project=selected||(slug.length<=63?slug:'');
  const prior=history.find(r=>r.project===project);
  return {project,version:(!selected||slug===selected)&&match?match[1]:prior?nextVersion(prior.version):'1.0.0',seq:prior?prior.sequence+1:1};
+}
+
+export function rememberListing(storage,project,publisher,{name,author,url,description}){
+ const rows=projects(storage);
+ const row=rows.find(x=>x.project===project&&x.publisher===publisher);
+ if(!row)return false;
+ row.listing={name,author,url,description};
+ storage.setItem(key,JSON.stringify(rows));return true;
+}
+export function listingFields(rows,project,publisher){
+ const saved=rows.find(x=>x.project===project&&x.publisher===publisher)?.listing;
+ if(saved&&['name','author','url','description'].every(k=>typeof saved[k]==='string')){
+  return {title:saved.name,author:saved.author,url:saved.url,description:saved.description};
+ }
+ return {title:project.split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ').slice(0,60),author:'',url:'',description:''};
 }

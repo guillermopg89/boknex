@@ -1,5 +1,12 @@
 Boknex · Licenses and credits / Licencias y créditos
 
+Bobak Pro 1.0.22 · Android ARM64 · public archive / versión pública anterior
+Original release, sources and notices / Versión original, fuentes y licencias
+https://github.com/guillermopg89/bobak-pro-releases/releases/tag/v1.0.22
+https://github.com/guillermopg89/bobak-pro-releases/releases/download/v1.0.22/third-party-sources-and-licenses.zip
+Catalog apps and their components have their own licensing terms.
+Las aplicaciones del catálogo y sus componentes tienen sus propias licencias.
+
 Boknex is independent. The Built on Sia badge identifies the integration.
 Boknex es independiente. El distintivo Built on Sia identifica la integración.
 https://docs.sia.tech/miscellaneous/sia-brand-guidelines
