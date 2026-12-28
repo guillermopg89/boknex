@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Boknex Reader · Sia</title>
 <style>
 *{box-sizing:border-box}body{color-scheme:dark;background:#0d141a;color:#ecf2f5;font:16px/1.5 system-ui;max-width:510px;margin:auto;padding:28px 18px}
@@ -10,4 +10,4 @@ main{margin:28px 0;padding:24px;background:#15232b;border:1px solid #2e444e;bord
 <p id="info"></p><button id="get" disabled>Download via Sia</button>
 <output id="status" role="status"></output><details hidden><summary>SHA-256</summary><code id="digest"></code></details></main>
 <a href="./" id="fallback">Use the catalog’s HTTPS download</a>
-<script type="module" src="reader-sia.mjs"></script></html>
+<img alt="Built on Sia" src="../built-on-sia.png" style="display:block;width:136px;max-width:80%;height:auto;margin:22px auto 16px"><script type="module" src="reader-sia.mjs"></script></html>
