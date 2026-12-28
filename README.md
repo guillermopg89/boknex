@@ -73,3 +73,9 @@ Keep the operator policy, signing key, previous stage and output outside the sit
 The command checks authorization, signatures, version and bytes and signs a new catalog. Use a single operator and check the current head before deploying. Only deploy NEW/public after success. Preserve previously published files and reconcile Sia routes for changed releases. Keep the new ledger and head private. Discard incomplete output.
 
 Browser uploads larger than 40 MiB save SDK-sealed progress in IndexedDB. Reopen the same project and select the identical file with the same identity and account. A completed part can be reused if still available on Sia. Check quota before retrying. This covers interrupted uploads up to pinning. Closing private browsing can erase progress.
+
+### Operator transition
+
+The existing catalog signatures remain valid for installed clients. The deployment audit also checks an independent Ed25519 signature on each of the same listing, delivery and Sia route payloads. The second key is pinned in src/secondary.mjs. Only the audit uses both keys today. Do not remove the original signatures while installed clients depend on them.
+
+When updating a feed, prepare all signed data and verified files first. Generate catalogo/secondary.json using makeProof(listings, downloads, sources, key) in an operator-controlled environment. Never place signing keys in the site or repository. Stage the proof together with the catalog, run the tests, then run node src/verify-live.mjs after deployment.

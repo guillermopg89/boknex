@@ -1,11 +1,11 @@
-import {validateSources} from './catalog-sources.mjs';
+import {checkProof} from './secondary.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {bounded,releases,verifiedBytes} from '../docs/catalogo/download.js';
 import {verifyListings} from '../docs/catalogo/listings.js';
 const origin='https://guillermopg89.github.io/boknex/';
 const operator='MCowBQYDK2VwAyEAqmcbTHC+magG55CxjVg/A7nNV6mFP1ov1+oKbOGZnzI=';
-const paths=['licenses.txt','portal/NOTICE.txt','portal/hash/LICENSE','index.html','portal/upload-checkpoint.mjs','android/Boknex-1.0.2.apk','portal/projects.mjs','catalogo/blocks.mjs','catalogo/sources.mjs','catalogo/sources.json','built-on-sia.png','android/index.html','android/language.js','android/Boknex-1.0.1.apk','catalogo/reader-route.mjs','catalogo/reader-sia.mjs','catalogo/reader-sia.html','catalogo/listings.json','catalogo/downloads.json','catalogo/index.html','catalogo/store.js','catalogo/language.js','catalogo/pending.js','catalogo/download.js','catalogo/manifest.js','catalogo/listings.js','portal/index.html','portal/studio.js','portal/request.js','portal/proof.js','portal/manifest-schema.mjs','portal/qrcode.js','portal/catalog-draft.mjs','portal/publish.html','portal/publish.mjs','portal/publisher.mjs','portal/resume-stream.mjs','portal/sdk.mjs','portal/stream-hash.mjs','portal/upload-profile.mjs','portal/upload-progress.mjs','portal/vault.mjs','portal/inspect.mjs','portal/worker.mjs','portal/hash/sha2.js','portal/hash/md.js','portal/hash/u64.js','portal/hash/utils.js'];
+const paths=['catalogo/secondary.json','licenses.txt','portal/NOTICE.txt','portal/hash/LICENSE','index.html','portal/upload-checkpoint.mjs','android/Boknex-1.0.2.apk','portal/projects.mjs','catalogo/blocks.mjs','catalogo/sources.mjs','catalogo/sources.json','built-on-sia.png','android/index.html','android/language.js','android/Boknex-1.0.1.apk','catalogo/reader-route.mjs','catalogo/reader-sia.mjs','catalogo/reader-sia.html','catalogo/listings.json','catalogo/downloads.json','catalogo/index.html','catalogo/store.js','catalogo/language.js','catalogo/pending.js','catalogo/download.js','catalogo/manifest.js','catalogo/listings.js','portal/index.html','portal/studio.js','portal/request.js','portal/proof.js','portal/manifest-schema.mjs','portal/qrcode.js','portal/catalog-draft.mjs','portal/publish.html','portal/publish.mjs','portal/publisher.mjs','portal/resume-stream.mjs','portal/sdk.mjs','portal/stream-hash.mjs','portal/upload-profile.mjs','portal/upload-progress.mjs','portal/vault.mjs','portal/inspect.mjs','portal/worker.mjs','portal/hash/sha2.js','portal/hash/md.js','portal/hash/u64.js','portal/hash/utils.js'];
 export async function audit({read=bounded,now=Date.now()}={}){
  const receipts=new Map();
  for(const path of paths){
@@ -18,7 +18,7 @@ export async function audit({read=bounded,now=Date.now()}={}){
  const feed=receipts.get('catalogo/downloads.json');
  const items=await releases(feed,operator,{getItem:()=>null,setItem:()=>{}},now);
  if(items.size!==feed.data.entries.length)throw Error('Expired release');
- await validateSources(receipts.get('catalogo/sources.json'),receipts.get('catalogo/listings.json'),feed,now);
+ const dualSigned=await checkProof(receipts.get('catalogo/listings.json'),feed,receipts.get('catalogo/sources.json'),receipts.get('catalogo/secondary.json'),now);
  let downloaded=0,bytes=0,nextExpiry=Date.parse(feed.data.expiresAt);
  for(const [id,item] of items){
   if(!listings.apps.some(a=>a.id===id))throw Error('Unlisted release');
@@ -27,7 +27,7 @@ export async function audit({read=bounded,now=Date.now()}={}){
   const data=await verifiedBytes(origin+'catalogo/',item);
   downloaded++;bytes+=data.length;
  }
- return {staticFiles:paths.length,listingRevision:listings.revision,releaseRevision:feed.data.revision,apps:listings.apps.length,downloaded,bytes,nextExpiry:new Date(nextExpiry).toISOString()};
+ return {dualSigned,staticFiles:paths.length,listingRevision:listings.revision,releaseRevision:feed.data.revision,apps:listings.apps.length,downloaded,bytes,nextExpiry:new Date(nextExpiry).toISOString()};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
  audit().then(result=>console.log(JSON.stringify(result))).catch(error=>{console.error(error.message);process.exitCode=1});
