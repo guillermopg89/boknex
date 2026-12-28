@@ -56,4 +56,4 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null}
 });
-$('about').textContent='Boknex 1.0.7';
+$('about').textContent='Boknex 1.0.8';

@@ -13,7 +13,7 @@ async function reports(){
  }catch{out.textContent=t('Reports unavailable.','Informes no disponibles.')}
 }
 async function update(){
- const pending=reports();
+ const pending=location.hostname==='127.0.0.1'?($('usage').hidden=true):reports();
  $('refresh').disabled=true;$('figures').hidden=true;
  $('status').textContent=t('Checking signed catalog and Sia…','Comprobando catálogo firmado y Sia…');
  try{

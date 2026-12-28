@@ -11,13 +11,31 @@ Boknex is independent. The Built on Sia badge identifies the integration.
 Boknex es independiente. El distintivo Built on Sia identifica la integración.
 https://docs.sia.tech/miscellaneous/sia-brand-guidelines
 
-The web and Android 1.0.6 clients load the Sia SDK from jsDelivr on demand.
-La web y Android 1.0.6 cargan el SDK de Sia desde jsDelivr bajo demanda.
+The web client and Android 1.0.8 bundle the integrity-checked Sia SDK.
+La web y Android 1.0.8 incluyen el SDK de Sia verificado.
 
 @siafoundation/sia-storage 0.2.0
 https://github.com/SiaFoundation/sia-storage-js/tree/96f86072a4f2220339391c88e4bbfdfa8f872cb7
-The upstream README identifies MIT. The npm manifest has no license field.
-This notice does not grant rights to redistribute the SDK or its dependencies.
+Sia Foundation and sia-storage-js contributors
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 qrcode-generator 1.4.4 · qrcode.js
 https://www.npmjs.com/package/qrcode-generator/v/1.4.4

@@ -12,6 +12,7 @@ document.documentElement.lang=es?'es':'en';
 const t=(a,b)=>es?b:a;
 const say=(a,b)=>$('status').textContent=t(a,b);
 $('back').textContent=t('‹ App catalog','‹ Catálogo');
+if(location.hostname==='127.0.0.1')$('fallback').hidden=true;
 $('fallback').textContent=t('Download via HTTPS','Descargar por HTTPS');
 $('get').textContent=t('Download via Sia','Descargar por Sia');
 $('clear').textContent=t('Clear saved blocks','Borrar bloques guardados');
@@ -49,7 +50,7 @@ async function fromSia(reader,blocks){
 try{
  const {reader,name}=await selection(),a=reader.artifact;
  document.querySelector('h1').textContent=document.title=name;
- $('info').textContent='v'+reader.version+' · '+a.bytes.toLocaleString(document.documentElement.lang)+' bytes · '+t('Uses the Sia SDK from jsDelivr. Completed blocks can be reused on this device.','Usa el SDK de Sia desde jsDelivr. Los bloques completos se pueden reutilizar en este dispositivo.');
+ $('info').textContent='v'+reader.version+' · '+a.bytes.toLocaleString(document.documentElement.lang)+' bytes · '+t('Completed blocks can be reused on this device.','Los bloques completos se pueden reutilizar en este dispositivo.');
  if(a.sha256==='3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee'){
   $('info').textContent='Android 8+ · ARM64 · 31.2 MiB · v'+reader.version+' · '+t('Public archive. Keep your newer version if installed.','Archivo público. Si tienes una versión posterior, consérvala.');
   const link=document.createElement('a');link.href='https://github.com/guillermopg89/bobak-pro-releases/releases/tag/v1.0.22';link.rel='noreferrer';link.textContent=t('Other devices, sources and licenses','Otros dispositivos, código y licencias');

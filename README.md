@@ -1,6 +1,6 @@
 # Boknex
 
-[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.7 · Signed direct APK. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
+[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.8 · Signed direct APK. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
 
 [Android source and build instructions](android/README.md)
 
@@ -18,7 +18,7 @@ For real Sia transfers, follow the [private setup instructions](PILOT.md#check-y
 
 ## Scope
 
-This independent Apache-2.0 preview includes the command-line reader, the browser demo, catalog and public review tools. Studio prepares local drafts and verifies signed submissions. The [Sia publishing preview](https://guillermopg89.github.io/boknex/portal/publish.html) signs in the browser after checking the uploaded bytes. It loads the pinned Sia SDK 0.2.0 from jsDelivr with integrity checks. Keep your encrypted .boknex file and password separate and private. Use the same identity and increase the release number for updates. Check your account terms before approving transfers. Sharing expires after 24 hours. Stored files may still use quota after expiry or an interrupted transfer. Keep the tab open until you save the signed package. Network uploads do not resume after closing the tab. The public catalog offers verified HTTPS downloads and a [direct Sia copy of Reader](https://guillermopg89.github.io/boknex/catalogo/reader-sia.html). See the [delivery test and reproduction steps](SIA-DELIVERY.md). The optional CLI transport reads directly from Sia. The private Android candidate and signing credentials are excluded.
+This independent Apache-2.0 preview includes the command-line reader, the browser demo, catalog and public review tools. Studio prepares local drafts and verifies signed submissions. The [Sia publishing preview](https://guillermopg89.github.io/boknex/portal/publish.html) signs in the browser after checking the uploaded bytes. It loads the bundled Sia SDK 0.2.0 with integrity checks. Keep your encrypted .boknex file and password separate and private. Use the same identity and increase the release number for updates. Check your account terms before approving transfers. Sharing expires after 24 hours. Stored files may still use quota after expiry or an interrupted transfer. Keep the tab open until you save the signed package. Network uploads do not resume after closing the tab. The public catalog offers verified HTTPS downloads and a [direct Sia copy of Reader](https://guillermopg89.github.io/boknex/catalogo/reader-sia.html). See the [delivery test and reproduction steps](SIA-DELIVERY.md). The optional CLI transport reads directly from Sia. The private Android candidate and signing credentials are excluded.
 
 The QR encoder under docs/portal is MIT licensed. See docs/portal/NOTICE.txt.
 
@@ -95,15 +95,14 @@ In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. 
 To run locally with Node 24, from the checkout run:
 
 ```sh
-npm install --no-save --ignore-scripts --package-lock=false @siafoundation/sia-storage@0.2.0
 node src/local-studio.mjs
 ```
 
 Open http://127.0.0.1:4176/boknex/portal/publish.html and paste a #sia= code or link. Local Studio serves the pinned SDK from disk. The shared catalog is at /boknex/catalogo/. Legacy GitHub channels still open in the hosted reader.
 
-The curated catalog loads a digest-pinned snapshot from Sia. Before publishing updated feeds, upload the three public v2 documents together as JSON in listings, downloads, sources order, verify the read-back and update docs/catalogo/sia-index.mjs. Rebuild Android to ship the new pointer. Renew before the earliest expiry. Publisher catalogs discover newer versions independently.
+The curated catalog polls the Sia share for signed snapshots. The initial v5 object is pinned by digest. For each later revision, serialize the three public v2 documents in listings, downloads, sources order using JSON.stringify. Sign signingBytes({revision,bytes,sha256}) from docs/catalogo/sia-index.mjs with the current catalog key (Ed25519). Store those three fields and the base64 signature in UTF-8 JSON object metadata. Pin, share under the same catalog key and read back with a fresh client. Retain the initial object for older clients. Rotate the bootstrap share before 2027-06-26 and renew releases before their respective deadlines. Cached copies remain subject to digest, signature and expiry checks.
 
-Decentralization limits: the indexer is sia.storage. Curated listings require operator review. GitHub hosts the public web interface, source, APK, optional HTTPS copies and some legacy tools. Hosted pages and Android load integrity-checked SDK files from jsDelivr. Play listings open externally. The local Sia path works without GitHub or jsDelivr after setup.
+Decentralization limits: the indexer is sia.storage. Curated listings require operator review. GitHub hosts the public web interface, source, APK, optional HTTPS copies and some legacy tools. Hosted pages and Android include the integrity-checked SDK. Play listings open externally. The local Sia path works without GitHub or jsDelivr after setup.
 
 ## Adoption evidence
 

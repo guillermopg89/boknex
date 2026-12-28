@@ -19,7 +19,7 @@ const pins=[
 
 // Fetch only on request. Verify every byte before importing any code.
 async function checked([path,digest]){
- const r=await fetch('https://cdn.jsdelivr.net/npm/@siafoundation/sia-storage@0.2.0/'+path,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',integrity:'sha256-'+btoa(String.fromCharCode(...digest.match(/../g).map(s=>parseInt(s,16)))),signal:AbortSignal.timeout(35000)});
+ const r=await fetch(new URL('./vendor/'+path,import.meta.url),{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',integrity:'sha256-'+btoa(String.fromCharCode(...digest.match(/../g).map(s=>parseInt(s,16)))),signal:AbortSignal.timeout(35000)});
  if(!r.ok)throw Error('SDK unavailable');
  return path.endsWith('.wasm')?r.arrayBuffer():r.text();
 }

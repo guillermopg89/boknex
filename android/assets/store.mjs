@@ -142,7 +142,7 @@ async function refresh(quiet=false){
   data=await verifyListings(JSON.parse(text),key,data);
   try{localStorage.setItem('public-list-v2',text)}catch{}
   const ok=await loadDownloads(bundle);
-  el('fresh').textContent=ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
+  el('fresh').textContent=bundle.offline?translate('Mostrando el catálogo guardado'):ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');
  }finally{

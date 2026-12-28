@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join,resolve} from 'node:path';
@@ -11,6 +12,15 @@ fs.mkdirSync(out);
 const f=p=>join(out,p);
 for(const dir of ['classes','dex','payload/assets'])fs.mkdirSync(f(dir),{recursive:true});
 for(const n of ['index.html','built-on-sia.png','client.mjs','store.mjs','download.mjs','pending.mjs','manifest.mjs','listings.mjs','language.mjs','sia.mjs'])fs.copyFileSync(join(src,'assets',n),f('payload/assets/'+n));
+const pins=JSON.parse(fs.readFileSync('docs/portal/sdk.mjs','utf8').match(/const pins=([^;]+);/)[1]);
+for(const [path,digest] of pins){
+ if(!/^(dist|wasm)\/[a-zA-Z0-9_-]+\.(js|wasm)$/.test(path))throw Error('Invalid SDK path');
+ const body=fs.readFileSync('docs/portal/vendor/'+path);
+ if(createHash('sha256').update(body).digest('hex')!==digest)throw Error('Unverified SDK');
+ fs.mkdirSync(f('payload/assets/vendor/'+path.split('/')[0]),{recursive:true});
+ fs.writeFileSync(f('payload/assets/vendor/'+path),body);
+}
+fs.copyFileSync('docs/licenses.txt',f('payload/assets/licenses.txt'));
 for(const name of ['blocks','reader-route','activity','transfer','sdk','sia-index']){
  const path=name==='sdk'?'docs/portal/':'docs/catalogo/';
  const body=fs.readFileSync(path+name+'.mjs','utf8').replaceAll('../portal/sdk.mjs','./sdk.mjs').replaceAll('./download.js','./download.mjs').replaceAll('./listings.js','./listings.mjs').replaceAll('./manifest.js','./manifest.mjs');

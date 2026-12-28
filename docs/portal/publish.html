@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Boknex · Sia</title>
 <style>
 *{box-sizing:border-box}body{color-scheme:dark;background:#0d141a;color:#ecf2f5;font:16px/1.45 system-ui;margin:auto;max-width:580px;padding:24px 18px 72px}
@@ -23,7 +23,7 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <p data-i="Check your plan. Retries and later downloads are extra. Storage may remain in use after expiry. Keep this tab open.|Comprueba tu tarifa. Reintentos y descargas posteriores aparte. El archivo puede ocupar espacio al caducar. Mantén esta pestaña abierta."></p></div>
 <button id="continueFile" disabled data-i="Continue|Continuar"></button></form></section>
 <div id="selection" hidden><span id="picked"></span><button type="button" id="editRelease" data-i="Edit|Editar"></button></div><section id="identity" hidden><h2 data-i="Publisher access|Acceso del desarrollador"></h2>
-<p data-i="Reuse your access file for updates. Never enter a wallet phrase. Loads the Sia SDK from jsDelivr.|Usa el mismo archivo para actualizar. Nunca escribas la frase de una cartera. Se carga el SDK de Sia desde jsDelivr."></p>
+<p data-i="Reuse your access file for updates. Never enter a wallet phrase.|Usa el mismo archivo para actualizar. Nunca escribas la frase de una cartera."></p>
 <details id="first"><summary data-i="First time? Create an access file|¿Primera vez? Crea un archivo de acceso"></summary>
 <p data-i="Save it privately and keep the password separately. Losing either can prevent future updates.|Guárdalo en privado y conserva la contraseña por separado. Sin ambos puedes perder la posibilidad de actualizar."></p>
 <label><span data-i="New password · 12 characters minimum|Nueva contraseña · 12 caracteres como mínimo"></span><input type="password" id="pass" autocomplete="new-password"></label>

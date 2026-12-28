@@ -82,8 +82,8 @@ test('publisher CLI checks public permissions and binds updates to the existing 
 import {resolveSia,channelParts} from '../docs/portal/sia-channel.mjs';
 import {decodeSnapshot} from '../docs/catalogo/sia-index.mjs';
 import {readFileSync} from 'node:fs';
-test('Sia snapshot matches all three published feeds and rejects modified bytes',async()=>{
- const bundle=Object.fromEntries(['listings','downloads','sources'].map(name=>[name,JSON.parse(readFileSync(new URL('../docs/catalogo/v2/'+name+'.json',import.meta.url)))]));
+test('Sia snapshot matches all three initial feeds and rejects modified bytes',async()=>{
+ const bundle=JSON.parse(readFileSync(new URL('./initial-catalog.json',import.meta.url)));
  const bytes=Buffer.from(JSON.stringify(bundle));
  assert.deepEqual(await decodeSnapshot(bytes),bundle);
  bytes[10]^=1;
