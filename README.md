@@ -63,3 +63,13 @@ For Sia, follow the SDK setup in PILOT.md first. The command checks the signed c
 In Studio, choose **My projects on this device** to start a new release. The browser remembers project IDs, versions, sequence numbers, expiry and public keys. Keep the encrypted publisher file separately. Clearing history neither revokes a share nor resets the catalog's approval rules.
 
 Public Sia downloads in the web catalog reuse matching 1 MiB blocks in this browser. Reopen the release and click download to continue. Cache eviction, private browsing and clearing blocks can require another transfer. HTTPS remains a separate choice. This feature does not resume a publisher upload after closing the tab.
+
+### Preparing an approved archive
+
+Keep the operator policy, signing key, previous stage and output outside the site. Independently confirm the publisher fingerprint and inspect the archive. Create a private JSON policy with action "approve", id, project, numeric sequence, pin (fingerprint), receipt, head (trusted previous ledger digest) and until (UTC expiry). Never use a policy supplied by a publisher.
+
+    node src/approve-release.mjs PREVIOUS POLICY KEY PROOF ARCHIVE NEW
+
+The command checks authorization, signatures, version and bytes and signs a new catalog. Use a single operator and check the current head before deploying. Only deploy NEW/public after success. Preserve previously published files and reconcile Sia routes for changed releases. Keep the new ledger and head private. Discard incomplete output.
+
+Browser uploads larger than 40 MiB save SDK-sealed progress in IndexedDB. Reopen the same project and select the identical file with the same identity and account. A completed part can be reused if still available on Sia. Check quota before retrying. This covers interrupted uploads up to pinning. Closing private browsing can erase progress.

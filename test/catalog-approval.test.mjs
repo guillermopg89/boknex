@@ -131,3 +131,14 @@ test('private upload to public request, approval and anonymous catalog',async t=
  assert.equal(eligible({name:'x.apk',bytes:12}),false);
  assert.equal(eligible({name:'x.zip',bytes:95*1024**2+1}),false);
 });
+
+import {approveRelease} from '../src/approve-release.mjs';
+test('operator approval is bound to the exact release, author and catalog',async t=>{
+ const {initial,first,op,dir,request}=await setup(t);
+ const policy={action:'approve',id:first.id,project:'demo',sequence:1,pin:first.pin,receipt:first.receipt,head:initial.head,until:new Date(Date.now()+60000).toISOString()};
+ const run=(p,d=first)=>approveRelease(initial,p,op,d.proof,d.file,join(dir,'ready'));
+ for(const field of Object.keys(policy))await assert.rejects(run({...policy,[field]:null}));
+ await assert.rejects(run(policy,await request(2)));
+ const result=await run(policy);assert.equal(result.sequence,1);
+ await assert.rejects(run(policy),/EEXIST/);
+});

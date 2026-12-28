@@ -1,3 +1,4 @@
+import {uploadStore} from './upload-checkpoint.mjs';
 import {beginPublisher,finishPublisher,accountCapacity,storagePlan,publishArtifact} from './publisher.mjs';
 import {loadSia} from './sdk.mjs';
 import {createVault,unlock} from './vault.mjs';
@@ -108,10 +109,19 @@ $('publish').onclick=async()=>{
  started=true;$('consent').disabled=$('publish').disabled=true;
  const warn=e=>{e.preventDefault();e.returnValue=true};
  window.addEventListener('beforeunload',warn);
+ let store;
  try{
   metadata.expiresAt=new Date(Date.now()+86400000).toISOString();
-  const {envelope,publicPem}=await publishArtifact({lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
-   if(m.startsWith('Hash'))say('Checking file '+m.slice(5),'Comprobando archivo '+m.slice(5));
+  if(file.size>41943040){
+   try{store=await uploadStore()}catch{
+    say('Enable browser storage and reload to upload large files.','Activa el almacenamiento del navegador y recarga para subir archivos grandes.');
+    return;
+   }
+  }
+  const confirmResume=n=>confirm(es?'¿Reanudar desde '+n/1048576+' MiB?':'Resume from '+n/1048576+' MiB?');
+  const {envelope,publicPem}=await publishArtifact({store,confirmResume,lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
+   if(m.startsWith('Saved '))say(m,'Guardado '+m.slice(6));
+   else if(m.startsWith('Hash'))say('Checking file '+m.slice(5),'Comprobando archivo '+m.slice(5));
    else if(m.startsWith('Uploading'))say(m,'Subiendo a Sia · '+(m.match(/\d+/)?.[0]||0)+' fragmentos');
    else say(m,'Verificando la copia en Sia '+(m.match(/\d+%/)?.[0]||'…'));
   }});
@@ -124,7 +134,7 @@ $('publish').onclick=async()=>{
   offerListing(envelope,identity.signer);
  }catch{
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
- }finally{window.removeEventListener('beforeunload',warn);identity=null;account?.free?.();session=null;account=null}
+ }finally{store?.close();window.removeEventListener('beforeunload',warn);identity=null;account?.free?.();session=null;account=null}
 };
 
 import {catalogDraft,eligible} from './catalog-draft.mjs';

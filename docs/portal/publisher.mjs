@@ -1,3 +1,4 @@
+import {uploadParts} from './upload-checkpoint.mjs';
 import {normalizeManifest} from './manifest-schema.mjs';
 import {hashStream} from './stream-hash.mjs';
 import {createUploadProgress,createReadbackProgress} from './upload-progress.mjs';
@@ -82,7 +83,7 @@ export async function importSigner(pem){
   const b64=btoa(String.fromCharCode(...spki));
   return {privateKey,publicPem:'-----BEGIN PUBLIC KEY-----\n'+b64.match(/.{1,64}/g).join('\n')+'\n-----END PUBLIC KEY-----\n'};
 }
-export async function publishArtifact({lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default'}){
+export async function publishArtifact({lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default',store,confirmResume=()=>false}){
   if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>MAX_PUBLISH_BYTES)throw Error('Browser publication limit: 20 GiB');
   const selectedProfile=uploadProfile(profile,{deviceMemory:globalThis.navigator?.deviceMemory});
   const started=clock();
@@ -94,16 +95,19 @@ export async function publishArtifact({lib,account,file,metadata,signer,onProgre
   if(!signer?.privateKey||signer.privateKey.algorithm.name!=='Ed25519'||!signer.privateKey.usages.includes('sign'))throw Error('Signing key required');
   const capacity=accountCapacity(await account.account());
   if(!capacity||capacity.remainingBytes<BigInt(storagePlan(file.size).logicalBytes))throw Error('Account not ready or insufficient estimated storage quota');
+  const checkpoint=store&&file.size>LOGICAL_SLAB_BYTES?JSON.stringify([signer.publicPem,m.project,digest,file.size]):null;
   let object,key,complete=false,pinned=false;
   try{
     onProgress('Uploading to Sia hosts...');
     const uploadStart=clock();
     const uploadProgress=createUploadProgress({clock,notify:onProgress});
-    object=await account.upload(new lib.PinnedObject(),file.stream(),{...selectedProfile.options,onShardUploaded:uploadProgress.onShardUploaded});
+    const options={...selectedProfile.options,onShardUploaded:uploadProgress.onShardUploaded};
+    object=checkpoint?await uploadParts({lib,account,file,options,store,id:checkpoint,step:LOGICAL_SLAB_BYTES,progress:onProgress,confirmResume}):await account.upload(new lib.PinnedObject(),file.stream(),options);
     const uploadMs=Math.round(clock()-uploadStart);
     if(Number(object.size())!==file.size)throw Error('Uploaded size mismatch');
     const pinStart=clock();
     await account.pinObject(object);pinned=true;
+    if(checkpoint)await store.remove(checkpoint).catch(()=>{});
     const pinMs=Math.round(clock()-pinStart);
     key=await account.createSharingKey('Release '+m.project+' '+m.version,new Date(m.expiresAt));
     await account.shareObject(key,object);
@@ -115,6 +119,7 @@ export async function publishArtifact({lib,account,file,metadata,signer,onProgre
     await hashStream(openSharedStream(manifest.artifact,{load,onRetry:r=>onProgress('Resuming verification at '+r.offset+' bytes...')}),{expectedBytes:file.size,expectedHash:digest,onProgress:readbackProgress.update});
     readbackProgress.verified();
     const readbackMs=Math.round(clock()-readbackStart);
+    if(Date.parse(m.expiresAt)<=Date.now())throw Error("Release expired during verification");
     const signature=toHex(await crypto.subtle.sign('Ed25519',signer.privateKey,new TextEncoder().encode(JSON.stringify(manifest))));
     complete=true;
     return {envelope:{manifest,signature},publicPem:signer.publicPem,metrics:{profile:selectedProfile.name,estimatedEncodedBufferMiB:selectedProfile.estimatedEncodedBufferMiB,hashMs,uploadMs,pinMs,readbackMs,uploadProgress:uploadProgress.summary(),totalMs:Math.round(clock()-started)}};
