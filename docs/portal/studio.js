@@ -1,3 +1,4 @@
+import {compareRelease} from './preflight.mjs';
 import {limit} from './inspect.mjs';
 import {publicApp,inspectRequest} from './proof.js';
 import {requestDraft,pilotSummary} from './request.js';
@@ -150,6 +151,8 @@ if(location.hash.startsWith('#package=')){
 let requestGeneration=0;
 function resetRequest(){
  requestGeneration++;
+ $('checkResult').textContent='';
+ $('removeOriginal').hidden=!$('originalFile').files.length;
  $('verifiedJSON').value='';$('verifiedJSON').hidden=true;$('copyJSON').hidden=true;
  $('preview').hidden=true;$('previewText').textContent='';$('reviewLink').removeAttribute('href');$('validation').textContent='';
 }
@@ -165,7 +168,10 @@ $('exportListing').onclick=()=>{
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
  }catch{$('validation').textContent=t('Revisa la ficha pública.','Check your public listing.')}
 };
+$('originalFile').onchange=()=>$('request').requestSubmit();
+$('removeOriginal').onclick=()=>{$('originalFile').value='';$('request').requestSubmit()};
 $('proof').onchange=async()=>{
+ $('originalFile').value='';$('releaseCheck').hidden=true;
  resetRequest();const generation=requestGeneration,file=$('proof').files[0];
  if(!file)return;
  try{
@@ -186,6 +192,26 @@ $('request').onsubmit=async e=>{
    const proof=JSON.parse(await file.text()),checked=await inspectRequest(proof);
    if(generation!==requestGeneration)return;
    if(JSON.stringify(checked.app)!==JSON.stringify(app))throw Error();
+   $('releaseCheck').hidden=false;
+   const original=$('originalFile').files[0];
+   if(original){
+    const active=()=>generation===requestGeneration;
+    const show=text=>{if(active())$('checkResult').textContent=text};
+    let verdict;
+    try{
+     verdict=await compareRelease(checked,original,n=>show(t('Comprobando ','Checking ')+n+'%'),active);
+    }catch(error){
+     show(error.message==='expired'?t('Solicitud caducada.','Request expired.'):t('No se pudo leer el archivo.','Could not read the file.'));return;
+    }
+    if(!active())return;
+    show({
+     name:t('El nombre no coincide. Selecciona el archivo original.','Wrong filename. Choose the original archive.'),
+     size:t('El tamaño no coincide. Selecciona el archivo original.','Size differs. Choose the original file.'),
+     content:t('El contenido ha cambiado. Genera una nueva solicitud.','Contents changed. Create a new request.'),
+     match:t('Archivo verificado. Coincide con la solicitud firmada.','File verified. Matches the signed request.')
+    }[verdict]);
+    if(verdict!=='match')return;
+   }
    const target=new URL(draft.href);
    target.searchParams.set('receipt',checked.receipt);
    draft.href=target.href;

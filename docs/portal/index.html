@@ -38,6 +38,11 @@
 <label><span data-t="Abrir ficha pública firmada|Open signed public review"></span><input id="proof" type="file" accept=".json,application/json"></label>
 </details>
 <button type="submit" data-t="Revisar solicitud|Preview request"></button>
+<div id="releaseCheck" hidden>
+<label><span data-t="Compara el archivo original (opcional)|Compare the original file (optional)"></span><input id="originalFile" type="file"></label>
+<small data-t="El archivo se comprueba en tu dispositivo. No se sube.|Checked on this device. Your file stays here."></small>
+<button type="button" id="removeOriginal" hidden data-t="Quitar archivo|Remove file"></button>
+<p id="checkResult" role="status"></p></div>
 <p id="validation" role="status"></p><div hidden id="preview"><pre id="previewText"></pre><textarea id="verifiedJSON" aria-label="Public JSON" rows="5" readonly hidden></textarea><button type="button" id="copyJSON" hidden data-t="Copiar JSON público|Copy public JSON"></button> <a id="reviewLink" class="action" rel="noreferrer noopener" target="_blank" data-t="Continuar en GitHub ↗|Continue on GitHub ↗"></a></div>
 </form></details>
 <details id="pilot" style="margin:12px 0;padding:12px 16px;border:1px solid #406860;border-radius:16px"><summary style="cursor:pointer" data-t="Prueba con dos versiones de tu app|Test two releases of your app"></summary>
