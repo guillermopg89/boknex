@@ -12,7 +12,7 @@ function render(){
  $('lang').textContent=t('Español','English');
 }
 render();
-$('lang').onclick=()=>{es=!es;render();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
+$('lang').onclick=()=>{es=!es;render();displayProjects();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
 const say=(a,b)=>$('notice').textContent=t(a,b);
 const show=id=>{$(id).hidden=false;$(id).scrollIntoView({block:'start'})};
 function save(blob,name){
@@ -41,7 +41,10 @@ $('release').onsubmit=e=>{
   file=$('file').files[0];plan(file);
   const m={schema:1,project:$('project').value,version:$('version').value,sequence:Number($('seq').value),expiresAt:new Date(Date.now()+86400000).toISOString()};
   normalizeManifest({...m,artifact:{name:file.name,bytes:file.size,sha256:'0'.repeat(64),sharingSeed:'0'.repeat(64),objectId:'pending',indexer:'https://sia.storage'}});
-  metadata=m;
+  if(recent().some(r=>r.project===m.project&&m.sequence<=r.sequence)){
+   say('Increase the release number.','Aumenta el número de publicación.');return;
+  }
+  metadata=m;$('history').hidden=true;
   for(const field of $('release').elements)field.disabled=true;
   say('','');show('identity');
  }catch{say('Check the file name (letters, digits, dot, dash or underscore), size and version (1.0.0).','Revisa nombre de archivo (letras sin acentos, números, punto o guion), tamaño y versión (1.0.0).')}
@@ -66,6 +69,8 @@ $('connect').onclick=async()=>{
   say('Opening access file…','Abriendo archivo…');
   identity=await unlock($('vault').files[0],$('password').value);
   $('password').value='';
+  try{checkUpdate(recent().find(r=>r.project===metadata.project),metadata,identity.signer.publicPem)}
+  catch{identity=null;$('connect').disabled=$('create').disabled=false;say('Use the original publisher file or reload to update the release number.','Usa el archivo del editor original o recarga para corregir el número.');return}
   say('Contacting Sia…','Contactando con Sia…');
   session=await beginPublisher();
   $('approve').href=session.url;
@@ -114,7 +119,9 @@ $('publish').onclick=async()=>{
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({schema:1,envelope,publicPem})))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length<=8183)$('share').href='./#package='+code;
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
-  say('','');show('done');offerListing(envelope,identity.signer);
+  say('','');show('done');
+  try{rememberRelease(localStorage,envelope.manifest,publicPem)}catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}
+  offerListing(envelope,identity.signer);
  }catch{
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
  }finally{window.removeEventListener('beforeunload',warn);identity=null;account?.free?.();session=null;account=null}
@@ -129,7 +136,7 @@ function offerListing(release,signer){
  $('allowCopy').checked=false;
  let generation=0;
  const reset=()=>{
-  generation++;$('issue').hidden=true;$('issue').removeAttribute('href');$('listingStatus').textContent='';
+  generation++;$('exportRequest').hidden=true;$('exportRequest').onclick=null;$('issue').hidden=true;$('issue').removeAttribute('href');$('listingStatus').textContent='';
  };
  $('listingForm').oninput=reset;
  $('listingForm').onsubmit=async e=>{
@@ -141,9 +148,39 @@ function offerListing(release,signer){
    const draft=await catalogDraft({name,author,url,description},{release,signer,authorizeCopy:allowed&&$('allowCopy').checked});
    if(ticket!==generation)return;
    $('listingStatus').textContent=draft.preview+(draft.proof?' · '+release.manifest.artifact.name+' · '+release.manifest.version+' · '+t('Signed request','Solicitud firmada'):' · '+t('Listing only','Solo ficha'));
+   $('exportRequest').hidden=false;
+   $('exportRequest').onclick=()=>save(new Blob([JSON.stringify(draft.proof??{name,author,url,description},null,2)],{type:'application/json'}),'public-review.json');
    $('issue').href=draft.href;$('issue').hidden=false;
   }catch{
    if(ticket===generation)$('listingStatus').textContent=t('Check the public URL and use plain text without contact details. If the release expired, request a listing only.','Revisa la URL pública y usa texto sin datos de contacto. Si la versión caducó, solicita solo la ficha.');
   }
  };
 }
+
+import {projects,checkUpdate,rememberRelease,nextVersion} from './projects.mjs';
+function recent(){
+ try{return projects(localStorage)}catch{return []}
+}
+function displayProjects(){
+ const list=$('mine');
+ list.replaceChildren();
+ const rows=recent();
+ $('history').hidden=!rows.length;
+ for(const row of rows){
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.textContent=row.project+' · '+row.version+' · '+(Date.parse(row.expiresAt)<=Date.now()?t('Expired','Caducada'):t('New version','Nueva versión'));
+  btn.onclick=()=>{
+   if(metadata)return;
+   $('project').value=row.project;$('seq').value=row.sequence+1;
+   $('version').value=nextVersion(row.version);
+   $('file').value='';$('plan').textContent='';$('version').focus();
+  };
+  list.append(btn);
+ }
+}
+displayProjects();
+$('forget').onclick=()=>{
+ if(!confirm(t('Clear local project history? This does not revoke shares.','¿Borrar historial local? Los enlaces seguirán activos.')))return;
+ localStorage.removeItem('boknex-projects-v1');displayProjects();
+};

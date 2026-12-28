@@ -49,3 +49,17 @@ Apache-2.0. See LICENSE.
 [Request review of a signed public release](REVIEW.md)
 
 The “Built on Sia” badge is the unchanged light primary PNG from the [Sia Foundation brand guidelines](https://docs.sia.tech/miscellaneous/sia-brand-guidelines). Its use indicates integration only. The badge is excluded from the software license.
+
+## Desktop catalog and updates
+
+Use Node.js 24 and a private destination directory. The minimum sequence must come from a trusted source. Check the latest catalog before each download.
+
+    node src/catalog.mjs list
+    node src/catalog.mjs get guillermopg89/boknex 3 ./downloads https
+    node src/catalog.mjs get guillermopg89/boknex 3 ./sia-downloads sia
+
+For Sia, follow the SDK setup in PILOT.md first. The command checks the signed catalogs and the operator-approved download route, verifies the final digest and refuses to replace an existing file. Run the same command after interruption to reuse completed Sia blocks. Delete the destination's .boknex-cache to free space. Use the same directory for updates and move old files out of the way if the filename is unchanged. The command never launches a downloaded file.
+
+In Studio, choose **My projects on this device** to start a new release. The browser remembers project IDs, versions, sequence numbers, expiry and public keys. Keep the encrypted publisher file separately. Clearing history neither revokes a share nor resets the catalog's approval rules.
+
+Public Sia downloads in the web catalog reuse matching 1 MiB blocks in this browser. Reopen the release and click download to continue. Cache eviction, private browsing and clearing blocks can require another transfer. HTTPS remains a separate choice. This feature does not resume a publisher upload after closing the tab.

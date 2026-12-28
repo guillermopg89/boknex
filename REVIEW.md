@@ -79,3 +79,14 @@ After a verified upload, expand **Request a catalog listing**. Enter the public 
 For a ZIP or TAR.GZ up to 95 MiB, you can separately authorize a public HTTPS copy for 90 days. Make the identical archive available on the project's public release page. Studio signs a new public manifest and includes the proof in the draft. Never post the private package, access file or Sia link.
 
 The reviewer must verify the publisher fingerprint independently, check the request digest and obtain the exact named archive from the public project. Use the existing approval workflow. A submitted issue alone cannot change either signed feed. Expiration of a private share does not remove a public copy.
+
+### Offline review and Sia delivery
+
+Studio can export a request locally without opening a GitHub issue. Deliver it separately through an agreed channel. For a signed request use `node src/catalog.mjs review public-review.json` to verify its signature and print the fingerprint and receipt. Plain listings require manual review.
+
+Only add a Sia source after obtaining explicit authorization for a dedicated public read capability. An existing operator-signed route must match an already approved catalog release. Never provide a private share or publisher access file. To stage a replacement, run:
+
+    node src/catalog-sources.mjs add signed-public-route.json candidate.json
+    node src/catalog-sources.mjs remove owner/project candidate-withdrawal.json
+
+Each command reads the current index and creates an independent candidate. Review the diff before replacing docs/catalogo/sources.json. Removal from the index does not revoke a Sia sharing key. Revoke the dedicated share separately. Run node --test before deployment and node src/verify-live.mjs afterward.

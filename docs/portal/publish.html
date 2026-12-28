@@ -8,11 +8,14 @@
 header,.pair{display:flex;gap:12px;align-items:center;justify-content:space-between}.pair label{flex:1;min-width:0}
 a,output{color:#92eac6}h1{font-size:28px;letter-spacing:-.7px;margin:32px 0 0}h2{font-size:19px;margin:0 0 14px}p,label{color:#bdd0db;font-size:15px}
 section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:16px;margin:18px 0}label,output{display:block;margin:12px 0}input,button,.go{font:inherit;border:1px solid #405461;border-radius:9px;padding:11px;background:#101b22;color:inherit;max-width:100%}input:not([type=checkbox]){width:100%;margin-top:5px}button,.go,summary{cursor:pointer;font-weight:600}button,.go{background:#a3edcf;color:#10271e;display:inline-block;text-decoration:none}button:disabled{opacity:.52}button#lang{padding:6px 12px;color:#cde2ed;background:transparent}summary{color:#a3edcf}output{overflow-wrap:anywhere}#notice{position:sticky;bottom:8px;background:#193b35;border-radius:10px;padding:13px}#notice:empty,[hidden]{display:none!important}
-</style>
+#mine button,#forget{display:block;margin:10px 0;background:#203840;color:#b9eedc;overflow-wrap:anywhere}#forget{font-weight:400;background:none}</style>
 <header><a href="./">‹ Boknex Studio</a><button id="lang"></button></header>
 <h1 data-i="Publish on Sia|Publicar en Sia"></h1>
 <p data-i="Private release · Preview · Up to 20 GiB. Anyone with the link can download for 24 hours. Keep this tab open. Storage may remain in use after expiry. This does not list the app in the catalog.|Versión privada · En pruebas · Hasta 20 GiB. Quien tenga el enlace podrá descargar durante 24 horas. Mantén abierta esta pestaña. El archivo puede seguir ocupando espacio al caducar. La app no se añade al catálogo."></p>
 <section><h2 data-i="1. Choose a release|1. Elige una versión"></h2>
+<details id="history" hidden><summary data-i="My projects on this device|Mis proyectos en este dispositivo"></summary>
+<p data-i="Select a project to prepare its next version with the same access file.|Elige un proyecto para preparar la siguiente versión con el mismo archivo de acceso."></p>
+<div id="mine"></div><button id="forget" data-i="Clear local history|Borrar historial local"></button></details>
 <form id="release">
 <label><span data-i="Project ID|Identificador del proyecto"></span><input id="project" placeholder="my-app" pattern="[a-z0-9][a-z0-9\-]{0,62}" required></label>
 <div class="pair"><label><span data-i="Version|Versión"></span><input id="version" value="1.0.0" required maxlength="64"></label><label><span data-i="Release number|N.º de publicación"></span><input id="seq" type="number" value="1" min="1" required></label></div>
@@ -54,7 +57,7 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <button data-i="Preview request|Revisar solicitud"></button>
 </form>
 <output id="listingStatus" role="status"></output>
-<a class="go" id="issue" hidden target="_blank" rel="noopener noreferrer" data-i="Review on GitHub ↗|Revisar en GitHub ↗"></a>
-<p data-i="GitHub will make the request public when you submit it. The private Sia link stays out of the request.|GitHub hará pública la solicitud cuando la envíes. El enlace privado de Sia queda fuera de la solicitud."></p>
+<button id="exportRequest" hidden data-i="Save request for review|Guardar solicitud para revisión"></button> <a class="go" id="issue" hidden target="_blank" rel="noopener noreferrer" data-i="Review on GitHub ↗|Revisar en GitHub ↗"></a>
+<p data-i="Saving a request keeps it on this device. Submitting on GitHub makes it public. The private Sia link stays out of the request.|Guardar conserva la solicitud en este dispositivo. Enviarla por GitHub la hace pública. El enlace privado de Sia queda fuera de la solicitud."></p>
 </details></section>
 <img alt="Built on Sia" src="../built-on-sia.png" style="display:block;width:136px;max-width:80%;height:auto;margin:22px auto 16px"><script type="module" src="./publish.mjs"></script></html>

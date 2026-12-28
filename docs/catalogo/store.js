@@ -1,3 +1,5 @@
+import {sources,matchesSource} from './sources.mjs';
+let routes=new Map();
 import {watchCatalog,pendingUpdates,savedSequence} from './pending.js';
 import {translate,spanish} from './language.js';
 import {bounded,publicReleases,verifiedBytes} from './download.js';
@@ -25,11 +27,12 @@ async function loadDownloads(){
  try{
   const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(base+'downloads.json',131072)));
   available=await publicReleases(raw,key,localStorage,data.apps);
+  routes=await sources().catch(()=>new Map());
 
   return true;
  }catch{available=new Map();return false}
 }
-function attachDownload(detail,item){
+function attachDownload(detail,item,id){
  const m=item.manifest,a=m.artifact;
  const box=create('div',''),info=create('small','v'+m.version+' · '+(a.bytes/1024).toFixed(1)+' KiB · '+(item.transport==='sia'?'Sia':'HTTPS'));
  box.style.padding='0 14px 8px';
@@ -71,9 +74,9 @@ function attachDownload(detail,item){
   finally{downloading=false;el('language').disabled=false;btn.disabled=false}
  };
  box.append(info,note,btn,state);
- if(!window.PrivateStage&&m.project==='boknex-reader-web'&&m.sequence===3&&Date.now()<item.deadline){
+ if(!window.PrivateStage&&matchesSource(routes.get(id),item)&&Date.now()<item.deadline){
   const sia=create('a',spanish?'Descargar por Sia':'Download via Sia');
-  sia.href='./reader-sia.html';sia.style.cssText='display:inline-block;margin:10px 12px;color:#a3edcf;font-weight:600';
+  sia.href='./reader-sia.html?app='+encodeURIComponent(id);sia.style.cssText='display:inline-block;margin:10px 12px;color:#a3edcf;font-weight:600';
   box.append(sia);
  }
  detail.append(box);
@@ -107,11 +110,11 @@ function display(){
   star.className='star';star.setAttribute('aria-label',favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}opened=a.id;display()};
   controls.className='links';controls.append(btn,star);
-  detail.append(summary);if(item){attachDownload(detail,item)}else detail.append(create('p',translate(a.description)));detail.append(controls);card.append(detail);el('apps').append(card);
+  detail.append(summary);if(item){attachDownload(detail,item,a.id)}else detail.append(create('p',translate(a.description)));detail.append(controls);card.append(detail);el('apps').append(card);
  }
 }
 async function refresh(quiet=false){
- const previous=available,priorData=data;
+ const previous=available,priorData=data,priorRoutes=routes;
  if(downloading||refreshing)return;
  refreshing=true;el('reload').disabled=true;el('fresh').textContent=translate('Actualizando catálogo…');
  if(quiet!==true){available=new Map();display();}
@@ -126,7 +129,7 @@ async function refresh(quiet=false){
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');
  }finally{
   refreshing=false;
-  const same=quiet===true&&!el('apps').querySelector('[role=status]:not(:empty)')&&!Array.from(available.values()).some(x=>x.deadline<=Date.now())&&data.revision===priorData.revision&&JSON.stringify([...previous])===JSON.stringify([...available]);
+  const same=JSON.stringify([...routes])===JSON.stringify([...priorRoutes])&&quiet===true&&!el('apps').querySelector('[role=status]:not(:empty)')&&!Array.from(available.values()).some(x=>x.deadline<=Date.now())&&data.revision===priorData.revision&&JSON.stringify([...previous])===JSON.stringify([...available]);
   if(same){available=previous;refreshUpdates()}else display();
   el('reload').disabled=false;
  }
