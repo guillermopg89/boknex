@@ -1,2 +1,6 @@
 # Static site and signed releases must match deployed bytes on every platform.
 docs/** -text
+
+# Preserve the exact bytes shipped in the Android APK.
+android/assets/** -text
+android/assets/listings.mjs whitespace=cr-at-eol

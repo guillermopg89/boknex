@@ -169,6 +169,7 @@ $('publish').onclick=async()=>{
  }finally{store?.close();window.removeEventListener('beforeunload',warn);identity=null;account?.free?.();session=null;account=null}
 };
 
+import {intake} from './intake.mjs';
 import {catalogDraft,eligible} from './catalog-draft.mjs';
 
 function offerListing(release,signer){
@@ -196,8 +197,30 @@ function offerListing(release,signer){
    const {title:name,author,url,description}=values;
    const draft=await catalogDraft({name,author,url,description},{release,signer,authorizeCopy:allowed&&$('allowCopy').checked});
    if(ticket!==generation)return;
+   let note='';
+   if(draft.proof){
+    $('listingStatus').textContent=t('Checking catalog…','Comprobando catálogo…');
+    const status=await intake(draft.proof).catch(()=>'offline');
+    if(ticket!==generation)return;
+    const message={
+     stale:t('Increase the release number before submitting.','Aumenta el número de publicación antes de enviar.'),
+     project:t('This project ID is taken. Choose another.','El identificador ya existe. Elige otro.'),
+     identity:t('Check the original project ID and publisher key.','Comprueba el identificador original y la clave del desarrollador.'),
+     reserved:t('Existing listing. Ask for publisher review.','Ficha existente. Solicita revisión del desarrollador.'),
+     offline:t('Catalog check unavailable. Retry before submitting.','Catálogo no disponible. Reintenta antes de enviar.')
+    }[status];
+    if(message){
+     $('listingStatus').textContent=message;
+     if(status==='offline'||status==='reserved'){
+      $('exportRequest').hidden=false;
+      $('exportRequest').onclick=()=>save(new Blob([JSON.stringify(draft.proof,null,2)],{type:'application/json'}),'public-review.json');
+     }
+     return;
+    }
+    note=status==='update'?t('Update','Actualización'):t('New publisher review','Revisión inicial');
+   }
    try{rememberListing(localStorage,project,signer.publicPem,{name,author,url,description})}catch{}
-   $('listingStatus').textContent=draft.preview+(draft.proof?' · '+release.manifest.artifact.name+' · '+release.manifest.version+' · '+t('Signed request','Solicitud firmada'):' · '+t('Listing only','Solo ficha'));
+   $('listingStatus').textContent=draft.preview+(draft.proof?' · '+release.manifest.artifact.name+' · '+release.manifest.version+' · '+note:' · '+t('Listing only','Solo ficha'));
    $('exportRequest').hidden=false;
    $('exportRequest').onclick=()=>save(new Blob([JSON.stringify(draft.proof??{name,author,url,description},null,2)],{type:'application/json'}),'public-review.json');
    $('issue').href=draft.href;$('issue').hidden=false;

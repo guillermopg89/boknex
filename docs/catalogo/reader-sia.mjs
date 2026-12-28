@@ -1,6 +1,8 @@
 import {resolveCurrent} from './reader-route.mjs';
 import {sources} from './sources.mjs';
-import {assemble,browserBlocks} from './blocks.mjs';
+import {transfer} from './transfer.mjs';
+import {record,activity,reset} from './activity.mjs';
+import {browserBlocks} from './blocks.mjs';
 import {bounded,verifiedBytes} from './download.js';
 import {loadSia} from '../portal/sdk.mjs';
 const $=id=>document.getElementById(id);
@@ -22,29 +24,23 @@ async function selection(){
  const reader=await resolveCurrent({listings,downloads,route},localStorage,Date.now(),id);
  return {reader,blocks,name:listings.data.apps.find(a=>a.id===id).name};
 }
+function stats(){
+ $('activityTitle').textContent=t('Sia activity on this browser','Actividad de Sia en este navegador');
+ $('resetStats').textContent=t('Reset counts','Borrar contadores');
+ try{
+  const a=activity(localStorage);
+  $('stats').textContent=[a.verified+t(' verified files',' archivos verificados'),a.received.toLocaleString(document.documentElement.lang)+t(' bytes downloaded',' bytes descargados'),a.reused.toLocaleString(document.documentElement.lang)+t(' bytes reused',' bytes reutilizados')].join(' · ');
+  $('resetStats').hidden=!a.verified;
+ }catch{$('stats').textContent=t('Storage unavailable','Almacenamiento no disponible')}
+}
+$('resetStats').onclick=()=>{try{reset(localStorage);stats()}catch{}};
+stats();
 async function fromSia(reader,blocks){
  const a=reader.artifact;
  const cache=await browserBlocks().catch(()=>null);
- let shared,obj;
- try{
-  return await assemble(reader,blocks,async(offset,length)=>{
-   if(!shared){
-    const sdk=await loadSia();
-    shared=await sdk.SharedSdk.connect(a.indexer,a.sharingSeed);
-    obj=await shared.object(a.objectId);
-    if(obj.id()!==a.objectId||Number(obj.size())!==a.bytes)throw Error('Different object');
-   }
-   const data=new Uint8Array(length);let n=0;
-   for await(const part of shared.download(obj,{offset,length,maxBufferedChunks:1})){
-    if(!part.length||part.length+n>length)throw Error('Range overflow');
-    data.set(part,n);n+=part.length;
-   }
-   if(n!==length)throw Error('Incomplete range');
-   return data;
-  },cache,(done,reused)=>{
-   $('status').textContent=Math.floor(100*done/a.bytes)+'% · '+Math.floor(100*reused/a.bytes)+t('% reused','% reutilizado');
-  },32);
- }finally{obj?.free?.();shared?.free?.()}
+ return transfer(reader,blocks,{cache,load:loadSia,report(done,reused){
+  $('status').textContent=Math.floor(100*done/a.bytes)+'% · '+Math.floor(100*reused/a.bytes)+t('% reused','% reutilizado');
+ }});
 }
 try{
  const {reader,name}=await selection(),a=reader.artifact;
@@ -65,12 +61,14 @@ try{
    say('Checking version…','Comprobando versión…');
    const fresh=await selection();
    if(fresh.reader.artifact.sha256!==a.sha256||fresh.reader.sequence!==reader.sequence)throw Error('Changed');
-   const data=sia?await fromSia(fresh.reader,fresh.blocks):await verifiedBytes(new URL('./',import.meta.url).href,fresh.reader.https);
+   const result=sia?await fromSia(fresh.reader,fresh.blocks):null;
+   const data=sia?result.bytes:await verifiedBytes(new URL('./',import.meta.url).href,fresh.reader.https);
    if(Date.now()>=fresh.reader.deadline)throw Error('Expired');
    const link=document.createElement('a');link.download=a.name;
    link.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
    try{localStorage.setItem('saved-release:'+reader.project,String(reader.sequence))}catch{}
+   if(sia)try{record(localStorage,data.length,result.reused);stats()}catch{}
    say('File verified. Check your downloads.','Archivo verificado. Revisa tus descargas.');
   }catch{say('Download failed. Retry or use the catalog.','Descarga fallida. Reintenta o vuelve al catálogo.')}
   finally{lock(false)}

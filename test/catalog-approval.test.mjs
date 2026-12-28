@@ -114,6 +114,12 @@ test('private upload to public request, approval and anonymous catalog',async t=
  assert.ok(!new URL(request.href).searchParams.has('receipt'));
  const opts={release,signer,authorizeCopy:true};
  const draft=await catalogDraft(app,opts);
+ const {intake}=await import('../docs/portal/intake.mjs');
+ assert.equal(await intake(draft.proof,url=>readFile(url)),'new');
+ await assert.rejects(intake(draft.proof,async url=>{
+  const raw=JSON.parse(await readFile(url,'utf8'));raw.signature='bad';
+  return new TextEncoder().encode(JSON.stringify(raw));
+ }));
  const query=new URL(draft.href).searchParams;
  const proof=JSON.parse(query.get('description').split('\n\n')[1]);
  assert.ok(!decodeURIComponent(draft.href).includes(manifest.artifact.sharingSeed));

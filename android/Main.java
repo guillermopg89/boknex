@@ -1,0 +1,139 @@
+package app.boknex.android;
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.*;
+import java.io.*;
+import java.net.URL;
+import java.security.*;
+import java.util.*;
+import javax.net.ssl.HttpsURLConnection;
+
+public final class Main extends Activity {
+ static final String LOCAL="https://appassets.androidplatform.net/";
+ static final String BASE="https://guillermopg89.github.io/boknex/catalogo/";
+ static final String READER=BASE+"files/439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e/Boknex-Reader-1.0.2.html";
+ private WebView page;
+ private final Gateway bridge=new Gateway();
+ private volatile boolean closed;
+ @Override public void onCreate(Bundle bundle){
+  super.onCreate(bundle);
+  File[] old=getCacheDir().listFiles((dir,n)->n.startsWith("download-")&&n.endsWith(".part"));
+  if(old!=null)for(File f:old)f.delete();
+  WebView.setWebContentsDebuggingEnabled(false);
+  page=new WebView(this);
+  page.setBackgroundColor(0xff0b1118);
+  getWindow().getDecorView().setBackgroundColor(0xff0b1118);
+  android.widget.FrameLayout layout=new android.widget.FrameLayout(this);
+  layout.addView(page);setContentView(layout);
+  layout.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
+  WebSettings s=page.getSettings();
+  s.setAllowContentAccess(false);s.setAllowFileAccess(false);s.setDomStorageEnabled(true);
+  s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+  s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
+  CookieManager.getInstance().setAcceptCookie(false);
+  page.setWebViewClient(new WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+   private WebResourceResponse deny(){return new WebResourceResponse("text/plain","utf-8",403,"Blocked",Collections.emptyMap(),null);}
+   @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+    String u=r.getUrl().toString();
+    if(!"GET".equals(r.getMethod()))return deny();
+    if(!r.isForMainFrame()&&(u.equals(BASE+"v2/listings.json")||u.equals(BASE+"v2/sources.json")||u.equals(BASE+"v2/downloads.json")))return null;
+    if(!u.startsWith(LOCAL))return deny();
+    String f=u.substring(LOCAL.length());
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings)[.]mjs"))return deny();
+    Map<String,String> headers=new HashMap<>();
+    headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' "+BASE+"v2/listings.json "+BASE+"v2/sources.json "+BASE+"v2/downloads.json; frame-src 'none'; form-action 'none'; base-uri 'none'");
+    headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");
+    try{return new WebResourceResponse(r.isForMainFrame()?"text/html":f.endsWith(".png")?"image/png":"text/javascript",f.endsWith(".png")?null:"UTF-8",200,"OK",headers,getAssets().open(f));}catch(Exception e){return deny();}
+   }
+  });
+  page.setWebChromeClient(new WebChromeClient());
+  page.addJavascriptInterface(bridge,"PrivateStage");s.setJavaScriptEnabled(true);
+  page.loadUrl(LOCAL+"index.html");
+ }
+ public final class Gateway {
+  private volatile boolean active;
+  private volatile File staged;
+  private volatile long expiry,expectedLength;
+  private volatile String expectedDigest;
+  private boolean waitingForDestination;
+  private boolean isSiaPage(String url){
+   String prefix=BASE+"reader-sia.html?app=";
+   if(!url.startsWith(prefix))return false;
+   String id=Uri.decode(url.substring(prefix.length()));
+   return id.matches("[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_-]*|[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+")&&url.equals(prefix+Uri.encode(id));
+  }
+  @JavascriptInterface public String localVersion(String id){
+   if(!"com.caderazo.app".equals(id))return "";
+   try{return getPackageManager().getPackageInfo(id,0).versionName;}catch(Exception e){return "";}
+  }
+  @JavascriptInterface public boolean openListing(String url){
+   if(url==null||url.length()>240||(!url.equals(BASE+"reader-sia.html")&&!isSiaPage(url)&&!url.matches("https://play[.]google[.]com/store/apps/details[?]id=[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+")&&!url.matches("https://github[.]com/[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_-]*")))return false;
+   try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));return true;}catch(Exception e){return false;}
+  }
+  private boolean fresh(){return !closed&&System.currentTimeMillis()<expiry;}
+  @JavascriptInterface public synchronized boolean receive(String name,String hash,long size,long until){
+   if(active||closed||name==null||hash==null||!name.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}")||!hash.matches("[a-f0-9]{64}")||size<1||size>134217728||until<=System.currentTimeMillis())return false;
+   String target=BASE+"files/"+hash+"/"+name;
+   if(!target.equals(READER)&&!name.toLowerCase(Locale.ROOT).matches(".+[.](zip|tar[.]gz)"))return false;
+   expiry=until;expectedLength=size;expectedDigest=hash;active=true;
+   new Thread(()->transfer(target,name,hash,size)).start();return true;
+  }
+  private void transfer(String target,String name,String hash,long size){
+   HttpsURLConnection c=null;
+   try{
+    if(getCacheDir().getUsableSpace()<size+16777216)throw new IOException();
+    {
+    c=(HttpsURLConnection)new URL(target).openConnection();
+    c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);
+    c.setRequestProperty("Accept-Encoding","identity");c.setUseCaches(false);
+    if(c.getResponseCode()!=200||(c.getContentLengthLong()>=0&&c.getContentLengthLong()!=size))throw new IOException();
+    }
+    File tmp=File.createTempFile("download-",".part",getCacheDir());staged=tmp;
+    MessageDigest md=MessageDigest.getInstance("SHA-256");long n=0;
+    try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(tmp)){
+     byte[] b=new byte[65536];int k;while((k=in.read(b))!=-1){n+=k;if(!fresh()||n>size)throw new IOException();md.update(b,0,k);out.write(b,0,k);}
+    }
+    StringBuilder actual=new StringBuilder();for(byte b:md.digest())actual.append(String.format(Locale.ROOT,"%02x",b&255));
+    if(n!=size||!hash.equals(actual.toString())||!fresh())throw new IOException();
+    runOnUiThread(()->{
+     if(!fresh()){complete(0);return;}
+     try{waitingForDestination=true;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,name),7);}
+     catch(Exception e){complete(0);}
+    });
+   }catch(Exception e){complete(0);}finally{if(c!=null)c.disconnect();}
+  }
+  private synchronized void complete(int code){
+   if(staged!=null)staged.delete();staged=null;waitingForDestination=false;expectedDigest=null;expectedLength=0;active=false;
+   runOnUiThread(()->{if(!closed)page.evaluateJavascript("window.saved("+code+")",null);});
+  }
+  synchronized void save(Uri uri){
+   if(!active||!waitingForDestination)return;
+   waitingForDestination=false;
+   if(uri==null){complete(-1);return;}
+   new Thread(()->{
+    try{
+     if(!fresh()||!"content".equals(uri.getScheme())||staged==null)throw new IOException();
+     runOnUiThread(()->{if(!closed)page.evaluateJavascript("window.verifying()",null);});
+     try(InputStream in=new FileInputStream(staged)){
+      VerifiedExport.save(in,new VerifiedExport.Destination(){
+       public OutputStream openWrite() throws IOException{return getContentResolver().openOutputStream(uri,"wt");}
+       public InputStream openRead() throws IOException{return getContentResolver().openInputStream(uri);}
+      },expectedLength,expectedDigest,Gateway.this::fresh);
+     }
+     complete(1);
+    }catch(Exception e){complete(-2);}
+   }).start();
+  }
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request==7)bridge.save(result==RESULT_OK&&data!=null?data.getData():null);
+ }
+ @Override protected void onDestroy(){
+  closed=true;page.removeJavascriptInterface("PrivateStage");page.destroy();
+  if(bridge.staged!=null)bridge.staged.delete();super.onDestroy();
+ }
+}

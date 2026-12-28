@@ -1,6 +1,8 @@
-# Boknex Reader
+# Boknex
 
-[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.1 · Signed direct APK. Android 9+ with current WebView. The catalog opens Sia downloads in your browser. This release installs separately from internal builds.
+[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.5 · Signed direct APK. Android 9+ with current WebView. The catalog opens Sia downloads in your browser. This release installs separately from internal builds.
+
+[Android source and build instructions](android/README.md)
 
 Check a signed software release before using it. Boknex verifies the publisher signature, the minimum acceptable release sequence, the expiry date and the downloaded bytes. Publishers can share files through Sia Storage. Recipients do not need the publisher's account credentials.
 
