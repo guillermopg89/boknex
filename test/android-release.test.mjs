@@ -31,13 +31,21 @@ test('use the original light integration badge on all dark surfaces',async()=>{
  }
 });
 
-test('Android 1.0.4 is the default with the prior build separate',async()=>{
+test('Android 1.0.4 remains available as a previous release',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
  const file=await readFile(new URL('Boknex-1.0.4.apk',base));
  assert.equal(createHash('sha256').update(file).digest('hex'),'d3f2019a7b5f7247b873122ba32f841a85615c3a0bcd3ce827eae7a84d32d529');
  assert.ok(page.includes('d3f2019a7b5f7247b873122ba32f841a85615c3a0bcd3ce827eae7a84d32d529')&&page.includes('href="./Boknex-1.0.4.apk"'));
- assert.ok(page.includes('id="apk" href="./Boknex-1.0.4.apk"'));
+ assert.ok(!page.includes('id="apk" href="./Boknex-1.0.4.apk"'));
+});
+test('Android 1.0.5 is the verified default download',async()=>{
+ const base=new URL('../docs/android/',import.meta.url);
+ const page=await readFile(new URL('index.html',base),'utf8');
+ const file=await readFile(new URL('Boknex-1.0.5.apk',base));
+ const digest=createHash('sha256').update(file).digest('hex');
+ assert.equal(digest,'932a1764f489777f2b78b12a7887ddbaf8338af5f65de88d2ba4ffc4d369d5d0');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.5.apk"'));
 });
 
 test('credits include complete distribution notices on all entry points',async()=>{

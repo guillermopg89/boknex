@@ -5,7 +5,7 @@ import {loadSia} from './sdk.mjs';
 import {createVault,unlock} from './vault.mjs';
 import {normalizeManifest} from './manifest-schema.mjs';
 const $=id=>document.getElementById(id);
-let es=navigator.language.startsWith('es');
+let es=false;
 try{es=localStorage.getItem('boknex-language')==='es'}catch{}
 const t=(a,b)=>es?b:a;
 function render(){
@@ -32,15 +32,17 @@ function plan(file){
  t('Estimated upload','Subida estimada')+' '+amount(p.encodedBytes),
  t('Verification download','Descarga de verificación')+' '+amount(p.verificationReadBytes)].join(' · ');
 }
+$('seq').oninvalid=()=>{$('moreRelease').open=true};
 const edited=new Set();
 for(const id of ['project','version','seq'])$(id).addEventListener('input',()=>edited.add(id));
 $('file').onchange=()=>{
  const chosen=$('file').files[0];
- $('estimate').hidden=!chosen;
+ $('estimate').hidden=$('releaseFields').hidden=!chosen;
+ $('continueFile').disabled=true;
  if(!chosen){$('plan').textContent='';return}
  const hint=suggestRelease(chosen.name,recent(),edited.has('project')?$('project').value:'');
  for(const id of ['project','version','seq'])if(!edited.has(id))$(id).value=hint[id];
- try{$('plan').textContent=plan($('file').files[0])}
+ try{$('plan').textContent=plan(chosen);$('continueFile').disabled=false}
  catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
 };
 $('release').onsubmit=e=>{
@@ -51,6 +53,7 @@ $('release').onsubmit=e=>{
   const m={schema:1,project:$('project').value,version:$('version').value,sequence:Number($('seq').value),expiresAt:new Date(Date.now()+86400000).toISOString()};
   normalizeManifest({...m,artifact:{name:file.name,bytes:file.size,sha256:'0'.repeat(64),sharingSeed:'0'.repeat(64),objectId:'pending',indexer:'https://sia.storage'}});
   if(recent().some(r=>r.project===m.project&&m.sequence<=r.sequence)){
+   $('moreRelease').open=true;$('seq').focus();
    say('Increase the release number.','Aumenta el número de publicación.');return;
   }
   metadata=m;$('history').hidden=true;$('choose').hidden=true;
@@ -221,7 +224,7 @@ function displayProjects(){
    if(metadata)return;
    edited.clear();edited.add('project');edited.add('version');edited.add('seq');$('estimate').hidden=true;$('project').value=row.project;$('seq').value=row.sequence+1;
    $('version').value=nextVersion(row.version);
-   $('file').value='';$('plan').textContent='';$('version').focus();
+   $('file').value='';$('plan').textContent='';$('releaseFields').hidden=false;$('continueFile').disabled=true;$('history').open=false;$('file').focus();
   };
   list.append(btn);
  }
