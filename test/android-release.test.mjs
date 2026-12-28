@@ -39,3 +39,13 @@ test('Android 1.0.2 is the default with the prior build separate',async()=>{
  assert.ok(page.includes('9129a0a1d2e84d503c9f813b8d39859c494fbd445d19ac7621ff980614c18b89')&&page.includes('href="./Boknex-1.0.2.apk"'));
  assert.ok(page.includes('id="apk" href="./Boknex-1.0.2.apk"'));
 });
+
+test('credits include complete distribution notices on all entry points',async()=>{
+ const root=new URL('../docs/',import.meta.url),file=new URL('licenses.txt',root);
+ const text=await readFile(file,'utf8');
+ for(const name of ['../LICENSE','portal/hash/LICENSE','portal/NOTICE.txt'])assert.ok(text.replaceAll('\r','').includes((await readFile(new URL(name,root),'utf8')).replaceAll('\r','')));
+ for(const p of ['index.html','portal/publish.html','portal/index.html','catalogo/index.html','catalogo/reader-sia.html','android/index.html']){
+  const page=new URL(p,root),s=await readFile(page,'utf8');
+  assert.equal(new URL(s.match(/href="([^"]*licenses.txt)"/)[1],page).href,file.href);
+ }
+});
