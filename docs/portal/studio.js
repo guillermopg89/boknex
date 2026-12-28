@@ -122,8 +122,9 @@ async function openPackage(promise){
  const fp=hex(await crypto.subtle.digest('SHA-256',spki));
  const code=btoa(String.fromCharCode(...encode(JSON.stringify(p)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  if(code.length>8183||token!==pending)throw Error();
- until=Date.parse(m.expiresAt);link='https://guillermopg89.github.io/boknex/portal/#package='+code;
- $('result').textContent=m.project+' · '+m.version+' · '+m.artifact.bytes+' B\n'+(m.details?.notes||'')+'\nSHA-256 (SPKI)\n'+fp;
+ until=Date.parse(m.expiresAt);link='https://guillermopg89.github.io/boknex/portal/receive.html#package='+code;
+ $('result').textContent=m.artifact.name+' · '+m.version+' · '+size(m.artifact.bytes);
+ $('signingInfo').textContent=m.project+' · SHA-256 (SPKI) '+fp;
  $('ready').hidden=false;record(m,'signed');
  }catch{if(token===pending)$('msg').textContent=t('Paquete inválido, alterado o caducado.','Invalid, modified or expired package.')}
 }
@@ -144,6 +145,9 @@ for(const id of ['copy','send','code'])$(id).onclick=async()=>{
 };
 render();tab(location.hash==='#share'?'share':'catalog');
 if(location.hash.startsWith('#package=')){
+ const incoming=location.hash;history.replaceState(null,'',location.pathname);
+ if(incoming.length<=8192)location.replace('./receive.html'+incoming);else $('msg').textContent=t('Enlace inválido','Invalid link');
+}else if(location.hash.startsWith('#prepare=')){
  const raw=location.hash.slice(9);history.replaceState(null,'',location.pathname);tab('share');
  openPackage(Promise.resolve().then(()=>{if(raw.length>8183)throw Error();return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}));
 }

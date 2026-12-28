@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src https: wss:; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Boknex</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;font:16px/1.45 system-ui;color:#ecf2f5;background:#0d141a;max-width:510px;margin:auto;padding:20px 16px}
+header{display:flex;align-items:center;justify-content:space-between}a,summary{color:#a3edcf}header a{font-weight:700;text-decoration:none}
+main{margin:22px 0;padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:16px;overflow-wrap:anywhere}
+h1{font-size:21px;margin:0}p,small{font-size:14px;color:#bed0d8;margin:8px 0 16px}
+button{color:#10271e;background:#a3edcf;border-radius:10px;font:inherit;font-weight:650;border:0;padding:12px;width:100%;cursor:pointer}
+#lang{padding:9px 13px;border:1px solid #405461;color:#bed0d8;background:none;width:auto;font-size:14px}
+button:disabled{opacity:.6}summary{cursor:pointer;font-size:14px}details{margin-top:16px}output:not(:empty){display:block;margin:12px 0}
+progress{width:100%;accent-color:#a3edcf}code{display:block;font-size:12px}img{display:block;width:126px;margin:auto}
+</style>
+<header><a href="../catalogo/">Boknex</a><button id="lang">Español</button></header>
+<main><h1 id="name">Boknex</h1><p id="info"></p>
+<div id="valid" hidden><p id="warning"></p><button id="get"></button></div>
+<progress id="progress" max="100" hidden></progress><output id="status" role="status"></output>
+<details id="details" hidden><summary id="more"></summary><p id="expires"></p>SHA-256<code id="digest"></code><p id="publisher"></p><code id="fingerprint"></code></details>
+</main><img src="../built-on-sia.png" alt="Built on Sia"><script type="module" src="./receive-ui.mjs"></script></html>

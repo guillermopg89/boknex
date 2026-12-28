@@ -146,7 +146,17 @@ $('publish').onclick=async()=>{
   }});
   const blob=new Blob([JSON.stringify({schema:1,envelope,publicPem})],{type:'application/json'});
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({schema:1,envelope,publicPem})))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-  if(code.length<=8183)$('share').href='./#package='+code;
+  if(code.length<=8183){
+   $('share').href='./#prepare='+code;
+   $('copyPrivate').hidden=false;
+   $('copyPrivate').onclick=async()=>{
+    if(Date.now()>=Date.parse(envelope.manifest.expiresAt)){say('Link expired.','Enlace caducado.');return}
+    try{
+     await navigator.clipboard.writeText(new URL('./receive.html#package='+code,location.href).href);
+     say('Download link copied.','Enlace de descarga copiado.');
+    }catch{ $('share').closest('details').open=true;say('Use Share or show QR.','Usa Compartir o mostrar QR.'); }
+   };
+  }else $('save').closest('details').open=true;
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
   $('review').hidden=true;$('selection').hidden=true;say('','');show('done');
   try{rememberRelease(localStorage,envelope.manifest,publicPem)}catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}

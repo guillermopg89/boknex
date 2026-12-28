@@ -43,8 +43,11 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <button id="publish" disabled data-i="Publish on Sia|Publicar en Sia"></button></section>
 <output id="notice" role="status"></output>
 <section id="done" hidden><h2 data-i="Verified and signed|Verificado y firmado"></h2>
-<p data-i="Save a copy or go straight to the link and QR code. Keep your .boknex file private.|Guarda una copia o abre directamente el enlace y el QR. Mantén en privado el archivo .boknex."></p>
-<button id="save" data-i="Save signed package|Guardar paquete firmado"></button> <a id="share" href="./#share" data-i="Share →|Compartir →"></a></section>
+<p data-i="Anyone with the link can download until it expires. Keep your .boknex file private.|Quien tenga el enlace podrá descargar hasta que caduque. No compartas tu archivo .boknex."></p>
+<button id="copyPrivate" hidden data-i="Copy download link|Copiar enlace de descarga"></button>
+<details style="margin-top:14px"><summary data-i="QR and backup|QR y copia de seguridad"></summary>
+<a class="go" style="margin-top:10px" id="share" href="./#share" data-i="Share or show QR|Compartir o mostrar QR"></a>
+<button id="save" style="margin-top:10px;background:transparent;color:#a3edcf" data-i="Save signed package|Guardar paquete firmado"></button></details></section>
 <section id="listing" hidden>
 <details><summary data-i="Request a catalog listing|Solicitar inclusión en el catálogo"></summary>
 <p data-i="Optional. After review, anyone can find your app without an invitation. Only enter public information. Never attach your access file or private package.|Opcional. Tras la aprobación, cualquiera podrá encontrar tu app sin invitación. Usa solo información pública. Nunca adjuntes el archivo de acceso ni el paquete privado."></p>

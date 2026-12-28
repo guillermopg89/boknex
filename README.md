@@ -79,3 +79,9 @@ Browser uploads larger than 40 MiB save SDK-sealed progress in IndexedDB. Reopen
 The existing catalog signatures remain valid for installed clients. The deployment audit also checks an independent Ed25519 signature on each of the same listing, delivery and Sia route payloads. The second key is pinned in src/secondary.mjs. Current web and CLI clients use the second key and the v2 feeds. Legacy clients keep the original paths. The audit checks both. Do not remove the original signatures while installed clients depend on them.
 
 When updating a feed, prepare all signed data and verified files first. Generate catalogo/secondary.json using makeProof(listings, downloads, sources, key) in an operator-controlled environment. Never place signing keys in the site or repository. Run `node src/prepare-current.mjs` to derive the v2 feeds. Stage both feed sets together with the proof, run the tests, then run node src/verify-live.mjs after deployment.
+
+### Private downloads
+
+After verification, select **Copy download link**. Share it privately. Anyone who receives it has read access until expiry or revocation. The recipient checks the sender and chooses **Download via Sia**. The browser verifies the signed content. A signature made with a key included in the link does not establish the sender's identity.
+
+Links from earlier versions also open the download screen. The fragment is cleared when opened. To retry after a reload, open the original link again. Files over 128 MiB require a browser with a disk save picker. The download is committed after the final SHA-256 check. The maximum accepted size is 20 GiB. Never share an access file or publish a private link in an issue.

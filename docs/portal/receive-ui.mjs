@@ -1,0 +1,53 @@
+import {decodePackage,inspectPackage,receivePackage,memoryLimit} from './receive.mjs';
+const $=id=>document.getElementById(id);
+let es=false;try{es=localStorage.getItem('boknex-language')==='es'}catch{}
+const t=(en,sp)=>es?sp:en;
+const code=location.hash.startsWith('#package=')?location.hash.slice(9):'';
+history.replaceState(null,'',location.pathname);
+let pkg,checked,busy=false,message=['Checking signature…','Comprobando firma…'];
+function display(){
+ document.documentElement.lang=es?'es':'en';
+ $('lang').textContent=t('Español','English');
+ $('status').textContent=t(...message);
+ if(!checked)return;
+ const m=checked.manifest,a=m.artifact,large=a.bytes>memoryLimit;
+ $('name').textContent=a.name;
+ $('info').textContent='v'+m.version+' · '+(a.bytes>=1048576?(a.bytes/1048576).toFixed(1)+' MiB':Math.ceil(a.bytes/1024)+' KiB');
+ $('get').textContent=busy?t('Downloading…','Descargando…'):t('Download via Sia','Descargar por Sia');
+ $('warning').textContent=t('Only download if you trust the sender. Anyone with this link can access the file.','Descarga solo si confías en el remitente. Quien tenga el enlace podrá acceder al archivo.');
+ $('more').textContent=t('File details','Datos del archivo');
+ $('expires').textContent=t('Expires ','Caduca el ')+new Date(m.expiresAt).toLocaleString(es?'es-ES':'en-GB');
+ $('publisher').textContent=t('Signing key fingerprint · sender identity unverified','Huella de firma · identidad del remitente sin verificar');
+ $('digest').textContent=a.sha256;$('fingerprint').textContent=checked.fingerprint;
+ $('valid').hidden=$('details').hidden=false;
+ const unsupported=large&&typeof window.showSaveFilePicker!=='function';
+ const expired=Date.parse(m.expiresAt)<=Date.now();
+ $('get').disabled=busy||unsupported||expired;
+ if(unsupported)$('status').textContent=t('Over 128 MiB. Open the original link in a desktop browser that supports saving directly to disk.','Más de 128 MiB. Abre el enlace original en un navegador de ordenador que permita guardar directamente en disco.');
+ if(expired)$('status').textContent=t('Link expired. Ask the sender for a new one.','Enlace caducado. Pide uno nuevo al remitente.');
+}
+$('lang').onclick=()=>{es=!es;try{localStorage.setItem('boknex-language',es?'es':'en')}catch{}display()};
+$('get').onclick=async()=>{
+ if(!checked||busy||$('get').disabled||window.top!==window.self)return;
+ const a=checked.manifest.artifact;
+ busy=true;message=['Connecting to Sia…','Conectando con Sia…'];display();
+ try{
+  const handle=a.bytes>memoryLimit?await window.showSaveFilePicker({suggestedName:a.name}):null;
+  const blob=await receivePackage(pkg,{handle,progress:(n,total)=>{
+   $('progress').hidden=false;$('progress').value=100*n/total;
+   message=[Math.floor(100*n/total)+'%',Math.floor(100*n/total)+'%'];display();
+  }});
+  if(blob){
+   const el=document.createElement('a');el.download=a.name;el.href=URL.createObjectURL(blob);
+   el.click();setTimeout(()=>URL.revokeObjectURL(el.href),60000);
+  }
+  message=blob?['File verified. Check your downloads.','Archivo verificado. Revisa tus descargas.']:['Verified and saved.','Verificado y guardado.'];
+ }catch(e){message=e.name==='AbortError'?['Cancelled.','Cancelado.']:['Could not verify the file. Retry or request a new link.','No se pudo verificar el archivo. Reintenta o pide otro enlace.']}
+ finally{busy=false;$('progress').hidden=true;display()}
+};
+display();
+try{
+ pkg=decodePackage(code);checked=await inspectPackage(pkg);
+ message=['',''];
+}catch{message=['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
+display();
