@@ -13,7 +13,7 @@ function render(){
  $('lang').textContent=t('Español','English');
 }
 render();
-$('lang').onclick=()=>{es=!es;render();displayProjects();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
+$('lang').onclick=()=>{es=!es;render();displayProjects();if($('file').files[0]&&!metadata)$('file').onchange();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
 const say=(a,b)=>$('notice').textContent=t(a,b);
 const show=id=>{$(id).hidden=false;$(id).scrollIntoView({block:'start'})};
 function save(blob,name){
@@ -31,7 +31,14 @@ function plan(file){
  t('Estimated upload','Subida estimada')+' '+amount(p.encodedBytes),
  t('Verification download','Descarga de verificación')+' '+amount(p.verificationReadBytes)].join(' · ');
 }
+const edited=new Set();
+for(const id of ['project','version','seq'])$(id).addEventListener('input',()=>edited.add(id));
 $('file').onchange=()=>{
+ const chosen=$('file').files[0];
+ $('estimate').hidden=!chosen;
+ if(!chosen){$('plan').textContent='';return}
+ const hint=suggestRelease(chosen.name,recent(),edited.has('project')?$('project').value:'');
+ for(const id of ['project','version','seq'])if(!edited.has(id))$(id).value=hint[id];
  try{$('plan').textContent=plan($('file').files[0])}
  catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
 };
@@ -45,10 +52,20 @@ $('release').onsubmit=e=>{
   if(recent().some(r=>r.project===m.project&&m.sequence<=r.sequence)){
    say('Increase the release number.','Aumenta el número de publicación.');return;
   }
-  metadata=m;$('history').hidden=true;
+  metadata=m;$('history').hidden=true;$('choose').hidden=true;
   for(const field of $('release').elements)field.disabled=true;
+  $('picked').textContent=file.name+' · '+metadata.project+' · v'+metadata.version;
+  $('selection').hidden=false;
   say('','');show('identity');
  }catch{say('Check the file name (letters, digits, dot, dash or underscore), size and version (1.0.0).','Revisa nombre de archivo (letras sin acentos, números, punto o guion), tamaño y versión (1.0.0).')}
+};
+$('editRelease').onclick=()=>{
+ if(session||started||$('create').disabled||$('connect').disabled)return;
+ $('password').value=$('pass').value=$('vault').value='';
+ $('identity').hidden=$('selection').hidden=true;
+ metadata=null;identity=null;
+ for(const field of $('release').elements)field.disabled=false;
+ displayProjects();say('','');show('choose');$('project').focus();
 };
 $('create').onclick=async()=>{
  if(!metadata||session)return;
@@ -76,7 +93,7 @@ $('connect').onclick=async()=>{
   session=await beginPublisher();
   $('approve').href=session.url;
   $('vault').disabled=$('password').disabled=true;
-  say('','');show('approval');
+  $('identity').hidden=true;$('editRelease').hidden=true;say('','');show('approval');
  }catch{
   if(identity)say('Could not connect to Sia. Check your connection and retry.','No se pudo conectar con Sia. Revisa tu conexión y vuelve a intentarlo.');
   else say('Check the access file and password.','Revisa el archivo de acceso y la contraseña.');
@@ -96,7 +113,7 @@ $('finish').onclick=async()=>{
   }
   $('summary').textContent=[metadata.project,metadata.version,file.name,plan(file),amount(capacity.usableBytes-BigInt(storagePlan(file.size).logicalBytes) > 0n ? Number(capacity.usableBytes-BigInt(storagePlan(file.size).logicalBytes)) : 0)+t(' left after upload',' libres tras la subida')].join(' · ');
   $('consent').checked=false;$('publish').disabled=true;
-  show('review');say('','');
+  $('approval').hidden=true;show('review');say('','');
  }catch(err){
   $('finish').disabled=false;
   if(err.code==='PHRASE_MISMATCH')say('Reopen this page with the original access file.','Vuelve a abrir la página con tu archivo de acceso original.');
@@ -129,7 +146,7 @@ $('publish').onclick=async()=>{
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({schema:1,envelope,publicPem})))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length<=8183)$('share').href='./#package='+code;
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
-  say('','');show('done');
+  $('review').hidden=true;$('selection').hidden=true;say('','');show('done');
   try{rememberRelease(localStorage,envelope.manifest,publicPem)}catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}
   offerListing(envelope,identity.signer);
  }catch{
@@ -167,7 +184,7 @@ function offerListing(release,signer){
  };
 }
 
-import {projects,checkUpdate,rememberRelease,nextVersion} from './projects.mjs';
+import {projects,checkUpdate,rememberRelease,nextVersion,suggestRelease} from './projects.mjs';
 function recent(){
  try{return projects(localStorage)}catch{return []}
 }
@@ -175,14 +192,14 @@ function displayProjects(){
  const list=$('mine');
  list.replaceChildren();
  const rows=recent();
- $('history').hidden=!rows.length;
+ $('history').hidden=!!metadata||!rows.length;
  for(const row of rows){
   const btn=document.createElement('button');
   btn.type='button';
   btn.textContent=row.project+' · '+row.version+' · '+(Date.parse(row.expiresAt)<=Date.now()?t('Expired','Caducada'):t('New version','Nueva versión'));
   btn.onclick=()=>{
    if(metadata)return;
-   $('project').value=row.project;$('seq').value=row.sequence+1;
+   edited.clear();edited.add('project');edited.add('version');edited.add('seq');$('estimate').hidden=true;$('project').value=row.project;$('seq').value=row.sequence+1;
    $('version').value=nextVersion(row.version);
    $('file').value='';$('plan').textContent='';$('version').focus();
   };

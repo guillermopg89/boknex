@@ -19,3 +19,11 @@ export function nextVersion(version){
  const parts=version.match(/^(\d+\.\d+\.)(\d+)$/);
  return parts&&Number.isSafeInteger(Number(parts[2])+1)?parts[1]+(Number(parts[2])+1):'';
 }
+export function suggestRelease(name,history,selected=''){
+ const stem=name.replace(/(?:\.tar\.gz|\.[a-z][a-z0-9]{0,9})$/i,'');
+ const match=stem.match(/[-_. ]v?(\d{1,9}\.\d{1,9}\.\d{1,9})$/i);
+ const slug=stem.slice(0,match?match.index:stem.length).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const project=selected||(slug.length<=63?slug:'');
+ const prior=history.find(r=>r.project===project);
+ return {project,version:(!selected||slug===selected)&&match?match[1]:prior?nextVersion(prior.version):'1.0.0',seq:prior?prior.sequence+1:1};
+}
