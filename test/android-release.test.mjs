@@ -30,3 +30,12 @@ test('use the original light integration badge on all dark surfaces',async()=>{
   assert.ok(s.includes("img-src 'self'"));
  }
 });
+
+test('Android preview stays separate from the stable download',async()=>{
+ const base=new URL('../docs/android/',import.meta.url);
+ const page=await readFile(new URL('index.html',base),'utf8');
+ const file=await readFile(new URL('Boknex-1.0.2.apk',base));
+ assert.equal(createHash('sha256').update(file).digest('hex'),'9129a0a1d2e84d503c9f813b8d39859c494fbd445d19ac7621ff980614c18b89');
+ assert.ok(page.includes('9129a0a1d2e84d503c9f813b8d39859c494fbd445d19ac7621ff980614c18b89')&&page.includes('href="./Boknex-1.0.2.apk"'));
+ assert.ok(page.includes('id="apk" href="./Boknex-1.0.1.apk"'));
+});
