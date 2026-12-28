@@ -39,13 +39,13 @@ test('Android 1.0.4 remains available as a previous release',async()=>{
  assert.ok(page.includes('d3f2019a7b5f7247b873122ba32f841a85615c3a0bcd3ce827eae7a84d32d529')&&page.includes('href="./Boknex-1.0.4.apk"'));
  assert.ok(!page.includes('id="apk" href="./Boknex-1.0.4.apk"'));
 });
-test('Android 1.0.5 is the verified default download',async()=>{
+test('Android 1.0.5 remains downloadable',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
  const file=await readFile(new URL('Boknex-1.0.5.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
  assert.equal(digest,'932a1764f489777f2b78b12a7887ddbaf8338af5f65de88d2ba4ffc4d369d5d0');
- assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.5.apk"'));
+ assert.ok(page.includes(digest)&&page.includes('href="./Boknex-1.0.5.apk"'));
 });
 
 test('credits include complete distribution notices on all entry points',async()=>{
@@ -56,4 +56,13 @@ test('credits include complete distribution notices on all entry points',async()
   const page=new URL(p,root),s=await readFile(page,'utf8');
   assert.equal(new URL(s.match(/href="([^"]*licenses.txt)"/)[1],page).href,file.href);
  }
+});
+
+test('Android 1.0.6 default signed download matches published digest',async()=>{
+ const base=new URL('../docs/android/',import.meta.url);
+ const page=await readFile(new URL('index.html',base),'utf8');
+ const file=await readFile(new URL('Boknex-1.0.6.apk',base));
+ const digest=createHash('sha256').update(file).digest('hex');
+ assert.equal(digest,'1c638cb7ad9af19e967d12ebc959a7b262cf900387b38975b4c36ab1d783a7ce');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.6.apk"'));
 });

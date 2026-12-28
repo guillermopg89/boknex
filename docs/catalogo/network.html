@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Boknex · Sia</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;background:#0d141a;color:#ecf2f5;font:16px/1.5 system-ui;max-width:510px;margin:auto;padding:28px 18px}
+main{margin:28px 0;padding:24px;background:#15232b;border:1px solid #2e444e;border-radius:16px}a{color:#a3edcf}h1{font-size:26px;margin:0}p{color:#bed0d8}button{font:inherit;font-weight:650;cursor:pointer;background:#a3edcf;color:#10271e;padding:12px 18px;border:0;border-radius:10px}button:disabled{opacity:.55}output{display:block;margin:16px 0}code{overflow-wrap:anywhere;font-size:13px}summary{cursor:pointer}
+</style>
+<a href="./" data-es="‹ Catálogo">‹ Catalog</a><main><h1 data-es="Boknex en Sia">Boknex on Sia</h1>
+<output id="status" role="status"></output>
+<div id="figures" hidden>
+<p><strong id="apps"></strong> <span data-es="apps en el catálogo">catalog apps</span></p>
+<p><strong id="objects"></strong> <span data-es="archivos públicos en Sia">public files on Sia</span></p>
+<p><strong id="bytes"></strong> <span data-es="MiB de archivos">MiB of files</span></p>
+<p><strong id="pinned"></strong> <span data-es="MiB de cuota reservada">MiB of pinned data</span></p></div>
+<button id="refresh" data-es="Actualizar">Refresh</button></main>
+<p data-es="Solo enlaces públicos del catálogo. La cuota incluye el espacio reservado por bloques. Las descargas personales se cuentan en cada dispositivo.">Public catalog links only. Pinned data includes space allocated in blocks. Personal download counts stay on each device.</p>
+<script type="module" src="network-ui.mjs"></script></html>

@@ -46,7 +46,7 @@ function attachDownload(detail,item,id){
  const note=create('p',translate(m.details?.notes)||a.name);note.style.padding='0';
  const last=savedSequence(localStorage,m.project);
  if(last)btn.textContent=Number(last)<m.sequence?(spanish?'Actualizar':'Update'):translate('Descargar otra vez');
- btn.onclick=async()=>{
+ const runDownload=async viaSia=>{
   if(downloading)return;
   if(refreshing){state.textContent=translate('Actualizando catálogo…');return}
   downloading=true;el('language').disabled=true;btn.disabled=true;state.textContent=translate('Comprobando versión…');
@@ -55,7 +55,7 @@ function attachDownload(detail,item,id){
    const progress=text=>state.textContent=text;
    if(window.PrivateStage){
     if(!receiver)throw Error();
-    await receiver(item,base,progress);
+    await receiver(item,base,progress,viaSia?id:null);
    }else{
     if(item.transport!=='https')throw Error();
     progress(translate('Descargando y verificando…'));
@@ -79,12 +79,16 @@ function attachDownload(detail,item,id){
   }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.')}
   finally{downloading=false;el('language').disabled=false;btn.disabled=false}
  };
- box.append(info,note,btn,state);
- if(sources.has(id)&&Date.now()<item.deadline){
-  const sia=create('a',spanish?'Descargar por Sia':'Download via Sia');
-  sia.href='#';sia.onclick=e=>{e.preventDefault();if(!PrivateStage.openListing(base+'reader-sia.html?app='+encodeURIComponent(id)))state.textContent=translate('No hay una aplicación para abrir este destino.')};sia.style.cssText='display:inline-block;margin:10px 12px;color:#a3edcf;font-weight:600';
-  box.append(sia);
- }
+ const direct=sources.has(id)&&Date.now()<item.deadline;
+ btn.onclick=()=>runDownload(direct);
+ if(direct){
+  info.textContent=info.textContent.replace('HTTPS','Sia');
+  const alt=create('button','');
+  alt.style.cssText='background:none;color:#a3edcf;font-size:13px;width:auto';
+  alt.textContent=a.name.endsWith('.apk')?(spanish?'Abrir en navegador':'Open in browser'):(spanish?'Alternativa HTTPS':'Use HTTPS instead');
+  alt.onclick=()=>{if(downloading)return;if(a.name.endsWith('.apk'))PrivateStage.openListing(base+'reader-sia.html?app='+encodeURIComponent(id));else runDownload(false)};
+  box.append(info,note,btn,alt,state);
+ }else box.append(info,note,btn,state);
  detail.append(box);
 }
 function display(){

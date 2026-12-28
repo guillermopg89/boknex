@@ -33,3 +33,14 @@ test('transfer without DOM checks ranges, release hash and cache reuse',async()=
  await assert.rejects(transfer(reader,['0'.repeat(64)],{load}),/Block mismatch/);
  await assert.rejects(transfer({...reader,deadline:0},[hash],{load}),/Expired/);
 });
+
+import {totals} from '../docs/catalogo/network.mjs';
+test('storage totals count distinct objects and reject inconsistent sharing stats',async()=>{
+ const route={deadline:Date.now()+60000,artifact:{objectId:'demo',sharingSeed:'key',bytes:12,indexer:'https://sia.storage'}};
+ let count=1;
+ const load=async()=>({SharedSdk:{connect:async()=>({object:()=>({id:()=>'demo',size:()=>12}),stats:()=>({objectCount:count,objectSize:12,pinnedData:4096})})}});
+ assert.deepEqual(await totals([route,route],load),{objects:1,bytes:12,pinned:4096});
+ count=2;
+ await assert.rejects(totals([route],load),/Mismatch/);
+ await assert.rejects(totals([{...route,deadline:0}],load));
+});

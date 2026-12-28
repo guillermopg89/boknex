@@ -38,13 +38,15 @@ public final class Main extends Activity {
    private WebResourceResponse deny(){return new WebResourceResponse("text/plain","utf-8",403,"Blocked",Collections.emptyMap(),null);}
    @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
     String u=r.getUrl().toString();
+    if(!r.isForMainFrame()&&(u.startsWith("https://cdn.jsdelivr.net/npm/@siafoundation/sia-storage@0.2.0/")||u.startsWith("https://sia.storage/"))&&
+       ("GET".equals(r.getMethod())||"POST".equals(r.getMethod())||"OPTIONS".equals(r.getMethod())))return null;
     if(!"GET".equals(r.getMethod()))return deny();
     if(!r.isForMainFrame()&&(u.equals(BASE+"v2/listings.json")||u.equals(BASE+"v2/sources.json")||u.equals(BASE+"v2/downloads.json")))return null;
     if(!u.startsWith(LOCAL))return deny();
     String f=u.substring(LOCAL.length());
-    if(r.isForMainFrame()?!f.equals("index.html"):!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings)[.]mjs"))return deny();
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|sdk|reader-route|activity|sia)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
-    headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' "+BASE+"v2/listings.json "+BASE+"v2/sources.json "+BASE+"v2/downloads.json; frame-src 'none'; form-action 'none'; base-uri 'none'");
+    headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src https: wss:; frame-src 'none'; form-action 'none'; base-uri 'none'");
     headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");
     try{return new WebResourceResponse(r.isForMainFrame()?"text/html":f.endsWith(".png")?"image/png":"text/javascript",f.endsWith(".png")?null:"UTF-8",200,"OK",headers,getAssets().open(f));}catch(Exception e){return deny();}
    }
@@ -81,6 +83,48 @@ public final class Main extends Activity {
    expiry=until;expectedLength=size;expectedDigest=hash;active=true;
    new Thread(()->transfer(target,name,hash,size)).start();return true;
   }
+  private String incomingName;
+  private long received;
+  private MessageDigest digest;
+  @JavascriptInterface public synchronized boolean startSia(String name,String hash,long size,long until){
+   if(active||closed||name==null||hash==null||!name.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}")||!hash.matches("[a-f0-9]{64}")||size<1||size>134217728||until<=System.currentTimeMillis())return false;
+   if(!(BASE+"files/"+hash+"/"+name).equals(READER)&&!name.toLowerCase(Locale.ROOT).matches(".+[.](zip|tar[.]gz|apk)"))return false;
+   try{
+    if(getCacheDir().getUsableSpace()<size+16777216)return false;
+    digest=MessageDigest.getInstance("SHA-256");
+    staged=File.createTempFile("download-",".part",getCacheDir());
+    expiry=until;expectedLength=size;expectedDigest=hash;received=0;incomingName=name;active=true;return true;
+   }catch(Exception e){return false;}
+  }
+  @JavascriptInterface public synchronized void cancelSia(){
+   if(incomingName==null)return;
+   incomingName=null;digest=null;active=false;
+   if(staged!=null)staged.delete();staged=null;
+  }
+  @JavascriptInterface public synchronized boolean appendSia(String part){
+   if(incomingName==null)return false;
+   try{
+    if(!fresh()||part==null||part.length()>90000)throw new IOException();
+    byte[] b=android.util.Base64.decode(part,android.util.Base64.NO_WRAP);
+    if(b.length==0||received+b.length>expectedLength)throw new IOException();
+    try(OutputStream out=new FileOutputStream(staged,true)){out.write(b);}
+    digest.update(b);received+=b.length;return true;
+   }catch(Exception e){cancelSia();return false;}
+  }
+  @JavascriptInterface public synchronized boolean finishSia(){
+   if(incomingName==null)return false;
+   StringBuilder actual=new StringBuilder();for(byte b:digest.digest())actual.append(String.format(Locale.ROOT,"%02x",b&255));
+   if(!fresh()||received!=expectedLength||!expectedDigest.equals(actual.toString())){cancelSia();return false;}
+   String name=incomingName;incomingName=null;digest=null;
+   chooseDestination(name);return true;
+  }
+  private void chooseDestination(String name){
+    runOnUiThread(()->{
+     if(!fresh()){complete(0);return;}
+     try{waitingForDestination=true;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,name),7);}
+     catch(Exception e){complete(0);}
+    });
+  }
   private void transfer(String target,String name,String hash,long size){
    HttpsURLConnection c=null;
    try{
@@ -98,11 +142,7 @@ public final class Main extends Activity {
     }
     StringBuilder actual=new StringBuilder();for(byte b:md.digest())actual.append(String.format(Locale.ROOT,"%02x",b&255));
     if(n!=size||!hash.equals(actual.toString())||!fresh())throw new IOException();
-    runOnUiThread(()->{
-     if(!fresh()){complete(0);return;}
-     try{waitingForDestination=true;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,name),7);}
-     catch(Exception e){complete(0);}
-    });
+    chooseDestination(name);
    }catch(Exception e){complete(0);}finally{if(c!=null)c.disconnect();}
   }
   private synchronized void complete(int code){
