@@ -1,4 +1,4 @@
-import {makeChannel,resolveChannel,channelPath} from './channel.mjs';
+import {publishSia,channelParts} from './sia-channel.mjs';
 import {onApprovalReturn} from './approval.mjs';
 import {uploadStore} from './upload-checkpoint.mjs';
 import {beginPublisher,finishPublisher,accountCapacity,storagePlan,publishArtifact} from './publisher.mjs';
@@ -17,11 +17,19 @@ function render(){
 render();
 $('lang').onclick=()=>{es=!es;render();displayProjects();if($('file').files[0]&&!metadata)$('file').onchange();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
 const say=(a,b)=>$('notice').textContent=t(a,b);
+$('openSia').onsubmit=e=>{
+ e.preventDefault();
+ const ref=$('siaCode').value.trim().split('#sia=');
+ try{
+  if(ref.length!==2)throw Error();
+  channelParts(ref[1]);location.assign('./receive.html#sia='+ref[1]);
+ }catch{say('Invalid Sia link.','Enlace de Sia no válido.')}
+};
 const show=id=>{$(id).hidden=false;$(id).scrollIntoView({block:'start'})};
 function save(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
-let metadata,file,session,identity,account,started=false;
+let quota=0n,metadata,file,session,identity,account,started=false;
 function amount(n){
  const unit=n>=2**30?'GiB':n>=2**20?'MiB':n>=1024?'KiB':'B';
  const scale={GiB:2**30,MiB:2**20,KiB:1024,B:1}[unit];
@@ -117,7 +125,7 @@ $('finish').onclick=async()=>{
   if(!capacity||file.size>capacity.browserMaxBytes){
    say('Insufficient space or account unavailable. No upload started.','Espacio insuficiente o cuenta no disponible. No se inició la subida.');$('finish').disabled=false;return;
   }
-  $('summary').textContent=[metadata.project,metadata.version,file.name,plan(file),amount(capacity.usableBytes-BigInt(storagePlan(file.size).logicalBytes) > 0n ? Number(capacity.usableBytes-BigInt(storagePlan(file.size).logicalBytes)) : 0)+t(' left after upload',' libres tras la subida')].join(' · ');
+  quota=capacity.usableBytes;changeMode();
   $('consent').checked=false;$('publish').disabled=true;
   $('approval').hidden=true;show('review');say('','');
  }catch(err){
@@ -127,22 +135,25 @@ $('finish').onclick=async()=>{
  }
 };
 function changeMode(){
+ const left=quota-BigInt(storagePlan(file.size).logicalBytes)-($('channelMode').checked?41943040n:0n);
+ $('summary').textContent=[metadata.project,metadata.version,file.name,plan(file),left<0n?t('Insufficient space','Falta espacio'):amount(Number(left))+t(' left after upload',' libres tras la subida')].join(' · ');
  $('consent').checked=false;$('publish').disabled=true;
  $('repoFields').hidden=!$('channelMode').checked;$('privateTime').hidden=$('channelMode').checked;
 }
-$('channelMode').onchange=changeMode;$('repo').oninput=changeMode;
+$('channelMode').onchange=changeMode;
 $('consent').onchange=()=>{$('publish').disabled=started||!$('consent').checked};
 $('publish').onclick=async()=>{
  if(started||!account||$('review').hidden||!$('consent').checked)return;
  const publicMode=$('channelMode').checked;
- const repository=$('repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'');
- if(publicMode)try{channelPath(repository,metadata.project,'a'.repeat(64))}catch{say('Enter owner/repository.','Escribe propietario/repositorio.');return}
- $('repo').disabled=$('channelMode').disabled=true;
+ $('channelMode').disabled=true;
  started=true;$('consent').disabled=$('publish').disabled=true;
  const warn=e=>{e.preventDefault();e.returnValue=true};
  window.addEventListener('beforeunload',warn);
  let store;
  try{
+  if(publicMode&&(accountCapacity(await account.account())?.usableBytes??0n)<BigInt(storagePlan(file.size).logicalBytes)+41943040n){
+   say('Insufficient space for file and listing.','Falta espacio para el archivo y la ficha.');started=false;$('channelMode').disabled=$('consent').disabled=false;changeMode();return;
+  }
   metadata.expiresAt=new Date(Date.now()+(publicMode?30:1)*86400000).toISOString();
   if(file.size>41943040){
    try{store=await uploadStore()}catch{
@@ -174,26 +185,26 @@ $('publish').onclick=async()=>{
   $('review').hidden=true;$('selection').hidden=true;say('','');show('done');
   try{rememberRelease(localStorage,envelope.manifest,publicPem)}catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}
   if(publicMode){
-   const pkg={schema:1,envelope,publicPem};
-   const channel=await makeChannel(repository,pkg);
-   $('copyPrivate').hidden=true;$('channelSteps').hidden=false;
-   $('uploadChannel').href=channel.upload;
-   $('saveChannel').onclick=()=>save(blob,channel.name);
-   $('checkChannel').onclick=async()=>{
-    const out=$('channelStatus');
-    out.textContent=t('Checking…','Comprobando…');
-    try{
-     const current=await resolveChannel(channel.path,localStorage);
-     if(current.pkg.envelope.signature!==envelope.signature)throw Error();
-     const url=new URL('./receive.html#channel='+channel.path,location.href).href;
-     try{await navigator.clipboard.writeText(url);out.textContent=t('Verified. Link copied.','Verificado. Enlace copiado.')}catch{out.textContent=url}
-    }catch{out.textContent=t('Release not found yet. Check the file on main and retry in a few minutes.','Versión aún no disponible. Comprueba el archivo en main y reintenta en unos minutos.')}
-   };
-  }
-  offerListing(envelope,identity.signer);
+   $('channelSteps').hidden=false;
+   const out=$('channelStatus');
+   $('copySia').hidden=$('copyCatalog').hidden=true;
+   out.textContent=t('Verifying your Sia catalog…','Verificando tu catálogo de Sia…');
+   try{
+    const path=await publishSia({account,lib:session.sdk,pkg:{schema:1,envelope,publicPem},store:localStorage});
+    $('copyPrivate').hidden=true;
+    const link=ref=>async()=>{
+     const url=location.hostname==='127.0.0.1'?'#sia='+ref:new URL('./receive.html#sia='+ref,location.href).href;
+     try{await navigator.clipboard.writeText(url);out.textContent=t('Link copied','Enlace copiado')}catch{out.textContent=url}
+    };
+    $('copySia').onclick=link(path);
+    $('copyCatalog').onclick=link(path.split('/').slice(0,2).join('/'));
+    $('copySia').hidden=$('copyCatalog').hidden=false;
+    out.textContent=t('Available on Sia','Disponible en Sia');
+   }catch{out.textContent=t('File uploaded. Catalog not confirmed. Check your Sia storage before retrying.','Archivo subido. Catálogo sin confirmar. Revisa el almacenamiento en Sia antes de reintentar.')}
+  }else offerListing(envelope,identity.signer);
  }catch{
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
- }finally{store?.close();window.removeEventListener('beforeunload',warn);identity=null;account?.free?.();session=null;account=null}
+ }finally{store?.close();window.removeEventListener('beforeunload',warn);if(started){identity=null;account?.free?.();session=null;account=null}}
 };
 
 import {intake} from './intake.mjs';

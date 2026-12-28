@@ -1,12 +1,11 @@
-import {bounded} from './download.mjs';
+import {siaIndex} from './sia-index.mjs';
 import {resolveCurrent} from './reader-route.mjs';
 import {transfer} from './transfer.mjs';
 import {browserBlocks} from './blocks.mjs';
 import {loadSia} from './sdk.mjs';
 
 export async function prepareSia(id,item,base,progress){
- const get=async name=>JSON.parse(new TextDecoder().decode(await bounded(base+'v2/'+name+'.json',name==='sources'?2097152:131072)));
- const [listings,downloads,index]=await Promise.all(['listings','downloads','sources'].map(get));
+ const {listings,downloads,sources:index}=await siaIndex();
  if(index.schema!==1||!Array.isArray(index.entries)||index.entries.length>50)throw Error('Invalid sources');
  const matches=index.entries.filter(e=>e.route?.data?.id===id);
  if(matches.length!==1)throw Error('Missing route');

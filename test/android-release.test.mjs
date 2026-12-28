@@ -58,11 +58,11 @@ test('credits include complete distribution notices on all entry points',async()
  }
 });
 
-test('Android 1.0.6 default signed download matches published digest',async()=>{
+test('Android 1.0.7 default signed download matches published digest',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.6.apk',base));
+ const file=await readFile(new URL('Boknex-1.0.7.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
- assert.equal(digest,'1c638cb7ad9af19e967d12ebc959a7b262cf900387b38975b4c36ab1d783a7ce');
- assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.6.apk"'));
+ assert.equal(digest,'3abfe66106e33265f4e15b8ac812aa300e5db54f672c1d88091bde361fba5980');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.7.apk"'));
 });

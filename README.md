@@ -1,6 +1,6 @@
 # Boknex
 
-[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.6 · Signed direct APK. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
+[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.7 · Signed direct APK. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
 
 [Android source and build instructions](android/README.md)
 
@@ -90,19 +90,20 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 ## Publish independently
 
-In [Studio](https://guillermopg89.github.io/boknex/portal/publish.html), choose **Public GitHub channel** at the final review only for a public release. The default private-by-link option lasts 24 hours. A public channel uses a dedicated 30-day share. Keep your original .boknex access file and password private.
+In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-1. Enter your public GitHub repository as owner/repo. Use the main branch.
-2. After verification, save the channel JSON. It grants public read access to that release. Upload it unchanged to the repository root and commit. Never upload an access file or a private package.
-3. Select **Verify and copy link**. Share that link from your official project page. Recipients can check the signing fingerprint there. The link pins a key, not the real-world identity of its holder.
-4. Before expiration, publish with the same project ID and signing key, increase the release number and replace the same JSON. GitHub may cache the old file for several minutes. Older copies can remain in Git history. Revoke a share separately in Sia when needed.
+To run locally with Node 24, from the checkout run:
 
-For automation, run these from this checkout with Node 24 and GitHub CLI authenticated to your own public repository. Each command publishes the selected read capability immediately. Use only a channel file intended for public access. No catalog approval or GitHub token in Studio is required.
+```sh
+npm install --no-save --ignore-scripts --package-lock=false @siafoundation/sia-storage@0.2.0
+node src/local-studio.mjs
+```
 
-    node src/publish-channel.mjs --create-public owner/repo boknex-my-app.json
-    node src/publish-channel.mjs --update-public owner/repo boknex-my-app.json
+Open http://127.0.0.1:4176/boknex/portal/publish.html and paste a #sia= code or link. Local Studio serves the pinned SDK from disk. The shared catalog is at /boknex/catalogo/. Legacy GitHub channels still open in the hosted reader.
 
-The publisher supplies a new signed file for each release. An update checks the existing key, project, sequence and GitHub file revision. Previously seen versions are remembered per browser. New browsers cannot detect an older still-valid release on their first visit. Catalog inclusion is a separate reviewed process.
+The curated catalog loads a digest-pinned snapshot from Sia. Before publishing updated feeds, upload the three public v2 documents together as JSON in listings, downloads, sources order, verify the read-back and update docs/catalogo/sia-index.mjs. Rebuild Android to ship the new pointer. Renew before the earliest expiry. Publisher catalogs discover newer versions independently.
+
+Decentralization limits: the indexer is sia.storage. Curated listings require operator review. GitHub hosts the public web interface, source, APK, optional HTTPS copies and some legacy tools. Hosted pages and Android load integrity-checked SDK files from jsDelivr. Play listings open externally. The local Sia path works without GitHub or jsDelivr after setup.
 
 ## Adoption evidence
 

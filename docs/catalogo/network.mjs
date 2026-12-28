@@ -1,6 +1,5 @@
 import {resolveCurrent} from './reader-route.mjs';
-import {sources} from './sources.mjs';
-import {bounded} from './download.js';
+import {siaIndex} from './sia-index.mjs';
 import {loadSia} from '../portal/sdk.mjs';
 export async function totals(routes,load){
  const seen=new Set(),keys=new Set();
@@ -23,8 +22,8 @@ export async function totals(routes,load){
  return {objects:seen.size,bytes,pinned};
 }
 export async function snapshot(){
- const get=async name=>JSON.parse(new TextDecoder().decode(await bounded(new URL('./v2/'+name+'.json',import.meta.url),131072)));
- const [listings,downloads,index]=await Promise.all([get('listings'),get('downloads'),sources()]);
+ const {listings,downloads,sources}=await siaIndex();
+ const index=new Map(sources.entries.map(e=>[e.route.data.id,e]));
  if(!index.size)throw Error('No routes');
  const routes=[];
  for(const [id,{route}] of index)routes.push(await resolveCurrent({listings,downloads,route},localStorage,Date.now(),id));

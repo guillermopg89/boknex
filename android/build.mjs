@@ -11,9 +11,9 @@ fs.mkdirSync(out);
 const f=p=>join(out,p);
 for(const dir of ['classes','dex','payload/assets'])fs.mkdirSync(f(dir),{recursive:true});
 for(const n of ['index.html','built-on-sia.png','client.mjs','store.mjs','download.mjs','pending.mjs','manifest.mjs','listings.mjs','language.mjs','sia.mjs'])fs.copyFileSync(join(src,'assets',n),f('payload/assets/'+n));
-for(const name of ['blocks','reader-route','activity','transfer','sdk']){
+for(const name of ['blocks','reader-route','activity','transfer','sdk','sia-index']){
  const path=name==='sdk'?'docs/portal/':'docs/catalogo/';
- const body=fs.readFileSync(path+name+'.mjs','utf8').replaceAll('./download.js','./download.mjs').replaceAll('./listings.js','./listings.mjs').replaceAll('./manifest.js','./manifest.mjs');
+ const body=fs.readFileSync(path+name+'.mjs','utf8').replaceAll('../portal/sdk.mjs','./sdk.mjs').replaceAll('./download.js','./download.mjs').replaceAll('./listings.js','./listings.mjs').replaceAll('./manifest.js','./manifest.mjs');
  fs.writeFileSync(f('payload/assets/'+name+'.mjs'),body);
 }
 run(bin('javac'),'--release','8','-encoding','UTF-8','-classpath',platform,'-d',f('classes'),src+'/Main.java',src+'/VerifiedExport.java');

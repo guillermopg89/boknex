@@ -1,3 +1,4 @@
+import {siaIndex} from './sia-index.mjs';
 import {sources,matchesSource} from './sources.mjs';
 let routes=new Map();
 import {watchCatalog,pendingUpdates,savedSequence} from './pending.js';
@@ -6,7 +7,7 @@ import {bounded,publicReleases,verifiedBytes} from './download.js';
 import {destination,verifyListings} from './listings.js';
 const seed={"schema":1,"revision":1,"apps":[{"id":"com.caderazo.app","name":"Caderazo","author":"GPG Digital","category":"Juegos","description":"Crea tu jugador y vive una carrera de balonmano. Elige equipo, compite y construye tu legado.","source":"play"},{"id":"guillermopg89/boknex","name":"Boknex Reader","author":"Boknex","category":"Herramientas","description":"Comprueba en el ordenador que el archivo recibido coincide con el que firmó su autor. Requiere Node.js 24.","source":"github"}]};
 const key='MCowBQYDK2VwAyEApbr5c1I8Z07jmdKTnT1/od3xz7/gzcoNuFjqsB/Oj7g=';
-const feed='https://guillermopg89.github.io/boknex/catalogo/v2/listings.json';
+
 const el=id=>document.getElementById(id);
 let data=seed,filter='all',opened='',favorites=new Set();
 try{favorites=new Set(JSON.parse(localStorage.getItem('favorites-v1')||'[]'))}catch{}
@@ -23,11 +24,11 @@ const create=(name,text)=>{const e=document.createElement(name);e.textContent=te
 let refreshing=false,available=new Map(),receiver=null,downloading=false;
 export function registerReceiver(cb){receiver=cb}
 const base='https://guillermopg89.github.io/boknex/catalogo/';
-async function loadDownloads(){
+async function loadDownloads(bundle){
  try{
-  const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(base+'v2/downloads.json',131072)));
+  const raw=bundle.downloads;
   available=await publicReleases(raw,key,localStorage,data.apps);
-  routes=await sources().catch(()=>new Map());
+  routes=new Map(bundle.sources.entries.map(e=>[e.route.data.id,e]));
 
   return true;
  }catch{available=new Map();return false}
@@ -42,6 +43,7 @@ function attachDownload(detail,item,id){
  if(last)btn.textContent=Number(last)<m.sequence?(spanish?'Actualizar':'Update'):translate('Descargar otra vez');
  btn.onclick=async()=>{
   if(downloading)return;
+  if(!window.PrivateStage&&matchesSource(routes.get(id),item)){location.assign('./reader-sia.html?app='+encodeURIComponent(id));return}
   if(refreshing){state.textContent=translate('Actualizando catálogo…');return}
   downloading=true;el('language').disabled=true;btn.disabled=true;state.textContent=translate('Comprobando versión…');
   try{
@@ -79,11 +81,7 @@ function attachDownload(detail,item,id){
   note.append(' ',source);
  }
  box.append(info,note,btn,state);
- if(!window.PrivateStage&&matchesSource(routes.get(id),item)&&Date.now()<item.deadline){
-  const sia=create('a',spanish?'Descargar por Sia':'Download via Sia');
-  sia.href='./reader-sia.html?app='+encodeURIComponent(id);sia.style.cssText='display:inline-block;margin:10px 12px;color:#a3edcf;font-weight:600';
-  box.append(sia);
- }
+ if(matchesSource(routes.get(id),item))info.textContent=info.textContent.replace('HTTPS','Sia');
  detail.append(box);
 }
 function display(){
@@ -128,11 +126,11 @@ async function refresh(quiet=false){
  refreshing=true;el('reload').disabled=true;el('fresh').textContent=translate('Actualizando catálogo…');
  if(quiet!==true){available=new Map();display();}
  try{
-  const raw=await bounded(feed,131072);
-  const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);
+  const bundle=await siaIndex();
+  const text=JSON.stringify(bundle.listings);
   data=await verifyListings(JSON.parse(text),key,data);
   try{localStorage.setItem('public-list-v2',text)}catch{}
-  const ok=await loadDownloads();
+  const ok=await loadDownloads(bundle);
   el('fresh').textContent=ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');

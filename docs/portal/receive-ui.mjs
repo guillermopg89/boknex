@@ -1,11 +1,14 @@
+import {resolveSia,channelParts} from './sia-channel.mjs';
 import {resolveChannel} from './channel.mjs';
 import {decodePackage,inspectPackage,receivePackage,memoryLimit} from './receive.mjs';
 const $=id=>document.getElementById(id);
 let es=false;try{es=localStorage.getItem('boknex-language')==='es'}catch{}
 const t=(en,sp)=>es?sp:en;
+const sia=location.hash.startsWith('#sia=')?location.hash.slice(5):'';
 const channel=location.hash.startsWith('#channel=')?location.hash.slice(9):'';
 const code=location.hash.startsWith('#package=')?location.hash.slice(9):'';
 history.replaceState(null,'',location.pathname);
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#sia='))location.reload()});
 let pkg,checked,busy=false,message=['Checking signature…','Comprobando firma…'];
 function display(){
  document.documentElement.lang=es?'es':'en';
@@ -49,8 +52,24 @@ $('get').onclick=async()=>{
 };
 display();
 try{
- if(channel)({pkg,checked}=await resolveChannel(channel,localStorage));
+ if(sia){
+  document.querySelector('header a').href='./publish.html';
+  if(channelParts(sia)[2])({pkg,checked}=await resolveSia(sia,localStorage));
+  else{
+   const entries=await resolveSia(sia,localStorage);
+   $('name').textContent='Boknex · Sia';
+   $('siaList').hidden=false;
+   $('info').textContent=entries.length?t('Publisher catalog','Catálogo del desarrollador'):t('No active releases','Sin versiones activas');
+   for(const m of entries){
+    const a=document.createElement('a');
+    a.textContent=m.artifact.name+' · v'+m.version;
+    a.style.cssText='display:block;padding:14px 0;color:#a3edcf;overflow-wrap:anywhere';
+    a.href='./receive.html?release#sia='+sia+'/'+m.project;
+    $('siaList').append(a);
+   }
+  }
+ }else if(channel)({pkg,checked}=await resolveChannel(channel,localStorage));
  else{pkg=decodePackage(code);checked=await inspectPackage(pkg)}
  message=['',''];
-}catch{message=channel?['No verified release available. Retry or contact the publisher.','No hay una versión verificable. Reintenta o contacta con el autor.']:['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
+}catch{message=(channel||sia)?['No verified release available. Retry or contact the publisher.','No hay una versión verificable. Reintenta o contacta con el autor.']:['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
 display();

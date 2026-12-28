@@ -78,3 +78,34 @@ test('publisher CLI checks public permissions and binds updates to the existing 
  assert.equal(await publishChannel(repo,next,'--update-public',api),link);
  assert.equal(writes,2);
 });
+
+import {resolveSia,channelParts} from '../docs/portal/sia-channel.mjs';
+import {decodeSnapshot} from '../docs/catalogo/sia-index.mjs';
+import {readFileSync} from 'node:fs';
+test('Sia snapshot matches all three published feeds and rejects modified bytes',async()=>{
+ const bundle=Object.fromEntries(['listings','downloads','sources'].map(name=>[name,JSON.parse(readFileSync(new URL('../docs/catalogo/v2/'+name+'.json',import.meta.url)))]));
+ const bytes=Buffer.from(JSON.stringify(bundle));
+ assert.deepEqual(await decodeSnapshot(bytes),bundle);
+ bytes[10]^=1;
+ await assert.rejects(decodeSnapshot(bytes),/Incorrect catalog/);
+});
+test('Sia catalog pins publisher and rejects rollback and truncated objects',async()=>{
+ const first=pack(),pin=(await inspectPackage(first)).fingerprint;
+ const second={...first,envelope:signManifest({...first.envelope.manifest,sequence:2},privateKey)};
+ const path='a'.repeat(64)+'/'+pin;
+ assert.throws(()=>channelParts(path+'/../'));
+ let rows=[second,first],truncate=false,last;
+ const store={getItem:()=>last,setItem:(k,v)=>last=v};
+ const bytes=id=>Buffer.from(JSON.stringify(rows[id]));
+ const load=()=>({SharedSdk:{connect:()=>({
+  objectSummaries:n=>n?[]:rows.map((_,i)=>({id:String(i),size:bytes(i).length,metadata:bytes(i)})),
+  object:id=>({id:()=>id,size:()=>bytes(id).length}),
+  async *download(obj){yield bytes(obj.id()).subarray(truncate?1:0)}
+ })}});
+ assert.deepEqual((await resolveSia(path,store,load)).map(m=>m.sequence),[2]);
+ const open=()=>resolveSia(path+'/sample',store,load);
+ assert.equal((await open()).checked.manifest.sequence,2);
+ await assert.rejects(resolveSia(path.replace(pin,'b'.repeat(64)),store,load),/Key mismatch/);
+ truncate=true;await assert.rejects(open(),/Truncated/);
+ truncate=false;rows=[first];await assert.rejects(open(),/Stale release/);
+});

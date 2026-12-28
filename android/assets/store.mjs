@@ -1,10 +1,10 @@
 import {watchCatalog,pendingUpdates,savedSequence} from './pending.mjs';
 import {translate,spanish} from './language.mjs';
-import {bounded,publicReleases,verifiedBytes} from './download.mjs';
+import {publicReleases,verifiedBytes} from './download.mjs';
 import {destination,verifyListings} from './listings.mjs';
 const seed={"schema":1,"revision":1,"apps":[{"id":"com.caderazo.app","name":"Caderazo","author":"GPG Digital","category":"Juegos","description":"Crea tu jugador y vive una carrera de balonmano. Elige equipo, compite y construye tu legado.","source":"play"},{"id":"guillermopg89/boknex","name":"Boknex Reader","author":"Boknex","category":"Herramientas","description":"Comprueba en el ordenador que el archivo recibido coincide con el que firmó su autor. Requiere Node.js 24.","source":"github"}]};
 const key='MCowBQYDK2VwAyEApbr5c1I8Z07jmdKTnT1/od3xz7/gzcoNuFjqsB/Oj7g=';
-const feed='https://guillermopg89.github.io/boknex/catalogo/v2/listings.json';
+import {siaIndex} from './sia-index.mjs';
 const el=id=>document.getElementById(id);
 let data=seed,filter='all',opened='',favorites=new Set();
 try{favorites=new Set(JSON.parse(localStorage.getItem('favorites-v1')||'[]'))}catch{}
@@ -22,13 +22,13 @@ let sources=new Map();
 let refreshing=false,available=new Map(),receiver=null,downloading=false;
 export function registerReceiver(cb){receiver=cb}
 const base='https://guillermopg89.github.io/boknex/catalogo/';
-async function loadDownloads(){
+async function loadDownloads(bundle){
  try{
-  const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(base+'v2/downloads.json',131072)));
+  const raw=bundle.downloads;
   available=await publicReleases(raw,key,localStorage,data.apps);
   sources=new Map();
   try{
-   const index=JSON.parse(new TextDecoder().decode(await bounded(base+'v2/sources.json',2097152)));
+   const index=bundle.sources;
    if(index.schema===1&&index.entries.length<=50)for(const e of index.entries){
     const d=e.route.data,m=available.get(d.id)?.manifest;
     if(m&&m.sequence===d.sequence&&m.project===d.project&&m.artifact.sha256===d.sha256&&Date.parse(d.expiresAt)>Date.now())sources.set(d.id,d.expiresAt);
@@ -137,11 +137,11 @@ async function refresh(quiet=false){
  refreshing=true;el('reload').disabled=true;el('fresh').textContent=translate('Actualizando catálogo…');
  if(quiet!==true){available=new Map();display();}
  try{
-  const raw=await bounded(feed,131072);
-  const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);
+  const bundle=await siaIndex();
+  const text=JSON.stringify(bundle.listings);
   data=await verifyListings(JSON.parse(text),key,data);
   try{localStorage.setItem('public-list-v2',text)}catch{}
-  const ok=await loadDownloads();
+  const ok=await loadDownloads(bundle);
   el('fresh').textContent=ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');

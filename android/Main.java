@@ -41,10 +41,9 @@ public final class Main extends Activity {
     if(!r.isForMainFrame()&&(u.startsWith("https://cdn.jsdelivr.net/npm/@siafoundation/sia-storage@0.2.0/")||u.startsWith("https://sia.storage/"))&&
        ("GET".equals(r.getMethod())||"POST".equals(r.getMethod())||"OPTIONS".equals(r.getMethod())))return null;
     if(!"GET".equals(r.getMethod()))return deny();
-    if(!r.isForMainFrame()&&(u.equals(BASE+"v2/listings.json")||u.equals(BASE+"v2/sources.json")||u.equals(BASE+"v2/downloads.json")))return null;
     if(!u.startsWith(LOCAL))return deny();
     String f=u.substring(LOCAL.length());
-    if(r.isForMainFrame()?!f.equals("index.html"):!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|sdk|reader-route|activity|sia)[.]mjs"))return deny();
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
     headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src https: wss:; frame-src 'none'; form-action 'none'; base-uri 'none'");
     headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");
