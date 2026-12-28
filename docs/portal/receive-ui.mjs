@@ -7,7 +7,8 @@ const t=(en,sp)=>es?sp:en;
 const sia=location.hash.startsWith('#sia=')?location.hash.slice(5):'';
 const channel=location.hash.startsWith('#channel=')?location.hash.slice(9):'';
 const code=location.hash.startsWith('#package=')?location.hash.slice(9):'';
-history.replaceState(null,'',location.pathname);
+const portable=location.search==='?portable'&&!location.hash;
+if(!portable)history.replaceState(null,'',location.pathname);
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#sia='))location.reload()});
 let pkg,checked,busy=false,message=['Checking signature…','Comprobando firma…'];
 function display(){
@@ -19,7 +20,7 @@ function display(){
  $('name').textContent=a.name;
  $('info').textContent='v'+m.version+' · '+(a.bytes>=1048576?(a.bytes/1048576).toFixed(1)+' MiB':Math.ceil(a.bytes/1024)+' KiB');
  $('get').textContent=busy?t('Downloading…','Descargando…'):t('Download via Sia','Descargar por Sia');
- $('warning').textContent=t('Only download if you trust the sender. Anyone with this link can access the file.','Descarga solo si confías en el remitente. Quien tenga el enlace podrá acceder al archivo.');
+ $('warning').textContent=portable?t('Studio, catalog and Android APK. On a computer, unzip and run node src/local-studio.mjs with Node 24.','Studio, catálogo y APK de Android. En el ordenador, descomprime y ejecuta node src/local-studio.mjs con Node 24.'):t('Only download if you trust the sender. Anyone with this link can access the file.','Descarga solo si confías en el remitente. Quien tenga el enlace podrá acceder al archivo.');
  $('more').textContent=t('File details','Datos del archivo');
  $('expires').textContent=t('Expires ','Caduca el ')+new Date(m.expiresAt).toLocaleString(es?'es-ES':'en-GB');
  $('publisher').textContent=t('Signing key fingerprint · sender identity unverified','Huella de firma · identidad del remitente sin verificar');
@@ -69,7 +70,7 @@ try{
    }
   }
  }else if(channel)({pkg,checked}=await resolveChannel(channel,localStorage));
- else{pkg=decodePackage(code);checked=await inspectPackage(pkg)}
+ else{pkg=decodePackage(portable?'eyJzY2hlbWEiOjEsImVudmVsb3BlIjp7Im1hbmlmZXN0Ijp7InNjaGVtYSI6MSwicHJvamVjdCI6ImJva25leC1wb3J0YWJsZSIsInZlcnNpb24iOiIxLjAuOCIsInNlcXVlbmNlIjoxLCJleHBpcmVzQXQiOiIyMDI3LTA2LTI0VDEyOjAwOjAwLjAwMFoiLCJhcnRpZmFjdCI6eyJuYW1lIjoiQm9rbmV4LVBvcnRhYmxlLTEuMC44LnppcCIsImJ5dGVzIjoxOTYzNzMzLCJzaGEyNTYiOiIwNDZlM2E5NTNiOWU5OTdhOWE3MWE3NmIzMzBlZmFmZjM2NzgzNTFlNThkZTVhZjI1ZDkyYmY3NjJmMjI5NmJmIiwiaW5kZXhlciI6Imh0dHBzOi8vc2lhLnN0b3JhZ2UiLCJvYmplY3RJZCI6IjMxNjI1OGNhZjNkZWIwZDZkMjU3NDI2YWJiMWE1ZmI5NGNmNDg0YjRhN2I2YzAzMDA2NzU3N2U3NTcxYmQwNjAiLCJzaGFyaW5nU2VlZCI6ImM1YWRmNmM4MTM3MDdjMGQzMDI1ZTlkOGFiOWExYzFlODZmZjEzYzEzZTI1ZjUwZjc4Y2U0OGNkMjVkMzc4ZGYifX0sInNpZ25hdHVyZSI6IjgwNDNiNTc2ZjM2MjY1ZjI3OTg0MDc4MDNlOWU1YzUwMWNjOGY4M2RiZTljM2I1ZTZmMTFlMTliYTQ5OWZlMTBiYmM0NWU4ZGZlMmNhNmU0YzIzMzNlZWQzNGYzZDI3NDYxMmVmZWE0MzA1M2I2NGRjMDc2ODZjM2RjMzE0ODAxIn0sInB1YmxpY1BlbSI6Ii0tLS0tQkVHSU4gUFVCTElDIEtFWS0tLS0tXG5NQ293QlFZREsyVndBeUVBM2NMcTk1WHZBL2V1TDFzeXorMGthdXFWK0w0Z214MGpiVkxCQjhGdGxGVT1cbi0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLVxuIn0':code);checked=await inspectPackage(pkg)}
  message=['',''];
 }catch{message=(channel||sia)?['No verified release available. Retry or contact the publisher.','No hay una versión verificable. Reintenta o contacta con el autor.']:['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
 display();

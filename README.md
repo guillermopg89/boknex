@@ -92,7 +92,7 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-To run locally with Node 24, from the checkout run:
+Download [Boknex Portable 1.0.8 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 046e3a953b9e997a9a71a76b330efaff3678351e58de5af25d92bf762f2296bf). The ZIP includes Studio, catalog, licenses and the signed APK. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
 ```sh
 node src/local-studio.mjs
