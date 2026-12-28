@@ -4,7 +4,10 @@ import {exactKeys} from './manifest.js';
 export const operator='MCowBQYDK2VwAyEAqmcbTHC+magG55CxjVg/A7nNV6mFP1ov1+oKbOGZnzI=';
 const defaultId='guillermopg89/boknex';
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-export async function resolveReader(bundle,store,now=Date.now(),id=defaultId){
+export const currentOperator='MCowBQYDK2VwAyEApbr5c1I8Z07jmdKTnT1/od3xz7/gzcoNuFjqsB/Oj7g=';
+export const resolveReader=(bundle,store,now=Date.now(),id=defaultId)=>resolveWith(operator,bundle,store,now,id);
+export const resolveCurrent=(bundle,store,now=Date.now(),id=defaultId)=>resolveWith(currentOperator,bundle,store,now,id);
+async function resolveWith(operator,bundle,store,now,id){
  const {listings,downloads,route}=bundle;
  const list=await verifyListings(listings,operator,{revision:0});
  const items=await publicReleases(downloads,operator,store,list.apps,now);

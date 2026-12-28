@@ -31,3 +31,12 @@ export async function checkProof(l,d,s,proof,now=Date.now()){
  if(items.size!==d.data.entries.length)throw Error('Expired secondary delivery');
  return rows.length;
 }
+
+export function currentFeeds(listings,downloads,sources,proof){
+ const signatures=proof.signatures;
+ return {
+  listings:{data:listings.data,signature:signatures[0]},
+  downloads:{data:downloads.data,signature:signatures[1]},
+  sources:{...sources,entries:sources.entries.map((entry,i)=>({...entry,route:{data:entry.route.data,signature:signatures[i+2]}}))}
+ };
+}

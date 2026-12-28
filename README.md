@@ -76,6 +76,6 @@ Browser uploads larger than 40 MiB save SDK-sealed progress in IndexedDB. Reopen
 
 ### Operator transition
 
-The existing catalog signatures remain valid for installed clients. The deployment audit also checks an independent Ed25519 signature on each of the same listing, delivery and Sia route payloads. The second key is pinned in src/secondary.mjs. Only the audit uses both keys today. Do not remove the original signatures while installed clients depend on them.
+The existing catalog signatures remain valid for installed clients. The deployment audit also checks an independent Ed25519 signature on each of the same listing, delivery and Sia route payloads. The second key is pinned in src/secondary.mjs. Current web and CLI clients use the second key and the v2 feeds. Legacy clients keep the original paths. The audit checks both. Do not remove the original signatures while installed clients depend on them.
 
-When updating a feed, prepare all signed data and verified files first. Generate catalogo/secondary.json using makeProof(listings, downloads, sources, key) in an operator-controlled environment. Never place signing keys in the site or repository. Stage the proof together with the catalog, run the tests, then run node src/verify-live.mjs after deployment.
+When updating a feed, prepare all signed data and verified files first. Generate catalogo/secondary.json using makeProof(listings, downloads, sources, key) in an operator-controlled environment. Never place signing keys in the site or repository. Run `node src/prepare-current.mjs` to derive the v2 feeds. Stage both feed sets together with the proof, run the tests, then run node src/verify-live.mjs after deployment.

@@ -1,3 +1,4 @@
+import {onApprovalReturn} from './approval.mjs';
 import {uploadStore} from './upload-checkpoint.mjs';
 import {beginPublisher,finishPublisher,accountCapacity,storagePlan,publishArtifact} from './publisher.mjs';
 import {loadSia} from './sdk.mjs';
@@ -88,7 +89,7 @@ $('connect').onclick=async()=>{
   identity=await unlock($('vault').files[0],$('password').value);
   $('password').value='';
   try{checkUpdate(recent().find(r=>r.project===metadata.project),metadata,identity.signer.publicPem)}
-  catch{identity=null;$('connect').disabled=$('create').disabled=false;say('Use the original publisher file or reload to update the release number.','Usa el archivo del editor original o recarga para corregir el número.');return}
+  catch{identity=null;$('connect').disabled=$('create').disabled=false;say('Use the original access file or edit the release number.','Usa el archivo de acceso original o edita el número de publicación.');return}
   say('Contacting Sia…','Contactando con Sia…');
   session=await beginPublisher();
   $('approve').href=session.url;
@@ -100,8 +101,9 @@ $('connect').onclick=async()=>{
   identity=null;$('password').value='';$('connect').disabled=$('create').disabled=false;
  }
 };
+onApprovalReturn($('approve'),$('finish'),document,window);
 $('finish').onclick=async()=>{
- if(!session||started)return;
+ if(!session||started||$('approval').hidden||$('finish').disabled)return;
  $('finish').disabled=true;
  try{
   say('Checking Sia approval…','Comprobando autorización…');

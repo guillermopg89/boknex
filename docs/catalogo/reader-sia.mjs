@@ -1,4 +1,4 @@
-import {resolveReader} from './reader-route.mjs';
+import {resolveCurrent} from './reader-route.mjs';
 import {sources} from './sources.mjs';
 import {assemble,browserBlocks} from './blocks.mjs';
 import {bounded,verifiedBytes} from './download.js';
@@ -16,10 +16,10 @@ $('clear').onclick=async()=>{try{await caches.delete('boknex-public-blocks-v1');
 say('Checking signatures…','Comprobando firmas…');
 async function selection(){
  const id=new URLSearchParams(location.search).get('app')??'guillermopg89/boknex';
- const get=async name=>JSON.parse(new TextDecoder().decode(await bounded(new URL(name,import.meta.url),131072)));
+ const get=async name=>JSON.parse(new TextDecoder().decode(await bounded(new URL('./v2/'+name,import.meta.url),131072)));
  const [listings,downloads,index]=await Promise.all([get('listings.json'),get('downloads.json'),sources()]);
  const {route,blocks}=index.get(id)??{};
- const reader=await resolveReader({listings,downloads,route},localStorage,Date.now(),id);
+ const reader=await resolveCurrent({listings,downloads,route},localStorage,Date.now(),id);
  return {reader,blocks,name:listings.data.apps.find(a=>a.id===id).name};
 }
 async function fromSia(reader,blocks){

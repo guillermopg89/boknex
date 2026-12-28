@@ -3,7 +3,7 @@ import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {verifyListings} from '../docs/catalogo/listings.js';
 import {bounded,publicReleases,verifiedBytes} from '../docs/catalogo/download.js';
-import {operator,resolveReader} from '../docs/catalogo/reader-route.mjs';
+import {currentOperator as operator,resolveCurrent as resolveReader} from '../docs/catalogo/reader-route.mjs';
 import {assemble} from '../docs/catalogo/blocks.mjs';
 import {openSharedObject} from './sia-recipient.mjs';
 import {inspectRequest} from '../docs/portal/proof.js';
@@ -11,7 +11,7 @@ import {readPrivateRegularFile,decodePrivateJson} from './private-regular-file.m
 const base='https://guillermopg89.github.io/boknex/catalogo/';
 const store={getItem:()=>null,setItem:()=>{}};
 async function get(name){
- const data=await bounded(base+name,name==='sources.json'?2097152:131072);
+ const data=await bounded(base+'v2/'+name,name==='sources.json'?2097152:131072);
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));
 }
 async function fromSia(bundle,id,folder){

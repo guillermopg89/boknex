@@ -15,3 +15,19 @@ test('both operators sign matching public feeds and every active route',async()=
  await assert.rejects(checkProof({...l,signature:p.signatures[0]},d,s,p));
  await assert.rejects(makeProof(l,d,s,generateKeyPairSync('ed25519').privateKey));
 });
+
+import {resolveReader,resolveCurrent,currentOperator} from '../docs/catalogo/reader-route.mjs';
+import {secondary} from '../src/secondary.mjs';
+test('installed clients and migrated clients receive identical artifacts and reject other keys',async()=>{
+ assert.equal(currentOperator,secondary);
+ const [listings,downloads,sources]=await Promise.all(['v2/listings','v2/downloads','v2/sources'].map(get));
+ const store={getItem:()=>null,setItem:()=>{}};
+ for(const [i,{route}] of sources.entries.entries()){
+  const a={listings:l,downloads:d,route:s.entries[i].route},b={listings,downloads,route};
+  const run=(resolver,bundle)=>resolver(bundle,store,Date.now(),route.data.id);
+  assert.deepEqual((await run(resolveReader,a)).artifact,(await run(resolveCurrent,b)).artifact);
+  await assert.rejects(run(resolveCurrent,a));
+  await assert.rejects(run(resolveReader,b));
+  await assert.rejects(run(resolveCurrent,{...b,route:a.route}));
+ }
+});

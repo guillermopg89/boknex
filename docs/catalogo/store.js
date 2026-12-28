@@ -5,8 +5,8 @@ import {translate,spanish} from './language.js';
 import {bounded,publicReleases,verifiedBytes} from './download.js';
 import {destination,verifyListings} from './listings.js';
 const seed={"schema":1,"revision":1,"apps":[{"id":"com.caderazo.app","name":"Caderazo","author":"GPG Digital","category":"Juegos","description":"Crea tu jugador y vive una carrera de balonmano. Elige equipo, compite y construye tu legado.","source":"play"},{"id":"guillermopg89/boknex","name":"Boknex Reader","author":"Boknex","category":"Herramientas","description":"Comprueba en el ordenador que el archivo recibido coincide con el que firmó su autor. Requiere Node.js 24.","source":"github"}]};
-const key='MCowBQYDK2VwAyEAqmcbTHC+magG55CxjVg/A7nNV6mFP1ov1+oKbOGZnzI=';
-const feed='https://guillermopg89.github.io/boknex/catalogo/listings.json';
+const key='MCowBQYDK2VwAyEApbr5c1I8Z07jmdKTnT1/od3xz7/gzcoNuFjqsB/Oj7g=';
+const feed='https://guillermopg89.github.io/boknex/catalogo/v2/listings.json';
 const el=id=>document.getElementById(id);
 let data=seed,filter='all',opened='',favorites=new Set();
 try{favorites=new Set(JSON.parse(localStorage.getItem('favorites-v1')||'[]'))}catch{}
@@ -22,10 +22,10 @@ function openURL(url){
 const create=(name,text)=>{const e=document.createElement(name);e.textContent=text;return e};
 let refreshing=false,available=new Map(),receiver=null,downloading=false;
 export function registerReceiver(cb){receiver=cb}
-const base=feed.slice(0,feed.lastIndexOf('/')+1);
+const base='https://guillermopg89.github.io/boknex/catalogo/';
 async function loadDownloads(){
  try{
-  const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(base+'downloads.json',131072)));
+  const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(base+'v2/downloads.json',131072)));
   available=await publicReleases(raw,key,localStorage,data.apps);
   routes=await sources().catch(()=>new Map());
 
@@ -119,7 +119,7 @@ async function refresh(quiet=false){
   const raw=await bounded(feed,131072);
   const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);
   data=await verifyListings(JSON.parse(text),key,data);
-  try{localStorage.setItem('public-list-v1',text)}catch{}
+  try{localStorage.setItem('public-list-v2',text)}catch{}
   const ok=await loadDownloads();
   el('fresh').textContent=ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
@@ -150,7 +150,7 @@ el('findApp').oninput=()=>{if(filter==='updates'){filter='all';document.querySel
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;for(const btn of document.querySelectorAll('[data-filter]'))btn.setAttribute('aria-pressed',String(btn===b));display()};
 display();el('reload').disabled=true;
 (async()=>{
- try{const saved=localStorage.getItem('public-list-v1');if(saved){data=await verifyListings(JSON.parse(saved),key,seed);display()}}catch{}
+ try{const saved=localStorage.getItem('public-list-v2');if(saved){data=await verifyListings(JSON.parse(saved),key,seed);display()}}catch{}
  el('reload').onclick=()=>refresh();await refresh();
  window.addEventListener('storage',e=>{if(e.key?.startsWith('saved-release:')&&!downloading&&!refreshing)display()});
  watchCatalog({page:document,events:window,busy:()=>downloading||refreshing,refresh:()=>refresh(true)});
