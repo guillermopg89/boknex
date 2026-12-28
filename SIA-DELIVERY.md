@@ -26,3 +26,18 @@ The public copy was uploaded separately with the native SDK. Its dedicated read 
 3. In a checkout with Node.js 24 run `node --test test/reader-route.test.mjs` to check tampering, expiry, truncation and the catalog copy. These automated tests use local fixtures.
 
 This checks a small first-party release. It does not measure external adoption, sustained traffic or a 20 GiB browser upload. Before expiry, renew or retire the route, test anonymous retrieval again and remove any unused pinned copy.
+
+## Separate 20 GiB browser test · 28 December 2026
+
+A local Chrome instance used the browser publisher with an existing Sia test account and a synthetic zero-filled file. A previous attempt stopped before completion. The successful run restarted from zero with three buffered slabs. The public form defaults to one. This was an internal capacity test, not an external deployment or a browser restart recovery test.
+
+| Check | Result |
+| --- | --- |
+| Source and verified readback | 21,474,836,480 bytes |
+| SHA-256 | `6cb118a8f8b3c19385874297e291dcbcdf3a9837ba1ca7b00ace2491adbff551` |
+| Upload | 31 min 17.4 s |
+| Readback and verification | 16 min 28.9 s |
+| Total including preparation and cleanup | 51 min 1 s |
+| Signature and expected digest | Both verified |
+| Cleanup | Test share revoked and object deleted |
+| Available account storage | 39,346,467,840 bytes before and after |
