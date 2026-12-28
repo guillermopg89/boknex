@@ -6,9 +6,9 @@ import {storagePlan,accountCapacity} from '../docs/portal/publisher.mjs';
 test('direct Android package matches reviewed file and signing certificate shown on the site',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.2.apk',base));
+ const file=await readFile(new URL('Boknex-1.0.3.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
- assert.equal(digest,'9129a0a1d2e84d503c9f813b8d39859c494fbd445d19ac7621ff980614c18b89');
+ assert.equal(digest,'a35613b8dbb9804f9e39494b0c33250cc557283b3207b6a75087ad3b606b9300');
  assert.ok(page.includes(digest)&&page.includes('a7c64eb561b01d042ff74499039a882b59b2066e2ccee67e16ba6030eec359c4'));
 });
 test('20 GiB budget distinguishes logical space, network transfer and verification',()=>{
@@ -31,13 +31,13 @@ test('use the original light integration badge on all dark surfaces',async()=>{
  }
 });
 
-test('Android 1.0.3 is the default with the prior build separate',async()=>{
+test('Android 1.0.4 is the default with the prior build separate',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.3.apk',base));
- assert.equal(createHash('sha256').update(file).digest('hex'),'a35613b8dbb9804f9e39494b0c33250cc557283b3207b6a75087ad3b606b9300');
- assert.ok(page.includes('a35613b8dbb9804f9e39494b0c33250cc557283b3207b6a75087ad3b606b9300')&&page.includes('href="./Boknex-1.0.3.apk"'));
- assert.ok(page.includes('id="apk" href="./Boknex-1.0.3.apk"'));
+ const file=await readFile(new URL('Boknex-1.0.4.apk',base));
+ assert.equal(createHash('sha256').update(file).digest('hex'),'d3f2019a7b5f7247b873122ba32f841a85615c3a0bcd3ce827eae7a84d32d529');
+ assert.ok(page.includes('d3f2019a7b5f7247b873122ba32f841a85615c3a0bcd3ce827eae7a84d32d529')&&page.includes('href="./Boknex-1.0.4.apk"'));
+ assert.ok(page.includes('id="apk" href="./Boknex-1.0.4.apk"'));
 });
 
 test('credits include complete distribution notices on all entry points',async()=>{

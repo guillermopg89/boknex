@@ -5,9 +5,9 @@ Boknex es independiente. El distintivo Built on Sia identifica la integración.
 https://docs.sia.tech/miscellaneous/sia-brand-guidelines
 
 The browser loads the Sia SDK from jsDelivr when needed. The SDK is not
-bundled in the direct Android 1.0.3 APK. Android opens Sia links in a browser.
+bundled in the direct Android 1.0.4 APK. Android opens Sia links in a browser.
 El navegador carga el SDK de Sia desde jsDelivr cuando hace falta. La APK
-directa 1.0.3 abre esos enlaces en el navegador y no incluye el SDK.
+directa 1.0.4 abre esos enlaces en el navegador y no incluye el SDK.
 
 @siafoundation/sia-storage 0.2.0
 https://github.com/SiaFoundation/sia-storage-js/tree/96f86072a4f2220339391c88e4bbfdfa8f872cb7
