@@ -22,11 +22,20 @@ function render(){
  const mine=myApps();$('mine').replaceChildren();
  for(const app of mine){
   const button=document.createElement('button'),status=document.createElement('small');
-  button.className='recent';button.textContent=app.name;
+  button.className='recent';
+  const mark=document.createElement('span'),title=document.createElement('span');
+  mark.className='appMark';mark.textContent=app.name[0].toUpperCase();
+  mark.setAttribute('aria-hidden','true');
+  if(app.installed){
+   const icon=new Image(33,33);icon.alt='';
+   icon.onload=()=>mark.replaceChildren(icon);
+   icon.src='./icon/'+encodeURIComponent(app.id);
+  }
+  title.textContent=app.name;title.className='appLabel';button.append(mark,title);
   status.textContent=app.installed?(spanish?'Abrir · ':'Open · ')+app.installed:(spanish?'Favorita':'Favorite');
   button.append(status);
   button.onclick=()=>{
-   if(app.installed&&app.id==='com.caderazo.app'&&PrivateStage.openCaderazo())return;
+   if(app.installed){if(!PrivateStage.openApp(app.id))render();return}
    if(openRecent(null,app.id))show('home');
   };
   $('mine').append(button);
@@ -52,6 +61,8 @@ function show(page){
  }
  render();window.scrollTo(0,0);
 }
+window.addEventListener('catalog-ready',()=>{if(!$('libPage').hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('libPage').hidden)render()});
 $('homeTab').onclick=()=>show('home');$('libTab').onclick=()=>show('lib');
 $('restore').onclick=()=>{show('home');if(history().length)$('reload').click()};
 $('clearRecent').onclick=()=>{if(confirm(translate('¿Borrar solo el historial de descargas?'))){localStorage.removeItem('verified-summary');render()}};
@@ -77,7 +88,7 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.13';
+$('about').textContent='Boknex 1.0.14';
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';

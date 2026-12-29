@@ -106,9 +106,18 @@ function artwork(a){
  icon.innerHTML='<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+paths[type]+'</svg>';
  return icon;
 }
+const localIds=['com.caderazo.app','guillermopg89/bobak-pro-releases','com.iptv.salon.iptv','com.bobak.finanzas','com.guillermo.trinab','com.bobak.bobifly','com.bobak.remote'];
 export function myApps(){
- return data.apps.filter(a=>favorites.has(a.id)||window.PrivateStage?.localVersion?.(a.id))
-  .map(a=>({name:a.name,id:a.id,installed:window.PrivateStage?.localVersion?.(a.id)||''}));
+ const rows=[];
+ for(const id of localIds){
+  const installed=window.PrivateStage?.localVersion?.(id);
+  if(!installed)continue;
+  const name=PrivateStage.localName(id)||data.apps.find(a=>a.id===id)?.name;
+  if(name)rows.push({name,id,installed});
+ }
+ rows.sort((a,b)=>a.name.localeCompare(b.name));
+ for(const a of data.apps)if(favorites.has(a.id)&&!rows.some(r=>r.id===a.id))rows.push({name:a.name,id:a.id});
+ return rows;
 }
 export function displayName(filename){
  const entry=Array.from(available).find(([,x])=>x.manifest.artifact.name===filename);
@@ -140,8 +149,8 @@ function display(){
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',a.name),play=a.source==='play';
   const icon=artwork(a);
-  if(play&&window.PrivateStage?.localVersion){
-   const version=PrivateStage.localVersion(a.id);
+  const version=window.PrivateStage?.localVersion?.(a.id);
+  if(version){
    if(version)name.append(create('small',(spanish?'Instalada · ':'Installed · ')+version));
   }
   const label=play?'Google Play':item?.manifest.details?.platform==='any'?'Web':android(a)?'Android':translate('Ordenador');
@@ -157,15 +166,26 @@ function display(){
   if(a.id==='guillermopg89/boknex'&&['11f2f39ed5848b81d737c8a23fe8af11cd8ccdfba2d558aa5e098f2f38de94c8','439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'].includes(item?.manifest.artifact.sha256)){
    btn.textContent=translate('Abrir Reader ↗');btn.onclick=()=>openURL(base+'files/'+item.manifest.artifact.sha256+'/'+(item.manifest.artifact.sha256==='439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'?'Boknex-Reader-1.0.2.html':'Boknex-Reader-1.0.1.html'));
   }else btn.onclick=()=>visit(a);
-  if(play&&window.PrivateStage?.localVersion?.(a.id)){
-   btn.textContent=spanish?'Abrir Caderazo':'Open Caderazo';
-   btn.onclick=()=>{if(!PrivateStage.openCaderazo())visit(a)};
+  if(version){
+   btn.textContent=(spanish?'Abrir ':'Open ')+a.name;
+   btn.onclick=()=>{if(!PrivateStage.openApp(a.id))display()};
   }
   star.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="'+(favorites.has(a.id)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1Z"/></svg>';
   star.className='star';star.setAttribute('aria-label',favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}if(filter==='stars'){display();return}const on=favorites.has(a.id);star.setAttribute('aria-pressed',String(on));star.setAttribute('aria-label',translate(on?'Quitar de favoritas':'Añadir a favoritas'));star.firstChild.setAttribute('fill',on?'currentColor':'none')};
   controls.className='links';controls.append(btn);
-  detail.append(summary);if(item){attachDownload(detail,item,a.id)}else detail.append(create('p',translate(a.description)));(detail.querySelector('.more')||detail).append(controls);card.append(detail,star);el('apps').append(card);
+  detail.append(summary);if(version){
+   detail.append(controls);
+   const more=create('details','');more.className='more';
+   more.append(create('summary',spanish?'Más opciones':'More options'));
+   if(item)attachDownload(more,item,a.id);
+   else more.append(create('p',translate(a.description)));
+   const source=create('button',play?translate('Ver en Google Play ↗'):translate('Ver proyecto en GitHub ↗'));
+   source.onclick=()=>visit(a);(more.querySelector('.more')||more).append(source);detail.append(more);
+  }else{
+   if(item)attachDownload(detail,item,a.id);else detail.append(create('p',translate(a.description)));
+   (detail.querySelector('.more')||detail).append(controls);
+  }card.append(detail,star);el('apps').append(card);
  }
 }
 async function refresh(quiet=false){
@@ -179,7 +199,7 @@ async function refresh(quiet=false){
   data=await verifyListings(JSON.parse(text),key,data);
   try{localStorage.setItem('public-list-v2',text)}catch{}
   const ok=await loadDownloads(bundle);
-  if(ok)offlineButton(bundle,spanish,true);
+  if(ok){offlineButton(bundle,spanish,true);window.dispatchEvent(new Event('catalog-ready'))}
   el('fresh').textContent=bundle.offline?translate('Mostrando el catálogo guardado'):ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');

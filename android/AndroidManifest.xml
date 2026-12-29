@@ -1,7 +1,15 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.boknex.android" android:versionCode="14" android:versionName="1.0.13">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.boknex.android" android:versionCode="15" android:versionName="1.0.14">
  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
  <uses-permission android:name="android.permission.INTERNET"/>
- <queries><package android:name="com.caderazo.app"/></queries>
+ <queries>
+  <package android:name="com.caderazo.app"/>
+  <package android:name="com.iptv.salon"/>
+  <package android:name="com.iptv.salon.iptv"/>
+  <package android:name="com.bobak.finanzas"/>
+  <package android:name="com.guillermo.trinab"/>
+  <package android:name="com.bobak.bobifly"/>
+  <package android:name="com.bobak.remote"/>
+ </queries>
  <application android:allowBackup="false" android:debuggable="false" android:usesCleartextTraffic="false" android:label="Boknex" android:icon="@drawable/boknex" android:theme="@android:style/Theme.Material.NoActionBar">
  <activity android:name=".Main" android:exported="true" android:launchMode="singleTop" android:configChanges="orientation|screenSize|keyboardHidden">
  <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

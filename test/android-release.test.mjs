@@ -58,13 +58,13 @@ test('credits include complete distribution notices on all entry points',async()
  }
 });
 
-test('Android 1.0.13 default signed download matches published digest',async()=>{
+test('Android 1.0.14 default signed download matches published digest',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.13.apk',base));
+ const file=await readFile(new URL('Boknex-1.0.14.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
- assert.equal(digest,'66d880aafe3660d3853bdc8136ac1e24f48c19f7655f264b660c097a87bf0960');
- assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.13.apk"'));
+ assert.equal(digest,'ca2396c05f4ec53429e2006c03166e61b024217bd3063dc3f5d8abce75f96294');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.14.apk"'));
 });
 
 import {download} from '../docs/android/download.mjs';
@@ -82,4 +82,16 @@ test('Sia Android package matches signed APK and publisher channel',async()=>{
  await assert.rejects(download(release,()=>{},async function*(){yield bytes.subarray(5)}));
  const bad=structuredClone(release);bad.envelope.manifest.sequence++;
  await assert.rejects(download(bad,()=>{},async function*(){yield bytes}));
+});
+
+test('My apps is restricted to the named packages and ignores arbitrary ids',async()=>{
+ const manifest=await readFile(new URL('../android/AndroidManifest.xml',import.meta.url),'utf8');
+ const java=await readFile(new URL('../android/Main.java',import.meta.url),'utf8');
+ const expected=["com.caderazo.app","com.iptv.salon","com.iptv.salon.iptv","com.bobak.finanzas","com.guillermo.trinab","com.bobak.bobifly","com.bobak.remote"];
+ assert.doesNotMatch(manifest,/QUERY_ALL_PACKAGES/);
+ assert.deepEqual([...manifest.matchAll(/<package android:name="([^"]+)"/g)].map(m=>m[1]),expected);
+ for(const id of expected)assert.ok(java.includes('case "'+id+'":'));
+ assert.match(java,/default: return null;/);
+ assert.doesNotMatch(java,/getInstalledPackages|getInstalledApplications/);
+ assert.ok(java.includes('case "guillermopg89/bobak-pro-releases": return "com.iptv.salon"'));
 });

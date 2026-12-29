@@ -44,6 +44,20 @@ public final class Main extends Activity {
     if(!"GET".equals(r.getMethod()))return deny();
     if(!u.startsWith(LOCAL))return deny();
     String f=u.substring(LOCAL.length());
+    if(!r.isForMainFrame()&&f.startsWith("icon/")){
+     String pkg=bridge.knownPackage(Uri.decode(f.substring(5)));
+     if(pkg==null)return deny();
+     try{
+      android.graphics.drawable.Drawable icon=getPackageManager().getApplicationIcon(pkg);
+      android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(96,96,android.graphics.Bitmap.Config.ARGB_8888);
+      icon.setBounds(0,0,96,96);
+      icon.draw(new android.graphics.Canvas(image));
+      ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+      image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,bytes);
+      image.recycle();
+      return new WebResourceResponse("image/png",null,200,"OK",Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(bytes.toByteArray()));
+     }catch(Exception e){return deny();}
+    }
     if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
     headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' https://sia.storage https://*.sia.host:* wss://*.sia.host:* wss://sia.storage; frame-src 'none'; form-action 'none'; base-uri 'none'");
@@ -67,16 +81,38 @@ public final class Main extends Activity {
    String id=Uri.decode(url.substring(prefix.length()));
    return id.matches("[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_-]*|[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+")&&url.equals(prefix+Uri.encode(id));
   }
-  @JavascriptInterface public boolean openCaderazo(){
+  private String knownPackage(String id){
+   if(id==null)return null;
+   switch(id){
+    case "guillermopg89/bobak-pro-releases": return "com.iptv.salon";
+    case "com.caderazo.app":
+    case "com.iptv.salon":
+    case "com.iptv.salon.iptv":
+    case "com.bobak.finanzas":
+    case "com.guillermo.trinab":
+    case "com.bobak.bobifly":
+    case "com.bobak.remote": return id;
+    default: return null;
+   }
+  }
+  @JavascriptInterface public boolean openApp(String id){
+   String pkg=knownPackage(id);
+   if(pkg==null)return false;
    try{
-    Intent launch=getPackageManager().getLaunchIntentForPackage("com.caderazo.app");
+    Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
     if(launch==null)return false;
     startActivity(launch);return true;
    }catch(Exception e){return false;}
   }
   @JavascriptInterface public String localVersion(String id){
-   if(!"com.caderazo.app".equals(id))return "";
-   try{return getPackageManager().getPackageInfo(id,0).versionName;}catch(Exception e){return "";}
+   String pkg=knownPackage(id);
+   if(pkg==null)return "";
+   try{return getPackageManager().getPackageInfo(pkg,0).versionName;}catch(Exception e){return "";}
+  }
+  @JavascriptInterface public String localName(String id){
+   String pkg=knownPackage(id);
+   if(pkg==null)return "";
+   try{return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}catch(Exception e){return "";}
   }
   @JavascriptInterface public boolean openListing(String url){
    if(url==null||url.length()>240||(!url.equals(BASE+"reader-sia.html")&&!isSiaPage(url)&&!url.matches("https://play[.]google[.]com/store/apps/details[?]id=[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+")&&!url.matches("https://github[.]com/[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_-]*")))return false;
