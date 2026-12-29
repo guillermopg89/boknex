@@ -9,13 +9,13 @@ export function localStudio(){
   if(req.method!=='GET'||req.headers.host!=='127.0.0.1:'+req.socket.localPort)return deny();
   let path=req.url.split('?')[0];
   if(path==='/')path='/boknex/portal/publish.html';
-  if(['/boknex/portal/','/boknex/catalogo/'].includes(path))path+='index.html';
+  if(['/boknex/portal/','/boknex/catalogo/','/boknex/android/'].includes(path))path+='index.html';
   const lib=path.match(/^\/boknex\/portal\/vendor\/((?:dist|wasm)\/[a-zA-Z0-9_-]+\.(?:js|wasm))$/);
-  const asset=path.match(/^\/boknex\/((?:portal|catalogo)\/(?:hash\/)?[a-zA-Z0-9_-]+\.(?:html|mjs|js)|built-on-sia.png|licenses.txt)$/);
+  const asset=path.match(/^\/boknex\/((?:portal|catalogo|android)\/(?:hash\/)?[a-zA-Z0-9_-]+\.(?:html|mjs|js)|android\/Boknex-[0-9.]+[.]apk|built-on-sia.png|licenses.txt)$/);
   if(!lib&&!asset)return deny();
   try{
    let bytes=await readFile(lib?join(docs,'portal/vendor',lib[1]):join(docs,asset[1]));
-   const mime={js:'text/javascript',mjs:'text/javascript',html:'text/html',wasm:'application/wasm',png:'image/png',txt:'text/plain'};
+   const mime={apk:'application/vnd.android.package-archive',js:'text/javascript',mjs:'text/javascript',html:'text/html',wasm:'application/wasm',png:'image/png',txt:'text/plain'};
    res.writeHead(200,{'Content-Type':mime[path.split('.').pop()],'X-Content-Type-Options':'nosniff','Cache-Control':'no-store','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin'});
    res.end(bytes);
   }catch{deny()}

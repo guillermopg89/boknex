@@ -1,6 +1,6 @@
 # Boknex
 
-[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.10 · Signed direct APK. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
+[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.11 · Signed APK via Sia. The browser checks the release signature and SHA-256 before saving. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
 
 [Android source and build instructions](android/README.md)
 
@@ -92,7 +92,7 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-Download [Boknex Portable 1.0.8 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 046e3a953b9e997a9a71a76b330efaff3678351e58de5af25d92bf762f2296bf). The ZIP includes Studio, catalog, licenses and the signed APK. Extract it and run this command from the extracted directory or a checkout with Node 24:
+Download [Boknex Portable 1.0.8 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 046e3a953b9e997a9a71a76b330efaff3678351e58de5af25d92bf762f2296bf). The ZIP includes Studio, catalog, licenses and the older signed 1.0.8 APK. Use the Android page for the latest release. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
 ```sh
 node src/local-studio.mjs
@@ -102,7 +102,7 @@ Open http://127.0.0.1:4176/boknex/portal/publish.html and paste a #sia= code or 
 
 The curated catalog polls the Sia share for signed snapshots. The initial v5 object is pinned by digest. For each later revision, serialize the three public v2 documents in listings, downloads, sources order using JSON.stringify. Sign signingBytes({revision,bytes,sha256}) from docs/catalogo/sia-index.mjs with the current catalog key (Ed25519). Store those three fields and the base64 signature in UTF-8 JSON object metadata. Pin, share under the same catalog key and read back with a fresh client. Retain the initial object for older clients. Rotate the bootstrap share before 2027-06-26 and renew releases before their respective deadlines. Cached copies remain subject to digest, signature and expiry checks.
 
-Decentralization limits: the indexer is sia.storage. Curated listings require operator review. GitHub hosts the public web interface, source, APK, optional HTTPS copies and some legacy tools. Hosted pages and Android include the integrity-checked SDK. Play listings open externally. The local Sia path works without GitHub or jsDelivr after setup.
+Decentralization limits: the indexer is sia.storage. Curated listings require operator review. GitHub hosts the public web interface, source, optional HTTPS copies including the APK and some legacy tools. Hosted pages and Android include the integrity-checked SDK. Play listings open externally. The local Sia path works without GitHub or jsDelivr after setup.
 
 ## Adoption evidence
 
@@ -112,6 +112,6 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 ## Independent catalogs and offline use
 
-In Android 1.0.10, open Library. In the web catalog, stay on Explore. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
+In Android 1.0.11, open Library. In the web catalog, stay on Explore. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
 Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The original 1.0.8 portable archive predates these web additions.

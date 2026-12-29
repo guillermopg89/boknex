@@ -58,11 +58,28 @@ test('credits include complete distribution notices on all entry points',async()
  }
 });
 
-test('Android 1.0.10 default signed download matches published digest',async()=>{
+test('Android 1.0.11 default signed download matches published digest',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.10.apk',base));
+ const file=await readFile(new URL('Boknex-1.0.11.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
- assert.equal(digest,'b721543b1e88078271d4079f84f358e4defb12b2c6bc3eb337615b2adc4ef8a9');
- assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.10.apk"'));
+ assert.equal(digest,'fd934407068ee17edfd24478ede5764216b1fc50e010ca00f81f5e101313fc39');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.11.apk"'));
+});
+
+import {download} from '../docs/android/download.mjs';
+import {release} from '../docs/android/release.mjs';
+import {inspectPackage} from '../docs/portal/receive.mjs';
+test('Sia Android package matches signed APK and publisher channel',async()=>{
+ const root=new URL('../docs/android/',import.meta.url);
+ const page=await readFile(new URL('index.html',root),'utf8');
+ const {manifest,fingerprint}=await inspectPackage(release);
+ assert.ok(page.includes('/'+fingerprint+'/'+manifest.project+'"'));
+ assert.ok(page.includes('https://*.sia.host:*'));
+ const bytes=await readFile(new URL(manifest.artifact.name,root));
+ const blob=await download(release,()=>{},async function*(){yield bytes});
+ assert.deepEqual(Buffer.from(await blob.arrayBuffer()),bytes);
+ await assert.rejects(download(release,()=>{},async function*(){yield bytes.subarray(5)}));
+ const bad=structuredClone(release);bad.envelope.manifest.sequence++;
+ await assert.rejects(download(bad,()=>{},async function*(){yield bytes}));
 });
