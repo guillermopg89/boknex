@@ -38,3 +38,18 @@ test('reuse public fields only for the same project and publisher, never reuse a
  assert.equal(listingFields(projects(store),m.project,'other').url,'');
  assert.equal(listingFields([],m.project,'owner').title,'Demo App');
 });
+
+import {pilotSummary} from '../docs/portal/projects.mjs';
+test('Studio report excludes project, versions, publisher, filenames and capabilities',()=>{
+ let raw;
+ const store={getItem:()=>raw,setItem:(_,s)=>raw=s};
+ const add=(sequence,version,bytes)=>rememberRelease(store,{version,sequence,project:'secret',expiresAt:new Date().toISOString(),artifact:{name:'hidden.zip',bytes,sharingSeed:'credential'}},'private');
+ const summary=()=>pilotSummary(projects(store)[0]);
+ add(1,'1.2.3',42);assert.equal(summary(),'');
+ add(2,'1.2.3',43);assert.equal(summary(),'');
+ add(3,'1.2.4-secret',57);
+ assert.equal(summary(),'Boknex Studio · Sia · self-report · 2 versions · 100 bytes verified after upload');
+ assert.doesNotMatch(raw,/hidden.zip|credential/);
+ assert.equal(pilotSummary({...projects(store)[0],previous:{bytes:-1}}),'');
+ assert.equal(pilotSummary(undefined),'');
+});

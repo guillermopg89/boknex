@@ -1,5 +1,7 @@
 # Verify two releases with Boknex
 
+[Try the Reader sample](https://guillermopg89.github.io/boknex/catalogo/demo.html) and copy the result if you want to share feedback. For a publisher trial, publish two distinct versions of your own test app in Studio using the same browser, project and access file. After the second verified upload, open **Share pilot results**. The optional summary contains only the count and total verified size. It stays local until you share it. A demo or self-report alone does not count as independent adoption.
+
 A publisher wants to know whether a recipient can read two consecutive builds through Sia without installing either. This command checks the signatures, insists on a higher sequence and different payloads, and validates both SHA-256 digests. It stages the files in a temporary directory, then removes the directory. It does not update your installed software.
 
 ## Try it offline

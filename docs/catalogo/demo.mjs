@@ -12,6 +12,9 @@ if(es){
 $('lang').onclick=()=>location.search=es?'?en':'?es';
 $('run').onclick=async()=>{
  $('run').disabled=true;
+ $('result').hidden=$('manual').hidden=true;$('manual').value='';
+ $('copy').textContent=es?'Copiar resultado':'Copy result';
+ let report='Boknex Reader · Sia demo · incomplete';
  for(const id of ['catalog','bytes','reuse'])$(id).textContent='—';
  $('status').textContent=es?'Comprobando firmas…':'Checking signatures…';
  try{
@@ -27,7 +30,14 @@ $('run').onclick=async()=>{
   const second=await transfer(reader,blocks,{cache,load:()=>{throw Error('Unexpected request')}});
   if(second.reused!==first.bytes.length)throw Error('Incomplete reuse');
   $('reuse').textContent='100%';
+  report='Boknex Reader · Sia demo · '+first.bytes.length+' bytes verified · 100% reused on repeat · sample only';
   $('status').textContent=es?'Verificado dos veces. La segunda lectura no usó la red.':'Verified twice. The second read used no network.';
  }catch{$('status').textContent=es?'Prueba incompleta. Reintenta con conexión.':'Test incomplete. Check your connection and retry.'}
- finally{$('run').disabled=false}
+ finally{
+  $('run').disabled=false;$('result').hidden=false;
+  $('copy').onclick=async()=>{
+   try{await navigator.clipboard.writeText(report);$('copy').textContent=es?'Copiado':'Copied'}
+   catch{$('manual').value=report;$('manual').hidden=false;$('manual').select()}
+  };
+ }
 };

@@ -255,7 +255,13 @@ $('publish').onclick=async()=>{
   }else $('save').closest('details').open=true;
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
   $('review').hidden=true;$('selection').hidden=true;say('','');show('done');
-  try{rememberRelease(localStorage,envelope.manifest,publicPem)}catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}
+  try{rememberRelease(localStorage,envelope.manifest,publicPem);
+   const report=pilotSummary(recent().find(r=>r.project===metadata.project));
+   if(report){
+    $('pilotText').value=report;$('pilotText').onclick=()=>$('pilotText').select();
+    $('pilot').hidden=false;
+   }
+  }catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}
   if(publicMode){
    $('channelSteps').hidden=false;
    const out=$('channelStatus');
@@ -340,7 +346,7 @@ function offerListing(release,signer){
  };
 }
 
-import {releaseFilename,publicationFile,projects,checkUpdate,rememberRelease,nextVersion,suggestRelease,rememberListing,listingFields} from './projects.mjs';
+import {releaseFilename,publicationFile,projects,pilotSummary,checkUpdate,rememberRelease,nextVersion,suggestRelease,rememberListing,listingFields} from './projects.mjs';
 function recent(){
  try{return projects(localStorage)}catch{return []}
 }

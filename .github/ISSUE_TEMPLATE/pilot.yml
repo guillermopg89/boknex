@@ -28,6 +28,8 @@ body:
       label: What did you use?
       options:
         - I have not tried it yet
+        - Reader sample on Sia (demo only)
+        - Studio uploads with verified readback
         - Offline demo
         - Signed review workflow only
         - Direct Sia reads with my own authorized manifests
@@ -35,7 +37,7 @@ body:
     id: feedback
     attributes:
       label: How did the tool help your project, or what stopped you?
-      description: Include version numbers and public steps to reproduce where relevant.
+      description: Paste the optional Boknex summary here and describe your own use. Do not paste private links or credentials.
   - type: checkboxes
     id: participation
     attributes:

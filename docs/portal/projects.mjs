@@ -13,8 +13,10 @@ export function rememberRelease(storage,m,publisher){
  const rows=projects(storage);
  checkUpdate(rows.find(x=>x.project===m.project),m,publisher);
  const {project,version,sequence,expiresAt}=m;
- const listing=rows.find(x=>x.project===project&&x.publisher===publisher)?.listing;
- storage.setItem(key,JSON.stringify([{project,version,sequence,expiresAt,publisher,listing},...rows.filter(x=>x.project!==project)].slice(0,100)));
+ const prior=rows.find(x=>x.project===project&&x.publisher===publisher);
+ const listing=prior?.listing,stats=releaseStats(m);
+ const previous=prior?.version===version?prior.previous:prior?.stats;
+ storage.setItem(key,JSON.stringify([{project,version,sequence,expiresAt,publisher,listing,stats,previous},...rows.filter(x=>x.project!==project)].slice(0,100)));
 }
 export function nextVersion(version){
  const parts=version.match(/^(\d+\.\d+\.)(\d+)$/);
@@ -57,4 +59,20 @@ export function publicationFile(input){
  const name=releaseFilename(input.name);
  if(!name)throw Error('Rename file');
  return name===input.name?input:new File([input],name,{type:input.type,lastModified:input.lastModified});
+}
+
+const validCount=n=>Number.isSafeInteger(n)&&n>0&&n<=20*1024**3;
+const version=v=>typeof v==='string'&&v.length<=64&&/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(v);
+export function releaseStats(manifest){
+ const bytes=manifest.artifact?.bytes;
+ if(!version(manifest.version)||!validCount(bytes)||!Number.isSafeInteger(manifest.sequence)||manifest.sequence<1)return;
+ return {version:manifest.version,sequence:manifest.sequence,bytes};
+}
+export function pilotSummary(row){
+ const a=row?.previous,b=row?.stats;
+ if(!a||!b||!version(a.version)||!version(b.version)||a.version===b.version||
+   !Number.isSafeInteger(a.sequence)||a.sequence<1||!Number.isSafeInteger(b.sequence)||
+   a.sequence>=b.sequence||b.sequence!==row.sequence||b.version!==row.version||
+   !validCount(a.bytes)||!validCount(b.bytes))return '';
+ return 'Boknex Studio · Sia · self-report · 2 versions · '+(a.bytes+b.bytes)+' bytes verified after upload';
 }
