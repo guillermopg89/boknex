@@ -1,6 +1,6 @@
 import {prepareSia} from './sia.mjs';
 import {record,activity,reset} from './activity.mjs';
-import {registerReceiver} from './store.mjs';
+import {registerReceiver,openRecent} from './store.mjs';
 import {translate,spanish} from './language.mjs';
 const $=id=>document.getElementById(id);
 function history(){
@@ -21,9 +21,17 @@ function render(){
  counts.replaceChildren(title,text,clear);
  const rows=history();$('recent').replaceChildren();$('empty').hidden=!!rows.length;
  $('clearRecent').hidden=!rows.length;
+ $('restore').textContent=rows.length?translate('Buscar actualizaciones'):(spanish?'Explorar aplicaciones':'Browse apps');
  $('recent').previousElementSibling.hidden=!rows.length;
  for(const x of rows){
-  const p=document.createElement('p');p.textContent=x.name+' · '+x.version;$('recent').append(p);
+  const p=document.createElement('button');p.className='recent';p.textContent=x.name;p.setAttribute('aria-label',(spanish?'Ver ficha de ':'View details for ')+x.name);
+  const v=document.createElement('small');v.textContent='v'+x.version;p.append(v);
+  p.onclick=()=>{
+   if(x.name==='Boknex-Portable-1.0.8.zip'){$('portable').focus();return}
+   if(openRecent(x.name))show('home');
+   else {$('following').open=true;$('following').scrollIntoView({block:'center'})}
+  };
+  $('recent').append(p);
  }
 }
 function show(page){
@@ -33,7 +41,7 @@ function show(page){
  render();window.scrollTo(0,0);
 }
 $('homeTab').onclick=()=>show('home');$('libTab').onclick=()=>show('lib');
-$('restore').onclick=()=>{show('home');$('reload').click()};
+$('restore').onclick=()=>{show('home');if(history().length)$('reload').click()};
 $('clearRecent').onclick=()=>{if(confirm(translate('¿Borrar solo el historial de descargas?'))){localStorage.removeItem('verified-summary');render()}};
 let finish=null,notify=null;
 window.verifying=()=>{if(notify)notify(spanish?'Comprobando la copia guardada…':'Checking the saved copy…')};
@@ -57,7 +65,7 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.9';
+$('about').textContent='Boknex 1.0.10';
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';

@@ -66,6 +66,13 @@ public final class Main extends Activity {
    String id=Uri.decode(url.substring(prefix.length()));
    return id.matches("[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_-]*|[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+")&&url.equals(prefix+Uri.encode(id));
   }
+  @JavascriptInterface public boolean openCaderazo(){
+   try{
+    Intent launch=getPackageManager().getLaunchIntentForPackage("com.caderazo.app");
+    if(launch==null)return false;
+    startActivity(launch);return true;
+   }catch(Exception e){return false;}
+  }
   @JavascriptInterface public String localVersion(String id){
    if(!"com.caderazo.app".equals(id))return "";
    try{return getPackageManager().getPackageInfo(id,0).versionName;}catch(Exception e){return "";}

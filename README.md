@@ -1,6 +1,6 @@
 # Boknex
 
-[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.9 · Signed direct APK. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
+[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.10 · Signed direct APK. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
 
 [Android source and build instructions](android/README.md)
 
@@ -112,6 +112,6 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 ## Independent catalogs and offline use
 
-In Android 1.0.9 or the web catalog open **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
+In Android 1.0.10, open Library. In the web catalog, stay on Explore. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
 Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The original 1.0.8 portable archive predates these web additions.
