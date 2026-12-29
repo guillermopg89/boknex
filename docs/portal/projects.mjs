@@ -46,7 +46,7 @@ export function listingFields(rows,project,publisher){
 
 // Preserve file bytes and extension. Only the public download name changes.
 export function releaseFilename(input){
- if(input.endsWith('.'))return '';
+ if(input.endsWith('.')||/[.]boknex$/i.test(input.trim()))return '';
  const safe=input.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^[^a-zA-Z0-9]+|[.]+$/g,'');
  if(!safe||safe.length>128||/^(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\.|$)/i.test(safe))return '';
  const ext=input.match(/\.[^.]+$/)?.[0];

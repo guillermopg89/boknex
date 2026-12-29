@@ -10,7 +10,8 @@ const {manifest:m}=await inspectPackage(release);
 const apk='docs/android/'+m.artifact.name;
 const digest=b=>createHash('sha256').update(b).digest('hex');
 if(m.project!=='boknex-android-release'||m.artifact.name!=='Boknex-'+m.version+'.apk'||digest(fs.readFileSync(apk))!==m.artifact.sha256)throw Error('Wrong Android release');
-const output=resolve(process.argv[2]||'Boknex-Portable-'+m.version+'.zip');
+const portableVersion='1.0.13';
+const output=resolve(process.argv[2]||'Boknex-Portable-'+portableVersion+'.zip');
 if(fs.existsSync(output))throw Error('Archive already exists');
 const tmp=fs.mkdtempSync(join(tmpdir(),'boknex-'));
 try{
@@ -28,10 +29,11 @@ try{
  }
  if(digest(fs.readFileSync(join(tmp,apk)))!==m.artifact.sha256)throw Error('Missing APK');
  fs.writeFileSync(join(tmp,'START.txt'),[
-  'Boknex Portable '+m.version,'','Windows with Node.js 24: double-click Start Boknex.cmd.',
+  'Boknex Portable '+portableVersion,'','Windows with Node.js 24: double-click Start Boknex.cmd.',
   'Other systems: run node src/local-studio.mjs in the extracted folder.',
   'Open http://127.0.0.1:4176/boknex/catalogo/ or http://127.0.0.1:4176/boknex/portal/publish.html.',
   'Keep the terminal open. Stop with Ctrl+C. Internet is required for new files from Sia.',
+  'Studio: paste #package= or #sia= in Open a download or catalog code.',
   'Android: '+apk+' (SHA-256 '+m.artifact.sha256+')','',
   'Windows con Node.js 24: abre Start Boknex.cmd en la carpeta extraída.',
   'Otros sistemas: ejecuta node src/local-studio.mjs y abre una de las direcciones anteriores.',
@@ -41,5 +43,5 @@ try{
  const jar=process.env.JAVA_HOME?join(process.env.JAVA_HOME,'bin','jar'):'jar';
  execFileSync(jar,['--create','--file',output,'--no-manifest','--date=2026-01-01T00:00:00Z','-C',tmp,'.']);
  const zip=fs.readFileSync(output);
- console.log(m.version,zip.length,digest(zip));
+ console.log(portableVersion,zip.length,digest(zip));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

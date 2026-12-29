@@ -14,15 +14,24 @@ function render(){
  for(const el of document.querySelectorAll('[data-i]'))el.textContent=t(...el.dataset.i.split('|'));
  $('lang').textContent=t('Español','English');
 }
+if(location.hostname==='127.0.0.1'){
+ $('copyPrivate').dataset.i='Copy download code|Copiar código de descarga';
+ $('copySia').dataset.i='Copy update code|Copiar código de actualización';
+ $('share').hidden=true;
+ $('share').closest('details').querySelector('summary').dataset.i='Backup|Copia de seguridad';
+}
 render();
 $('lang').onclick=()=>{es=!es;render();displayProjects();if($('file').files[0]&&!metadata)$('file').onchange();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
 const say=(a,b)=>$('notice').textContent=t(a,b);
 $('openSia').onsubmit=e=>{
  e.preventDefault();
- const ref=$('siaCode').value.trim().split('#sia=');
+ const ref=$('siaCode').value.trim().split('#');
  try{
   if(ref.length!==2)throw Error();
-  channelParts(ref[1]);location.assign('./receive.html#sia='+ref[1]);
+  if(ref[1].startsWith('sia='))channelParts(ref[1].slice(4));
+  else if(!/^package=[A-Za-z0-9_-]{1,8183}$/.test(ref[1]))throw Error();
+  $('siaCode').value='';
+  location.assign('./receive.html#'+ref[1]);
  }catch{say('Invalid Sia link.','Enlace de Sia no válido.')}
 };
 const show=id=>{$(id).hidden=false;$(id).scrollIntoView({block:'start'})};
@@ -68,7 +77,10 @@ $('file').onchange=()=>{
  const target=releaseFilename(chosen.name);
  $('publicName').hidden=target===chosen.name;
  $('publicName').textContent=target?t('Download name: ','Nombre de descarga: ')+target:t('Rename this file using a short name and a valid extension.','Usa un nombre corto y una extensión válida.');
- if(!target){$('plan').textContent='';return}
+ if(!target){
+  if(/[.]boknex$/i.test(chosen.name.trim()))$('publicName').textContent=t('Keep this access file private. Choose your app instead.','Guarda este archivo de acceso en privado. Elige tu aplicación.');
+  $('plan').textContent='';return
+ }
  say('','');
  const hint=suggestRelease(target,recent(),edited.has('project')?$('project').value:'');
  for(const id of ['project','version','seq'])if(!edited.has(id))$(id).value=hint[id];
@@ -93,47 +105,68 @@ $('release').onsubmit=e=>{
   $('picked').textContent=file.name+' · '+metadata.project+' · v'+metadata.version;
   $('selection').hidden=false;
   $('first').open=!recent().length;
+  $('returning').open=!$('first').open;
+  $('resumeHint').hidden=file.size<=41943040;
   say('','');show('identity');
  }catch{say('Check the file name (letters, digits, dot, dash or underscore), size and version (1.0.0).','Revisa nombre de archivo (letras sin acentos, números, punto o guion), tamaño y versión (1.0.0).')}
 };
 $('editRelease').onclick=()=>{
  if(session||started||$('create').disabled||$('connect').disabled)return;
- $('password').value=$('pass').value=$('vault').value='';
+ clearBackup();$('password').value=$('pass').value=$('vault').value='';
  $('identity').hidden=$('selection').hidden=true;
  metadata=null;identity=null;
  for(const field of $('release').elements)field.disabled=false;
  displayProjects();say('','');show('choose');$('project').focus();
 };
+let backup,prepared;
+function clearBackup(){
+ backup=prepared=null;
+ $('backup').hidden=true;$('saved').checked=false;$('nextAccess').disabled=true;
+ $('first').hidden=$('returning').hidden=false;
+}
+$('first').ontoggle=()=>{if($('first').open)$('returning').open=false};
+$('returning').ontoggle=()=>{if($('returning').open)$('first').open=false};
+$('saved').onchange=()=>{$('nextAccess').disabled=!$('saved').checked};
+$('again').onclick=()=>{if(backup)save(backup,'boknex-access.boknex')};
+$('nextAccess').onclick=()=>{if(prepared&&$('saved').checked)return connect(prepared)};
 $('create').onclick=async()=>{
- if(!metadata||session)return;
+ if(!metadata||session||backup||$('create').disabled)return;
  if($('pass').value.length<12)return say('Use at least 12 characters.','Usa al menos 12 caracteres.');
  $('create').disabled=true;
  try{
   say('Preparing access…','Preparando acceso…');
-  const vault=await createVault(await loadSia(),$('pass').value);
+  const password=$('pass').value;
+  $('pass').disabled=true;
+  const vault=await createVault(await loadSia(),password);
+  const fresh=await unlock(vault,password);
   save(vault,'boknex-access.boknex');
-  $('first').open=false;
-  say('Now open the saved file and enter the same password.','Ahora abre el archivo guardado y escribe la misma contraseña.');
+  backup=vault;prepared=fresh;
+  $('first').hidden=$('returning').hidden=true;
+  $('saved').checked=false;$('nextAccess').disabled=true;
+  say('','');show('backup');
  }catch{say('Could not create access. Check your connection and use a recent browser.','No se pudo crear el acceso. Revisa la conexión y usa un navegador reciente.')}
- finally{$('pass').value='';$('create').disabled=false}
+ finally{$('pass').disabled=false;$('pass').value='';$('create').disabled=false}
 };
-$('connect').onclick=async()=>{
+$('connect').onclick=()=>connect(null);
+async function connect(fresh){
  if(session||!metadata||$('create').disabled)return;
  $('connect').disabled=$('create').disabled=true;
  try{
   say('Opening access file…','Abriendo archivo…');
-  identity=await unlock($('vault').files[0],$('password').value);
+  $('nextAccess').disabled=$('saved').disabled=true;
+  identity=fresh??await unlock($('vault').files[0],$('password').value);
   $('password').value='';
   try{checkUpdate(recent().find(r=>r.project===metadata.project),metadata,identity.signer.publicPem)}
-  catch{identity=null;$('connect').disabled=$('create').disabled=false;say('Use the original access file or edit the release number.','Usa el archivo de acceso original o edita el número de publicación.');return}
+  catch{identity=null;clearBackup();$('returning').open=true;$('saved').disabled=false;$('connect').disabled=$('create').disabled=false;say('Use the original access file or edit the release number.','Usa el archivo de acceso original o edita el número de publicación.');return}
   say('Contacting Sia…','Contactando con Sia…');
   session=await beginPublisher();
-  $('approve').href=session.url;
+  clearBackup();$('approve').href=session.url;
   $('vault').disabled=$('password').disabled=true;
   $('identity').hidden=true;$('editRelease').hidden=true;say('','');show('approval');
  }catch{
   if(identity)say('Could not connect to Sia. Check your connection and retry.','No se pudo conectar con Sia. Revisa tu conexión y vuelve a intentarlo.');
   else say('Check the access file and password.','Revisa el archivo de acceso y la contraseña.');
+  $('saved').disabled=false;$('nextAccess').disabled=!$('saved').checked;
   identity=null;$('password').value='';$('connect').disabled=$('create').disabled=false;
  }
 };
@@ -196,13 +229,19 @@ $('publish').onclick=async()=>{
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({schema:1,envelope,publicPem})))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length<=8183){
    $('share').href='./#prepare='+code;
-   $('copyPrivate').hidden=false;
+   $('copyPrivate').hidden=publicMode;
    $('copyPrivate').onclick=async()=>{
     if(Date.now()>=Date.parse(envelope.manifest.expiresAt)){say('Link expired.','Enlace caducado.');return}
+    const local=location.hostname==='127.0.0.1';
+     const link=local?'#package='+code:new URL('./receive.html#package='+code,location.href).href;
     try{
-     await navigator.clipboard.writeText(new URL('./receive.html#package='+code,location.href).href);
+     await navigator.clipboard.writeText(link);
+     if(local)return say('Code copied. Paste it in Studio → Open a download or catalog code.','Código copiado. Pégalo en Studio → Abrir código de descarga o catálogo.');
      say('Download link copied.','Enlace de descarga copiado.');
-    }catch{ $('share').closest('details').open=true;say('Use Share or show QR.','Usa Compartir o mostrar QR.'); }
+    }catch{
+     const box=$('manualCopy');box.value=link;box.hidden=false;box.select();
+     say('Copy the selected text and share it privately.','Copia el texto seleccionado y compártelo en privado.');
+    }
    };
   }else $('save').closest('details').open=true;
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
@@ -224,8 +263,8 @@ $('publish').onclick=async()=>{
     $('copyCatalog').onclick=link(path.split('/').slice(0,2).join('/'));
     $('copySia').hidden=$('copyCatalog').hidden=false;
     out.textContent=t('Available on Sia','Disponible en Sia');
-   }catch{out.textContent=t('File uploaded. Catalog not confirmed. Check your Sia storage before retrying.','Archivo subido. Catálogo sin confirmar. Revisa el almacenamiento en Sia antes de reintentar.')}
-  }else offerListing(envelope,identity.signer);
+   }catch{$('copyPrivate').hidden=code.length>8183;out.textContent=t('File uploaded. Catalog not confirmed. Check your Sia storage before retrying.','Archivo subido. Catálogo sin confirmar. Revisa el almacenamiento en Sia antes de reintentar.')}
+  }else if(location.hostname!=='127.0.0.1')offerListing(envelope,identity.signer);
  }catch{
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
  }finally{store?.close();window.removeEventListener('beforeunload',warn);if(started){identity=null;account?.free?.();session=null;account=null}}
