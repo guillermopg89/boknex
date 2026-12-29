@@ -32,7 +32,11 @@ await rpc('Network.setBlockedURLs',{urls:['*github*','*jsdelivr*']});
 const result=await check('catalogo/demo.html?es',`(async()=>{
  const g=id=>document.getElementById(id);
  Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('disabled')}}});
- await g('run').onclick();await g('copy').onclick();
+ if(!g('technical').hidden||!g('result').hidden||document.documentElement.scrollWidth>360||g('run').getBoundingClientRect().bottom>650)throw Error('Initial layout');
+ g('run').click();
+ for(let k=0;k<400&&g('run').disabled;k++)await new Promise(r=>setTimeout(r,150));
+ if(g('technical').hidden||!g('status').textContent.includes('coincide')||document.documentElement.scrollWidth>360)throw Error('Result layout');
+ await g('copy').onclick();
  return [g('manual').value,g('reuse').textContent,g('result').hidden];
 })()`);
 if(!/^Boknex Reader · Sia demo · [0-9]+ bytes verified · 100% reused on repeat · sample only$/.test(result[0])||result[1]!=='100%'||result[2])throw Error('Invalid result '+result[1]);
