@@ -1,15 +1,39 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Boknex · Reader</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Boknex · Apps on Sia</title>
+<meta name="description" content="Publish signed apps and download verified releases through Sia. Try a live file check in your browser.">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b1528;color:#f2f6ff;font:16px/1.45 system-ui,sans-serif}main{max-width:640px;margin:auto;padding:24px 18px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{font-weight:750;font-size:21px}b{background:#66ead2;color:#0b1528;border-radius:10px;padding:5px 8px;font-size:16px}h1{font-size:clamp(28px,6vw,41px);line-height:1.12;letter-spacing:-.04em;margin:28px 0 12px}p{margin:10px 0;color:#bdcbe2}section{border:1px solid #334661;border-radius:20px;padding:18px;background:#13233d;margin:20px 0 14px}small,a{color:#8debd9}button{cursor:pointer;font:inherit;color:inherit;background:#182e4d;border:1px solid #415777;border-radius:12px;padding:10px 12px;min-height:44px}button:hover,button:focus-visible{border-color:white}button[aria-pressed=true]{background:#74efd5;color:#092033;font-weight:650}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:16px 0}nav button{padding:10px 3px;font-size:14px}output{display:block;border-top:1px solid #395170;padding-top:14px;font-weight:700;color:#7bf0d8}output[data-result=blocked]{color:#ffb48e}footer{font-size:14px;color:#aabed8}#detail{min-height:3em}#lang{font-size:14px}a{display:inline-block;margin-top:12px}
+*{box-sizing:border-box}body{margin:0;color-scheme:dark;background:#0b121b;color:#eff6fa;font:16px/1.45 system-ui,sans-serif}
+main{width:min(100%,1000px);margin:auto;padding:22px clamp(17px,4vw,36px)}header,footer,.brand,.actions,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}.brand{font-size:23px;font-weight:780;letter-spacing:-.7px;gap:8px}.brand small{color:#a3edcf;background:#16332f;border-radius:6px;padding:2px 6px;font:600 12px system-ui;letter-spacing:0}
+a,summary{color:#a3edcf;text-decoration:none}a:hover,summary:hover{text-decoration:underline}button,summary{cursor:pointer}
+button,.actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:#1a2936;border:1px solid #354757;border-radius:12px;color:#eff6fa;font:620 15px system-ui;padding:11px 15px}
+button:hover,.actions a:hover{border-color:#a3edcf;text-decoration:none}button:disabled{opacity:.7;cursor:progress}#lang{font-size:14px;background:none;color:#c3d4df;padding:8px 12px}
+.grid{display:grid;grid-template-columns:1.13fr 1fr;gap:6%;align-items:center;margin:clamp(54px,11vh,135px) 0}
+h1{font-size:clamp(38px,5vw,56px);line-height:1.04;letter-spacing:-.048em;margin:0;text-wrap:balance}h1 em{color:#a3edcf;font-style:normal}
+p{color:#b4c6d3;margin:14px 0 22px;text-wrap:pretty}.actions{gap:9px}.actions a:first-child,nav [aria-pressed=true]{background:#a3edcf;color:#0b251d;border-color:transparent}
+section{min-width:0;background:#131f2c;border:1px solid #293d4d;padding:22px;border-radius:20px}h2{font-size:19px;margin:0;letter-spacing:-.4px}section p{font-size:14px;margin:6px 0 16px}
+#live{color:#a3edcf;background:#173631;border-color:#376458;gap:9px;width:100%}#live:before{content:'↓';font-size:19px}#live:disabled:before{content:'…'}
+#liveStatus:not(:empty){display:block;font-size:14px;margin-top:12px;color:#a3edcf}#liveStatus[data-state=error],#result[data-result=blocked]{color:#ffba94}
+details{margin-top:16px;padding-top:14px;border-top:1px solid #30404e;font-size:14px}summary{color:#b4c6d3;min-height:24px}.row{margin-top:15px}nav{display:flex;gap:5px;margin:12px 0}nav button{flex:1;font-size:13px;padding:6px 2px}#result{font-weight:700;color:#a3edcf}#detail{margin-bottom:0}
+footer{border-top:1px solid #233444;padding:18px 0;gap:8px 18px;font-size:14px}footer a{color:#b4c6d3;padding:6px 0}footer img{width:125px;margin-left:auto}
+@media(max-width:760px){main{max-width:530px;padding-top:14px}.grid{grid-template-columns:100%;margin:32px 0 22px;gap:24px}section{padding:16px}footer img{margin:10px auto}.actions a{flex:auto;font-size:14px;padding:11px 7px}h1{font-size:clamp(32px,9vw,44px)}p{margin:12px 0 18px}}
 </style>
-<main><header><span><b>BK</b> Boknex Reader</span><button id="lang">Español</button></header>
-<h1 id="title">Would you accept this update?</h1>
-<p id="intro"></p>
-<section><div class="row"><strong id="file"></strong><small id="badge"></small></div>
+<main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex<small>Beta</small></span><button id="lang">Español</button></header>
+<div class="grid"><div>
+<h1><span data-es="Publica y descarga apps con">Publish and download apps with</span> <em>Sia</em></h1>
+<p data-es="El autor firma cada versión. Boknex comprueba que el archivo que recibes es el que firmó.">Developers sign each release. Boknex checks that the file you receive matches what they signed.</p>
+<div class="actions"><a href="./catalogo/" data-es="Explorar apps">Browse apps</a><a href="./portal/publish.html" data-es="Publicar una app">Publish an app</a></div>
+</div><section>
+<h2 data-es="Prueba una descarga">Try a download</h2>
+<p data-es="Comprueba un archivo de ejemplo de Sia sin cuenta ni instalación.">Check a sample file from Sia. No account or installation needed.</p>
+<button id="live" data-es="Probar con Sia">Run live demo</button><output id="liveStatus" role="status"></output>
+<details id="local"><summary data-es="¿Y si alguien modifica el archivo?">What if someone changes the file?</summary>
+<div class="row"><strong id="file"></strong><small id="badge"></small></div>
 <nav><button id="ok"></button><button id="change"></button><button id="old"></button></nav>
-<div role="status" aria-live="polite"><output id="result">…</output><p id="detail"></p></div></section>
-<footer><a href="./catalogo/demo.html">Live demo ↗</a> · <a href="./portal/receive.html?portable">Boknex Portable · Sia ↗</a><br><a href="./android/">Android APK ↗</a> · <a href="./catalogo/">Catalog ↗</a> · <a href="./portal/">Boknex Studio ↗</a><br><span id="note"></span><br><a href="https://github.com/guillermopg89/boknex" id="link">GitHub ↗</a><div style="text-align:center;margin:14px auto;font-size:13px"><a style="color:#a3edcf" href="./licenses.txt" target="_blank" rel="noopener noreferrer">Licenses · Licencias</a></div><img alt="Built on Sia" src="./built-on-sia.png" style="display:block;width:136px;max-width:80%;height:auto;margin:22px auto 16px"></footer>
+<div role="status"><output id="result"></output><p id="detail"></p></div>
+<p data-es="Una firma válida no garantiza que la app sea segura.">A valid signature does not guarantee a safe app.</p></details>
+</section></div>
+<footer><a href="./android/" data-es="App Android">Android app</a><a href="./portal/receive.html?portable">Boknex Portable</a><a href="./catalogo/demo.html" data-es="Detalles de la prueba">Demo details</a><a href="./portal/" data-es="Herramientas">Tools</a><a href="https://github.com/guillermopg89/boknex">GitHub</a><a href="./licenses.txt" data-es="Licencias">Licenses</a><img alt="Built on Sia" src="./built-on-sia.png"></footer>
 <noscript>Enable JavaScript to try the demo.</noscript></main><script type="module" src="./demo.js"></script></html>

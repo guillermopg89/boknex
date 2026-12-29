@@ -52,7 +52,7 @@ async function catalogTransfer(id,manifest,progress){
 function attachDownload(detail,item,id){
  const viaSia=!window.PrivateStage&&matchesSource(routes.get(id),item);
  const m=item.manifest,a=m.artifact;
- const box=create('div',''),info=create('small','v'+m.version+' · '+(a.bytes/1024).toFixed(1)+' KiB · '+(item.transport==='sia'?'Sia':'HTTPS'));
+ const box=create('div',''),info=create('small','');
  box.style.padding='0 14px 8px';
  const btn=create('button',translate('Descargar')),state=create('span','');state.setAttribute('role','status');state.style.fontSize='14px';
  const note=create('p',a.sha256==='3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee'?(spanish?'Android 8+ · ARM64. Versión pública anterior. Conserva tu versión si es más reciente.':'Android 8+ · ARM64. Public archive. Keep your newer version if installed.'):translate(m.details?.notes)||a.name);note.style.padding='0';
@@ -96,14 +96,14 @@ function attachDownload(detail,item,id){
   source.href='https://github.com/guillermopg89/bobak-pro-releases/releases/tag/v1.0.22';source.rel='noreferrer';source.style.color='#a3edcf';
   note.append(' ',source);
  }
- box.append(info,note,btn,state);
+ box.append(note,btn,state,info);
  if(viaSia){
-  info.textContent=info.textContent.replace('HTTPS','Sia');
+
   const more=create('a',spanish?'Detalles':'Details');
   more.href='./reader-sia.html?app='+encodeURIComponent(id);
-  more.style.cssText='color:#a3edcf;margin-left:10px';
+  more.style.cssText='color:#a3edcf;display:inline-block;padding:8px 0';
   info.append(more);
- }else if(matchesSource(routes.get(id),item))info.textContent=info.textContent.replace('HTTPS','Sia');
+ }
  detail.append(box);
 }
 function artwork(a){
@@ -142,8 +142,15 @@ function display(){
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',a.name),play=a.source==='play';
   const icon=artwork(a);
-  if(item){const version=create('small','v'+item.manifest.version+' · '+(item.manifest.artifact.bytes/1048576>=1?(item.manifest.artifact.bytes/1048576).toFixed(1)+' MiB':Math.ceil(item.manifest.artifact.bytes/1024)+' KiB'));version.style.color='#87e3bf';name.append(version)}
-  name.append(create('small',a.author+' · '+(android(a)?'Android':item?.manifest.details?.platform==='any'?translate('Web · Descargar'):translate('Ordenador'))));
+  const platform=android(a)?'Android':item?.manifest.details?.platform==='any'?'Web':translate('Ordenador');
+  name.append(create('small',a.author+' · '+platform));
+  if(item){
+   const {artifact,version}=item.manifest;
+   const size=artifact.bytes>=1048576?(artifact.bytes/1048576).toFixed(1)+' MiB':Math.ceil(artifact.bytes/1024)+' KiB';
+   const source=matchesSource(routes.get(a.id),item)||item.transport==='sia'?'Sia':'HTTPS';
+   const label=create('small',source+' · v'+version+' · '+size);
+   label.style.color='#87e3bf';name.append(label);
+  }
   if(mine&&downloaded(a))name.append(create('small',spanish?'Descargada':'Downloaded'));
   if(pending.includes(a.id)){
    const tag=create('small',translate('Actualización disponible'));
@@ -155,7 +162,7 @@ function display(){
   if(a.id==='guillermopg89/boknex'&&['11f2f39ed5848b81d737c8a23fe8af11cd8ccdfba2d558aa5e098f2f38de94c8','439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'].includes(item?.manifest.artifact.sha256)){
    btn.textContent=translate('Abrir Reader ↗');btn.onclick=()=>openURL(base+'files/'+item.manifest.artifact.sha256+'/'+(item.manifest.artifact.sha256==='439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'?'Boknex-Reader-1.0.2.html':'Boknex-Reader-1.0.1.html'));
   }else btn.onclick=()=>visit(a);
-  star.className='star';star.setAttribute('aria-label',favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
+  star.className='star';star.setAttribute('aria-label',(favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'))+' · '+a.name);star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}display()};
   controls.className='links';controls.append(btn);
   detail.append(summary);if(item){attachDownload(detail,item,a.id)}else detail.append(create('p',translate(a.description)));detail.append(controls);card.append(detail,star);el('apps').append(card);
