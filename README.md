@@ -109,3 +109,9 @@ Decentralization limits: the indexer is sia.storage. Curated listings require op
 The [dashboard](https://guillermopg89.github.io/boknex/catalogo/network.html) separates signed catalog storage from voluntary usage reports. In the web reader open Sia activity, review your counters and optionally open a public GitHub draft. This shares platform and totals with GitHub. Posting associates them with your public GitHub account. Do not report tests or duplicate activity. Browser counts track verified payloads before operating-system save confirmation. Cached bytes are counted separately.
 
 Maintainers review external reports before applying the usage-reviewed label. Exclude staff, automated tests and suspected duplicates. Remove the label if a report changes or is withdrawn. The dashboard reads public issues and counts only the newest reviewed snapshot per account and platform. These are self-reported totals, not authenticated usage, unique installs or a complete network download count. No automatic download telemetry is sent.
+
+## Independent catalogs and offline use
+
+In the web catalog open **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
+
+Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The original 1.0.8 portable archive predates these web additions.

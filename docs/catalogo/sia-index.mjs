@@ -62,6 +62,7 @@ export async function readSnapshot(load=loadSia,store=globalThis.localStorage){
  let old,client;
  try{old=await cached(store)}catch{}
  try{
+  if(old&&globalThis.navigator?.onLine===false)throw Error('Offline');
   const sdk=await load();
   client=await sdk.SharedSdk.connect('https://sia.storage',pointer.sharingSeed);
   const head=await latest(client,old?.head);
@@ -82,4 +83,9 @@ export async function readSnapshot(load=loadSia,store=globalThis.localStorage){
 let pending;
 export function siaIndex(){
  return pending??=readSnapshot().finally(()=>pending=null);
+}
+
+export async function hasSnapshot(bundle){
+ const local=await cached(localStorage);
+ return !!local&&JSON.stringify(local.data)===JSON.stringify(bundle);
 }

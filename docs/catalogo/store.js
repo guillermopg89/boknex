@@ -1,3 +1,5 @@
+import {showFollowing} from './following.mjs';
+import {offlineButton} from './offline.mjs';
 import {siaIndex} from './sia-index.mjs';
 import {sources,matchesSource} from './sources.mjs';
 let routes=new Map();
@@ -131,6 +133,7 @@ async function refresh(quiet=false){
   data=await verifyListings(JSON.parse(text),key,data);
   try{localStorage.setItem('public-list-v2',text)}catch{}
   const ok=await loadDownloads(bundle);
+  if(ok)offlineButton(bundle,spanish);
   el('fresh').textContent=bundle.offline?translate('Mostrando el catálogo guardado'):ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');
@@ -158,7 +161,7 @@ el('pendingUpdates').onclick=()=>{
 };
 el('findApp').oninput=()=>{if(filter==='updates'){filter='all';document.querySelector('[data-filter=all]').setAttribute('aria-pressed','true')}display()};
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;for(const btn of document.querySelectorAll('[data-filter]'))btn.setAttribute('aria-pressed',String(btn===b));display()};
-display();el('reload').disabled=true;
+showFollowing(spanish);display();el('reload').disabled=true;
 (async()=>{
  try{const saved=localStorage.getItem('public-list-v2');if(saved){data=await verifyListings(JSON.parse(saved),key,seed);display()}}catch{}
  el('reload').onclick=()=>refresh();await refresh();
