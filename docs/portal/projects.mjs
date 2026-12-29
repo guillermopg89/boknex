@@ -67,13 +67,22 @@ const version=v=>typeof v==='string'&&v.length<=64&&/^\d+\.\d+\.\d+(?:-[a-zA-Z0-
 export function releaseStats(manifest){
  const bytes=manifest.artifact?.bytes;
  if(!version(manifest.version)||!validCount(bytes)||!Number.isSafeInteger(manifest.sequence)||manifest.sequence<1)return;
- return {version:manifest.version,sequence:manifest.sequence,bytes};
+ const sha256=manifest.artifact.sha256;
+ if(typeof sha256!=='string'||!/^[a-f0-9]{64}$/.test(sha256))return;
+ return {version:manifest.version,sequence:manifest.sequence,bytes,sha256};
 }
 export function pilotSummary(row){
  const a=row?.previous,b=row?.stats;
  if(!a||!b||!version(a.version)||!version(b.version)||a.version===b.version||
    !Number.isSafeInteger(a.sequence)||a.sequence<1||!Number.isSafeInteger(b.sequence)||
    a.sequence>=b.sequence||b.sequence!==row.sequence||b.version!==row.version||
-   !validCount(a.bytes)||!validCount(b.bytes))return '';
+   !validCount(a.bytes)||!validCount(b.bytes)||a.sha256===b.sha256||
+   ![a,b].every(x=>typeof x.sha256==='string'&&/^[a-f0-9]{64}$/.test(x.sha256)))return '';
  return 'Boknex Studio · Sia · self-report · 2 versions · '+(a.bytes+b.bytes)+' bytes verified after upload';
+}
+
+export function pilotDraft(row){
+ const feedback=pilotSummary(row);
+ if(!feedback)return '';
+ return 'https://github.com/guillermopg89/boknex/issues/new?'+new URLSearchParams({template:'pilot.yml',feedback});
 }

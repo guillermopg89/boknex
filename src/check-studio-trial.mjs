@@ -24,7 +24,7 @@ async function check(path,expression){
  await rpc('Page.navigate',{url:origin+path});
  await new Promise(r=>setTimeout(r,2700));
  const response=await rpc('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
- if(response.exceptionDetails)throw Error(path+' '+response.result.description);return response.result.value;
+ if(response.exceptionDetails)throw Error(path+' '+response.exceptionDetails.text);return response.result.value;
 }
 await rpc('Network.enable');
 await rpc('Network.setCacheDisabled',{cacheDisabled:true});
@@ -34,6 +34,7 @@ const trial=await check('portal/publish.html?try',`(async()=>{
  if(!g('trial').open||!g('choose').hidden)throw Error('Trial only');
  await g('sample').onclick();
  if(!g('trialStatus').textContent.includes('Signature verified'))throw Error('sample');
+ if(!g('useTrial').hidden)throw Error('Example must stay local');
  const d=new DataTransfer();d.items.add(new File(['abc'],'Mi Aplicación 1.2.3.apk'));
  g('trialFile').files=d.files;
  await g('trialFile').onchange();
@@ -44,7 +45,17 @@ const trial=await check('portal/publish.html?try',`(async()=>{
  g('leaveTrial').click();
  await new Promise(r=>setTimeout(r,150));
  if(g('choose').hidden||g('file').files.length||g('trialFile').files.length||g('trialStatus').textContent||g('trialHash').textContent)throw Error('reset');
- return 'Trial, sample, file, EN/ES and reset verified';
+ if(!g('useTrial').hidden)throw Error('stale selection');
+ g('trial').open=true;await new Promise(r=>setTimeout(r,150));
+ const second=new DataTransfer();second.items.add(new File(['abc'],'Example-1.2.3.apk'));
+ g('shareMode').value='catalog';g('trialFile').files=second.files;
+ const selected=g('trialFile').files[0];
+ await g('trialFile').onchange();
+ if(g('useTrial').hidden)throw Error('no handoff');
+ g('useTrial').click();await new Promise(r=>setTimeout(r,150));
+ if(g('file').files[0]!==selected||g('version').value!=='1.2.3'||g('continueFile').disabled||g('shareMode').value!=='link'||!g('identity').hidden||g('trialFile').files.length||g('trial').open)throw Error('handoff '+[g('file').files.length,g('version').value,g('continueFile').disabled,g('shareMode').value,g('identity').hidden,g('trialFile').files.length,g('trial').open,g('trialStatus').textContent]);
+ if(!g('pilot').hidden||document.documentElement.scrollWidth>360)throw Error('unexpected report or overflow');
+ return 'Trial, sample, file, EN/ES, reset and unpublished handoff verified';
 })()`);
 console.log(trial);
 }finally{server.close();clearTimeout(timer);await rpc('Browser.close').catch(()=>b.kill());await exit;await new Promise(r=>setTimeout(r,700));fs.rmSync(profile,{recursive:true,force:true,maxRetries:5})}

@@ -8,7 +8,9 @@ Check a signed software release before using it. Boknex verifies the publisher s
 
 [Verify a live Sia download](https://guillermopg89.github.io/boknex/catalogo/demo.html) · [Try the browser demo](https://guillermopg89.github.io/boknex/) · [Explore the catalog](https://guillermopg89.github.io/boknex/catalogo/) · [Developer portal](https://guillermopg89.github.io/boknex/portal/)
 
-## New in 0.2.0-preview.2
+[Try publishing in your browser](https://guillermopg89.github.io/boknex/portal/publish.html?try) · [Test two versions with a recipient](PILOT.md#in-your-browser)
+
+## Command-line preview 0.2.0-preview.2
 
 [Check two releases](PILOT.md) in one command. With Node.js 24, try the offline example from this checkout.
 
@@ -18,7 +20,7 @@ For real Sia transfers, follow the [private setup instructions](PILOT.md#check-y
 
 ## Scope
 
-This independent Apache-2.0 preview includes the command-line reader, the browser demo, catalog and public review tools. Studio prepares local drafts and verifies signed submissions. The [Sia publishing preview](https://guillermopg89.github.io/boknex/portal/publish.html) signs in the browser after checking the uploaded bytes. It loads the bundled Sia SDK 0.2.0 with integrity checks. Keep your encrypted .boknex file and password separate and private. Use the same identity and increase the release number for updates. Check your account terms before approving transfers. Sharing expires after 24 hours. Stored files may still use quota after expiry or an interrupted transfer. Keep the tab open until you save the signed package. Network uploads do not resume after closing the tab. The public catalog offers verified HTTPS downloads and a [direct Sia copy of Reader](https://guillermopg89.github.io/boknex/catalogo/reader-sia.html). See the [delivery test and reproduction steps](SIA-DELIVERY.md). The optional CLI transport reads directly from Sia. The private Android candidate and signing credentials are excluded.
+This independent Apache-2.0 preview includes the command-line reader, the browser demo, catalog and public review tools. Studio prepares local drafts and verifies signed submissions. The [Sia publishing preview](https://guillermopg89.github.io/boknex/portal/publish.html) signs in the browser after checking the uploaded bytes. It loads the bundled Sia SDK 0.2.0 with integrity checks. Keep your encrypted .boknex file and password separate and private. Use the same identity and increase the release number for updates. Check your account terms before approving transfers. Link sharing expires after 24 hours. Public catalog releases last 30 days. Stored files may still use quota after expiry or an interrupted transfer. Keep the tab open until you save the signed package. Network uploads do not resume after closing the tab. The public catalog offers verified HTTPS downloads and a [direct Sia copy of Reader](https://guillermopg89.github.io/boknex/catalogo/reader-sia.html). See the [delivery test and reproduction steps](SIA-DELIVERY.md). The optional CLI transport reads directly from Sia. The private Android candidate and signing credentials are excluded.
 
 The QR encoder under docs/portal is MIT licensed. See docs/portal/NOTICE.txt.
 
@@ -62,7 +64,7 @@ Use Node.js 24 and a private destination directory. The minimum sequence must co
 
 For Sia, follow the SDK setup in PILOT.md first. The command checks the signed catalogs and the operator-approved download route, verifies the final digest and refuses to replace an existing file. Run the same command after interruption to reuse completed Sia blocks. Delete the destination's .boknex-cache to free space. Use the same directory for updates and move old files out of the way if the filename is unchanged. The command never launches a downloaded file.
 
-In Studio, choose **My projects on this device** to start a new release. The browser remembers project IDs, versions, sequence numbers, expiry and public keys. Keep the encrypted publisher file separately. Clearing history neither revokes a share nor resets the catalog's approval rules.
+In Studio, choose **Update an app** to start a new release. The browser remembers project IDs, versions, sequence numbers, expiry, public keys, file sizes and SHA-256 digests. Keep the encrypted publisher file separately. Clearing history neither revokes a share nor resets the catalog's approval rules.
 
 Public Sia downloads in the web catalog reuse matching 1 MiB blocks in this browser. Reopen the release and click download to continue. Cache eviction, private browsing and clearing blocks can require another transfer. HTTPS remains a separate choice. This feature does not resume a publisher upload after closing the tab.
 
@@ -92,7 +94,7 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-Download [Boknex Portable 1.0.20 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 8840d7c7281b29848b90a1cbc19514a6ed4fcc7402c6a8e1009dd6df117a3bf1). The ZIP includes Studio, catalog, licenses and the signed 1.0.15 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
+Download [Boknex Portable 1.0.21 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 37f12648c93c8be03d9ad7ce2e033547be4fb4752ea7f7d50133a4933ede6835). The ZIP includes Studio, catalog, licenses and the signed 1.0.15 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
 ```sh
 node src/local-studio.mjs
@@ -114,7 +116,7 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 In Android 1.0.15, open My apps. In the web catalog, select My apps. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
-Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.20 portable archive includes offline saving.
+Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.21 portable archive includes offline saving.
 
 ## Reproduce the portable release
 

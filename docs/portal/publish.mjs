@@ -261,9 +261,10 @@ $('publish').onclick=async()=>{
   $('save').onclick=()=>save(blob,metadata.project+'-'+metadata.sequence+'.json');
   $('review').hidden=true;$('selection').hidden=true;say('','');show('done');
   try{rememberRelease(localStorage,envelope.manifest,publicPem);
-   const report=pilotSummary(recent().find(r=>r.project===metadata.project));
+   const row=recent().find(r=>r.project===metadata.project),report=pilotSummary(row);
    if(report){
     $('pilotText').value=report;$('pilotText').onclick=()=>$('pilotText').select();
+    $('pilotDraft').onclick=()=>window.open(pilotDraft(row),'_blank','noopener,noreferrer');
     $('pilot').hidden=false;
    }
   }catch{say('Save the package. Local history unavailable.','Guarda el paquete. Historial local no disponible.')}
@@ -355,7 +356,7 @@ function offerListing(release,signer){
  };
 }
 
-import {releaseFilename,publicationFile,projects,pilotSummary,checkUpdate,rememberRelease,nextVersion,suggestRelease,rememberListing,listingFields} from './projects.mjs';
+import {releaseFilename,publicationFile,projects,pilotSummary,pilotDraft,checkUpdate,rememberRelease,nextVersion,suggestRelease,rememberListing,listingFields} from './projects.mjs';
 function recent(){
  try{return projects(localStorage)}catch{return []}
 }
@@ -384,7 +385,8 @@ $('forget').onclick=()=>{
 };
 
 import {rehearse} from './rehearse.mjs';
-let run=0,trialResult=null;
+let run=0,trialResult=null,checkedFile=null;
+function clearTrialFile(){checkedFile=null;$('useTrial').hidden=true}
 function trialText(){
  const r=trialResult;
  if(!r)return;
@@ -392,7 +394,7 @@ function trialText(){
  $('trialHash').textContent=r.project+' · v'+r.version+' · SHA-256 '+r.sha256;
 }
 async function tryFile(input){
- const current=++run;
+ const current=++run;clearTrialFile();
  trialResult=null;$('trialHash').textContent='';$('trialInfo').hidden=true;$('trialInfo').open=false;
  const out=$('trialStatus');
  out.textContent='';
@@ -403,6 +405,9 @@ async function tryFile(input){
  try{
   const result=await rehearse(input,n=>out.textContent=t('Checking ','Comprobando ')+n+'%',()=>{if(current!==run)throw Error()});
   if(current!==run)return;
+  if(input===$('trialFile').files[0]){
+   checkedFile=input;$('useTrial').hidden=false;
+  }
   trialResult=result;trialText();$('trialInfo').hidden=false;
  }catch{
   if(current===run)out.textContent=t('Check the file name and size (1 byte to 20 GiB), or try a recent browser.','Revisa el nombre y tamaño (1 byte a 20 GiB) o usa un navegador reciente.');
@@ -416,7 +421,19 @@ $('trialFile').onchange=()=>tryFile($('trialFile').files[0]);
 $('trial').ontoggle=()=>{
  const trial=$('trial').open;
  $('choose').hidden=trial||!!metadata;
- if(!trial){run++;trialResult=null;$('trialFile').value='';$('trialHash').textContent='';$('trialStatus').textContent='';$('trialInfo').hidden=true}
+ if(!trial){clearTrialFile();run++;trialResult=null;$('trialFile').value='';$('trialHash').textContent='';$('trialStatus').textContent='';$('trialInfo').hidden=true}
+};
+$('useTrial').onclick=()=>{
+ if(!checkedFile||checkedFile!==$('trialFile').files[0]||metadata||!$('trial').open)return;
+ try{
+  const transfer=new DataTransfer();transfer.items.add(checkedFile);
+  $('file').files=transfer.files;
+  if($('file').files[0]!==checkedFile)throw Error();
+ }catch{
+  $('trialStatus').textContent=t('Choose this file again in Studio.','Vuelve a elegir el archivo en Studio.');return;
+ }
+ edited.clear();$('shareMode').value='link';$('file').onchange();
+ $('leaveTrial').click();$('choose').hidden=false;$('project').focus();
 };
 $('leaveTrial').onclick=()=>{$('trial').open=false;history.replaceState(null,'',location.pathname)};
 if(new URLSearchParams(location.search).has('try'))$('trial').open=true;

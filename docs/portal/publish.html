@@ -29,6 +29,7 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <label><span data-i="Or choose a test file|O elige un archivo de prueba"></span><input id="trialFile" type="file"></label>
 <output id="trialStatus" role="status"></output>
 <details id="trialInfo" hidden><summary data-i="File details|Detalles del archivo"></summary><output id="trialHash"></output></details>
+<button id="useTrial" type="button" hidden data-i="Continue with this file|Continuar con este archivo"></button>
 <button id="leaveTrial" type="button" data-i="Back to publishing|Volver a publicar"></button></details>
 <details id="openCodes"><summary data-i="Open a download or catalog code|Abrir código de descarga o catálogo"></summary><form id="openSia"><input id="siaCode" maxlength="9000" placeholder="#package=… / #sia=…" required autocomplete="off"><button data-i="Open|Abrir"></button></form></details>
 <div id="selection" hidden><span id="picked"></span><button type="button" id="editRelease" data-i="Edit|Editar"></button></div><section id="identity" hidden><h2 data-i="Publisher access|Acceso del desarrollador"></h2>
@@ -67,7 +68,8 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <button id="save" style="margin-top:10px;background:transparent;color:#a3edcf" data-i="Save signed package|Guardar paquete firmado"></button></details></section>
 <details id="pilot" hidden><summary data-i="Share pilot results|Compartir resultados del piloto"></summary>
 <textarea id="pilotText" readonly rows="3" style="display:block;width:100%;margin:12px 0;background:#102030;color:#b8efda;font:inherit" aria-label="Pilot summary"></textarea>
-<a href="https://github.com/guillermopg89/boknex/issues/new?template=pilot.yml" target="_blank" rel="noopener noreferrer" data-i="Volunteer on GitHub ↗|Participar en GitHub ↗"></a></details>
+<small data-i="Opening sends this summary to GitHub. Posting makes it public.|Al abrir se envía este resumen a GitHub. Si lo publicas, será visible para todos."></small>
+<button id="pilotDraft" type="button" data-i="Review draft ↗|Revisar borrador ↗"></button></details>
 <section id="listing" hidden>
 <details><summary data-i="Request a catalog listing|Solicitar inclusión en el catálogo"></summary>
 <p data-i="Optional. After review, anyone can find your app without an invitation. Only enter public information. Never attach your access file or private package.|Opcional. Tras la aprobación, cualquiera podrá encontrar tu app sin invitación. Usa solo información pública. Nunca adjuntes el archivo de acceso ni el paquete privado."></p>

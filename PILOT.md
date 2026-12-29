@@ -1,6 +1,15 @@
 # Verify two releases with Boknex
 
-[Try the Reader sample](https://guillermopg89.github.io/boknex/catalogo/demo.html) and copy the result if you want to share feedback. For a publisher trial, publish two distinct versions of your own test app in Studio using the same browser, project and access file. After the second verified upload, open **Share pilot results**. The optional summary contains only the count and total verified size. It stays local until you share it. A demo or self-report alone does not count as independent adoption.
+## In your browser
+
+1. [Try Studio](https://guillermopg89.github.io/boknex/portal/publish.html?try). Choose your own non-sensitive test build, then **Continue with this file**. The check runs locally. The built-in example stays in the demo.
+2. Review the project, version and storage estimate. Keep **Anyone with the link** for a 24-hour test. Anyone with the link can read the file. Check your Sia quota and any charges before approving. Keep your access file and password separate and private.
+3. Share the link privately with a tester. In the same browser, open **Update an app**, choose your project and publish a changed build with a new version using the same access file. Ask the tester to check both downloads before the links expire.
+4. After the second upload, **Share pilot results** lets you review an optional summary. Opening the draft sends the version count and combined bytes to GitHub. Posting is public. Describe what worked and what got in the way. Leave out private links, files and credentials.
+
+[Try a sample download](https://guillermopg89.github.io/boknex/catalogo/demo.html) without publishing. Samples and automated checks are excluded from adoption evidence.
+
+## Optional command-line verification
 
 A publisher wants to know whether a recipient can read two consecutive builds through Sia without installing either. This command checks the signatures, insists on a higher sequence and different payloads, and validates both SHA-256 digests. It stages the files in a temporary directory, then removes the directory. It does not update your installed software.
 

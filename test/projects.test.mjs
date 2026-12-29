@@ -39,11 +39,11 @@ test('reuse public fields only for the same project and publisher, never reuse a
  assert.equal(listingFields([],m.project,'owner').title,'Demo App');
 });
 
-import {pilotSummary} from '../docs/portal/projects.mjs';
+import {pilotSummary,pilotDraft} from '../docs/portal/projects.mjs';
 test('Studio report excludes project, versions, publisher, filenames and capabilities',()=>{
  let raw;
  const store={getItem:()=>raw,setItem:(_,s)=>raw=s};
- const add=(sequence,version,bytes)=>rememberRelease(store,{version,sequence,project:'secret',expiresAt:new Date().toISOString(),artifact:{name:'hidden.zip',bytes,sharingSeed:'credential'}},'private');
+ const add=(sequence,version,bytes)=>rememberRelease(store,{version,sequence,project:'secret',expiresAt:new Date().toISOString(),artifact:{name:'hidden.zip',bytes,sha256:String(sequence).repeat(64),sharingSeed:'credential'}},'private');
  const summary=()=>pilotSummary(projects(store)[0]);
  add(1,'1.2.3',42);assert.equal(summary(),'');
  add(2,'1.2.3',43);assert.equal(summary(),'');
@@ -52,6 +52,11 @@ test('Studio report excludes project, versions, publisher, filenames and capabil
  assert.doesNotMatch(raw,/hidden.zip|credential/);
  assert.equal(pilotSummary({...projects(store)[0],previous:{bytes:-1}}),'');
  assert.equal(pilotSummary(undefined),'');
+ const row=projects(store)[0],url=new URL(pilotDraft(row));
+ assert.deepEqual([...url.searchParams],[['template','pilot.yml'],['feedback',summary()]]);
+ assert.equal(url.origin,'https://github.com');
+ assert.equal(pilotDraft({...row,previous:{...row.previous,sha256:row.stats.sha256}}),'');
+ assert.equal(pilotDraft({...row,previous:{...row.previous,sha256:undefined}}),'');
 });
 
 test('updates use the release candidate version and advance the sequence',()=>{
