@@ -56,7 +56,7 @@ drop.ondrop=e=>{
 $('project').addEventListener('change',()=>{
  const file=$('file').files[0];
  if(!file)return;
- const hint=suggestRelease(file.name,recent(),$('project').value);
+ const hint=suggestRelease(releaseFilename(file.name),recent(),$('project').value);
  for(const id of ['version','seq'])if(!edited.has(id))$(id).value=hint[id];
 });
 for(const id of ['project','version','seq'])$(id).addEventListener('input',()=>edited.add(id));
@@ -65,16 +65,23 @@ $('file').onchange=()=>{
  $('estimate').hidden=$('releaseFields').hidden=!chosen;
  $('continueFile').disabled=true;
  if(!chosen){$('plan').textContent='';return}
- const hint=suggestRelease(chosen.name,recent(),edited.has('project')?$('project').value:'');
+ const target=releaseFilename(chosen.name);
+ $('publicName').hidden=target===chosen.name;
+ $('publicName').textContent=target?t('Download name: ','Nombre de descarga: ')+target:t('Rename this file using a short name and a valid extension.','Usa un nombre corto y una extensión válida.');
+ if(!target){$('plan').textContent='';return}
+ say('','');
+ const hint=suggestRelease(target,recent(),edited.has('project')?$('project').value:'');
  for(const id of ['project','version','seq'])if(!edited.has(id))$(id).value=hint[id];
- try{$('plan').textContent=plan(chosen);$('continueFile').disabled=false}
+ try{$('plan').textContent=plan(chosen)+($('shareMode').value==='catalog'?t(' · 40 MiB extra for the public listing',' · 40 MiB adicionales por la ficha pública'):'');$('continueFile').disabled=false}
  catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
 };
+$('shareMode').onchange=()=>$('file').onchange();
 $('release').onsubmit=e=>{
  e.preventDefault();
  if(window.top!==window.self||metadata)return;
  try{
-  file=$('file').files[0];plan(file);
+  file=publicationFile($('file').files[0]);plan(file);
+  $('channelMode').checked=$('shareMode').value==='catalog';
   const m={schema:1,project:$('project').value,version:$('version').value,sequence:Number($('seq').value),expiresAt:new Date(Date.now()+86400000).toISOString()};
   normalizeManifest({...m,artifact:{name:file.name,bytes:file.size,sha256:'0'.repeat(64),sharingSeed:'0'.repeat(64),objectId:'pending',indexer:'https://sia.storage'}});
   if(recent().some(r=>r.project===m.project&&m.sequence<=r.sequence)){
@@ -85,6 +92,7 @@ $('release').onsubmit=e=>{
   for(const field of $('release').elements)field.disabled=true;
   $('picked').textContent=file.name+' · '+metadata.project+' · v'+metadata.version;
   $('selection').hidden=false;
+  $('first').open=!recent().length;
   say('','');show('identity');
  }catch{say('Check the file name (letters, digits, dot, dash or underscore), size and version (1.0.0).','Revisa nombre de archivo (letras sin acentos, números, punto o guion), tamaño y versión (1.0.0).')}
 };
@@ -156,7 +164,7 @@ function changeMode(){
  $('consent').checked=false;$('publish').disabled=true;
  $('repoFields').hidden=!$('channelMode').checked;$('privateTime').hidden=$('channelMode').checked;
 }
-$('channelMode').onchange=changeMode;
+$('channelMode').onchange=()=>{changeMode();$('shareMode').value=$('channelMode').checked?'catalog':'link'};
 $('consent').onchange=()=>{$('publish').disabled=started||!$('consent').checked};
 $('publish').onclick=async()=>{
  if(started||!account||$('review').hidden||!$('consent').checked)return;
@@ -284,7 +292,7 @@ function offerListing(release,signer){
  };
 }
 
-import {projects,checkUpdate,rememberRelease,nextVersion,suggestRelease,rememberListing,listingFields} from './projects.mjs';
+import {releaseFilename,publicationFile,projects,checkUpdate,rememberRelease,nextVersion,suggestRelease,rememberListing,listingFields} from './projects.mjs';
 function recent(){
  try{return projects(localStorage)}catch{return []}
 }

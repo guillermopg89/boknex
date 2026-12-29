@@ -44,7 +44,7 @@ public final class Main extends Activity {
     if(!"GET".equals(r.getMethod()))return deny();
     if(!u.startsWith(LOCAL))return deny();
     String f=u.substring(LOCAL.length());
-    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|portable|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
     headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' https://sia.storage https://*.sia.host:* wss://*.sia.host:* wss://sia.storage; frame-src 'none'; form-action 'none'; base-uri 'none'");
     headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");
@@ -125,10 +125,18 @@ public final class Main extends Activity {
    String name=incomingName;incomingName=null;digest=null;
    chooseDestination(name);return true;
   }
+  private String mimeFor(String name){
+   String lower=name.toLowerCase(Locale.ROOT);
+   if(lower.endsWith(".html"))return "text/html";
+   if(lower.endsWith(".apk"))return "application/vnd.android.package-archive";
+   if(lower.endsWith(".zip"))return "application/zip";
+   if(lower.endsWith(".tar.gz"))return "application/gzip";
+   return "application/octet-stream";
+  }
   private void chooseDestination(String name){
     runOnUiThread(()->{
      if(!fresh()){complete(0);return;}
-     try{waitingForDestination=true;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,name),7);}
+     try{waitingForDestination=true;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mimeFor(name)).putExtra(Intent.EXTRA_TITLE,name),7);}
      catch(Exception e){complete(0);}
     });
   }

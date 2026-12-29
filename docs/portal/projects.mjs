@@ -43,3 +43,18 @@ export function listingFields(rows,project,publisher){
  }
  return {title:project.split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ').slice(0,60),author:'',url:'',description:''};
 }
+
+// Preserve file bytes and extension. Only the public download name changes.
+export function releaseFilename(input){
+ if(input.endsWith('.'))return '';
+ const safe=input.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^[^a-zA-Z0-9]+|[.]+$/g,'');
+ if(!safe||safe.length>128||/^(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\.|$)/i.test(safe))return '';
+ const ext=input.match(/\.[^.]+$/)?.[0];
+ if(ext&&!safe.endsWith(ext))return '';
+ return safe;
+}
+export function publicationFile(input){
+ const name=releaseFilename(input.name);
+ if(!name)throw Error('Rename file');
+ return name===input.name?input:new File([input],name,{type:input.type,lastModified:input.lastModified});
+}

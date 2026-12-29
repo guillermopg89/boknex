@@ -27,7 +27,7 @@ function render(){
   const p=document.createElement('button');p.className='recent';p.textContent=x.name;p.setAttribute('aria-label',(spanish?'Ver ficha de ':'View details for ')+x.name);
   const v=document.createElement('small');v.textContent='v'+x.version;p.append(v);
   p.onclick=()=>{
-   if(x.name==='Boknex-Portable-1.0.8.zip'){$('portable').focus();return}
+   if(/^Boknex-Portable-[0-9.]+[.]zip$/.test(x.name)){$('portable').focus();return}
    if(openRecent(x.name))show('home');
    else {$('following').open=true;$('following').scrollIntoView({block:'center'})}
   };
@@ -65,12 +65,12 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.11';
+$('about').textContent='Boknex 1.0.12';
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';
 import {inspectPackage} from './package-check.mjs';
-import {portablePackage} from './portable.mjs';
+const portableChannel='ffbcb2fb29914f4018c7c393435a6f3f4f73297ce297390d70b7414d12834cd5/2dd498c22853bbdb06b9f651aa3e9446964070209af1e89dc118731f1cbe8a4c/boknex-portable';
 import {loadSia} from './sdk.mjs';
 const t=(en,es)=>spanish?es:en;
 let active=false,generation=0;
@@ -117,7 +117,7 @@ async function saveRelease(getPackage,status){
   obj?.free?.();client?.free?.();finish=null;notify=null;active=false;
  }
 }
-$('portable').onclick=()=>saveRelease(()=>portablePackage,$('portableStatus'));
+$('portable').onclick=()=>saveRelease(async()=>(await resolveSia(portableChannel,localStorage)).pkg,$('portableStatus'));
 showFollowing(spanish,async path=>{
  const id=++generation,box=$('publisherFiles');
  box.textContent=t('Checking catalog…','Comprobando catálogo…');
