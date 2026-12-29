@@ -1,6 +1,6 @@
 import {prepareSia} from './sia.mjs';
 import {record,activity,reset} from './activity.mjs';
-import {registerReceiver,openRecent} from './store.mjs';
+import {registerReceiver,openRecent,myApps,displayName} from './store.mjs';
 import {translate,spanish} from './language.mjs';
 const $=id=>document.getElementById(id);
 function history(){
@@ -19,15 +19,27 @@ function render(){
  clear.textContent=spanish?'Borrar contadores':'Reset counts';
  clear.onclick=()=>{reset(localStorage);render()};
  counts.replaceChildren(title,text,clear);
- const rows=history();$('recent').replaceChildren();$('empty').hidden=!!rows.length;
+ const mine=myApps();$('mine').replaceChildren();
+ for(const app of mine){
+  const button=document.createElement('button'),status=document.createElement('small');
+  button.className='recent';button.textContent=app.name;
+  status.textContent=app.installed?(spanish?'Abrir · ':'Open · ')+app.installed:(spanish?'Favorita':'Favorite');
+  button.append(status);
+  button.onclick=()=>{
+   if(app.installed&&app.id==='com.caderazo.app'&&PrivateStage.openCaderazo())return;
+   if(openRecent(null,app.id))show('home');
+  };
+  $('mine').append(button);
+ }
+ const rows=history();$('recent').replaceChildren();$('empty').hidden=!!rows.length||!!mine.length;
  $('clearRecent').hidden=!rows.length;
  $('restore').textContent=rows.length?translate('Buscar actualizaciones'):(spanish?'Explorar aplicaciones':'Browse apps');
  $('recent').previousElementSibling.hidden=!rows.length;
  for(const x of rows){
-  const p=document.createElement('button');p.className='recent';p.textContent=x.name;p.setAttribute('aria-label',(spanish?'Ver ficha de ':'View details for ')+x.name);
+  const p=document.createElement('button');p.className='recent';p.textContent=displayName(x.name);p.setAttribute('aria-label',(spanish?'Ver ficha de ':'View details for ')+p.textContent);
   const v=document.createElement('small');v.textContent='v'+x.version;p.append(v);
   p.onclick=()=>{
-   if(/^Boknex-Portable-[0-9.]+[.]zip$/.test(x.name)){$('portable').focus();return}
+   if(/^Boknex-Portable-[0-9.]+[.]zip$/.test(x.name)){$('portable').closest('details').open=true;$('portable').focus();return}
    if(openRecent(x.name))show('home');
    else {$('following').open=true;$('following').scrollIntoView({block:'center'})}
   };
@@ -65,7 +77,7 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.12';
+$('about').textContent='Boknex 1.0.13';
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';

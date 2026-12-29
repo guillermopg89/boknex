@@ -7,6 +7,8 @@ const words={
  "Explorar": "Explore",
  "Enlace privado": "Private link",
  "Biblioteca": "Library",
+ "Mis apps": "My apps",
+ "Opciones": "Options",
  "Todo": "All",
  "Ordenador": "Desktop",
  "Favoritas": "Favorites",

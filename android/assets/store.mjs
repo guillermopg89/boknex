@@ -106,10 +106,19 @@ function artwork(a){
  icon.innerHTML='<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+paths[type]+'</svg>';
  return icon;
 }
-export function openRecent(filename){
+export function myApps(){
+ return data.apps.filter(a=>favorites.has(a.id)||window.PrivateStage?.localVersion?.(a.id))
+  .map(a=>({name:a.name,id:a.id,installed:window.PrivateStage?.localVersion?.(a.id)||''}));
+}
+export function displayName(filename){
  const entry=Array.from(available).find(([,x])=>x.manifest.artifact.name===filename);
- if(!entry)return false;
- opened=entry[0];filter='all';el('findApp').value='';
+ return data.apps.find(a=>a.id===entry?.[0])?.name??filename;
+}
+export function openRecent(filename,id){
+ if(id&&!data.apps.some(a=>a.id===id))return false;
+ const entry=Array.from(available).find(([,x])=>x.manifest.artifact.name===filename);
+ if(!entry&&!id)return false;
+ opened=id||entry[0];filter='all';el('findApp').value='';
  for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter==='all'));
  display();requestAnimationFrame(()=>el('apps').querySelector('details[open]')?.scrollIntoView({block:'center'}));return true;
 }
