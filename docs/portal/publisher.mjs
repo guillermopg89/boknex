@@ -83,7 +83,10 @@ export async function importSigner(pem){
   const b64=btoa(String.fromCharCode(...spki));
   return {privateKey,publicPem:'-----BEGIN PUBLIC KEY-----\n'+b64.match(/.{1,64}/g).join('\n')+'\n-----END PUBLIC KEY-----\n'};
 }
-export async function publishArtifact({lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default',store,confirmResume=()=>false}){
+export function requiredStorage(bytes,includeListing=false){
+ return storagePlan(bytes).logicalBytes+(includeListing?LOGICAL_SLAB_BYTES:0);
+}
+export async function publishArtifact({includeListing=false,lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default',store,confirmResume=()=>false}){
   if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>MAX_PUBLISH_BYTES)throw Error('Browser publication limit: 20 GiB');
   const selectedProfile=uploadProfile(profile,{deviceMemory:globalThis.navigator?.deviceMemory});
   const started=clock();
@@ -94,7 +97,9 @@ export async function publishArtifact({lib,account,file,metadata,signer,onProgre
   if(Date.parse(m.expiresAt)<=Date.now())throw Error('Release already expired');
   if(!signer?.privateKey||signer.privateKey.algorithm.name!=='Ed25519'||!signer.privateKey.usages.includes('sign'))throw Error('Signing key required');
   const capacity=accountCapacity(await account.account());
-  if(!capacity||capacity.remainingBytes<BigInt(storagePlan(file.size).logicalBytes))throw Error('Account not ready or insufficient estimated storage quota');
+  if(!capacity||capacity.usableBytes<BigInt(requiredStorage(file.size,includeListing))){
+    throw Object.assign(Error('Account not ready or insufficient estimated storage quota'),{code:'CAPACITY',available:capacity?.usableBytes??0n});
+  }
   const checkpoint=store&&file.size>LOGICAL_SLAB_BYTES?JSON.stringify([signer.publicPem,m.project,digest,file.size]):null;
   let object,key,complete=false,pinned=false;
   try{

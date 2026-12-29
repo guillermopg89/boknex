@@ -24,7 +24,7 @@ function mock({quota=41943040,corrupt=false}={}){
  const lib={PinnedObject:class{},SharedSdk:{connect:async()=>({object:()=>obj,download(){events.push('read');return new Blob([corrupt?'bad':'abc']).stream()}})}};
  const account={account:async()=>({ready:true,remainingStorage:quota}),upload:async(_,s)=>{events.push('upload');assert.equal(await new Response(s).text(),'abc');return obj},pinObject(){events.push('pin')},createSharingKey:()=>({seed:()=>'a'.repeat(64)}),shareObject(){events.push('share')},revokeSharingKey(){events.push('revoke')}};
  const metadata={schema:1,project:'sample',version:'1.0.0',sequence:1,expiresAt:new Date(Date.now()+86400000).toISOString()};
- return {events,run:()=>publishArtifact({lib,account,file,metadata,signer,profile:'one-slab',load:async()=>lib})};
+ return {events,run:(includeListing=false)=>publishArtifact({includeListing,lib,account,file,metadata,signer,profile:'one-slab',load:async()=>lib})};
 }
 test('insufficient quota blocks writes',async()=>{
  const m=mock({quota:41943039});await assert.rejects(m.run(),/quota/);assert.deepEqual(m.events,[]);
@@ -36,4 +36,11 @@ test('sign only after successful readback',async()=>{
  const m=mock();const {envelope,publicPem}=await m.run();
  assert.deepEqual(m.events,['upload','pin','share','read']);
  assert.ok(verify(null,Buffer.from(JSON.stringify(envelope.manifest)),createPublicKey(publicPem),Buffer.from(envelope.signature,'hex')));
+});
+
+test('catalog storage is checked before any write, including slab rounding',async()=>{
+ const low=mock({quota:83886079});
+ await assert.rejects(low.run(true),{code:'CAPACITY',available:41943040n});
+ assert.deepEqual(low.events,[]);
+ await mock({quota:83886080}).run(true);
 });

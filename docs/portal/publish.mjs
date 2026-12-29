@@ -1,7 +1,7 @@
 import {publishSia,channelParts} from './sia-channel.mjs';
 import {onApprovalReturn} from './approval.mjs';
 import {uploadStore} from './upload-checkpoint.mjs';
-import {beginPublisher,finishPublisher,accountCapacity,storagePlan,publishArtifact} from './publisher.mjs';
+import {beginPublisher,finishPublisher,accountCapacity,storagePlan,requiredStorage,publishArtifact} from './publisher.mjs';
 import {loadSia} from './sdk.mjs';
 import {createVault,unlock} from './vault.mjs';
 import {normalizeManifest} from './manifest-schema.mjs';
@@ -52,6 +52,7 @@ function plan(file){
 }
 $('seq').oninvalid=()=>{$('moreRelease').open=true};
 const edited=new Set();
+const isPublic=()=>$('shareMode').value==='catalog';
 const drop=$('dropZone');
 drop.ondragover=e=>{e.preventDefault();if(!$('file').disabled)drop.style.background='#204437'};
 drop.ondragleave=()=>drop.style.background='';
@@ -69,6 +70,9 @@ $('project').addEventListener('change',()=>{
  for(const id of ['version','seq'])if(!edited.has(id))$(id).value=hint[id];
 });
 for(const id of ['project','version','seq'])$(id).addEventListener('input',()=>edited.add(id));
+$('file').addEventListener('cancel',()=>{
+ if(!metadata&&!$('file').files.length){edited.clear();$('releaseFields').hidden=true}
+});
 $('file').onchange=()=>{
  const chosen=$('file').files[0];
  const title=drop.querySelector('span');
@@ -76,7 +80,7 @@ $('file').onchange=()=>{
  drop.querySelector('small').textContent=chosen?amount(chosen.size):t(...drop.querySelector('small').dataset.i.split('|'));
  $('cost').open=false;$('space').textContent='';
  if(chosen)try{
- const size=storagePlan(chosen.size).logicalBytes+($('shareMode').value==='catalog'?41943040:0);
+ const size=requiredStorage(chosen.size,isPublic());
  $('space').textContent=amount(size)+t(' of Sia storage',' de espacio en Sia');
  }catch{$('cost').open=true;$('space').textContent=t('Invalid size','Tamaño no válido')}
 
@@ -96,14 +100,16 @@ $('file').onchange=()=>{
  try{$('plan').textContent=plan(chosen)+($('shareMode').value==='catalog'?t(' · 40 MiB extra for the public listing',' · 40 MiB adicionales por la ficha pública'):'');$('continueFile').disabled=false}
  catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
 };
-$('shareMode').onchange=()=>$('file').onchange();
+$('shareMode').onchange=()=>{if(metadata)changeMode();else $('file').onchange()};
 $('release').onsubmit=e=>{
  e.preventDefault();
  if(window.top!==window.self||metadata)return;
  try{
   file=publicationFile($('file').files[0]);plan(file);
-  $('channelMode').checked=$('shareMode').value==='catalog';
   const m={schema:1,project:$('project').value,version:$('version').value,sequence:Number($('seq').value),expiresAt:new Date(Date.now()+86400000).toISOString()};
+  if(!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(m.version)){
+   $('version').focus();say('Use a version like 1.2.0.','Usa una versión como 1.2.0.');return;
+  }
   normalizeManifest({...m,artifact:{name:file.name,bytes:file.size,sha256:'0'.repeat(64),sharingSeed:'0'.repeat(64),objectId:'pending',indexer:'https://sia.storage'}});
   if(recent().some(r=>r.project===m.project&&m.sequence<=r.sequence)){
    $('moreRelease').open=true;$('seq').focus();
@@ -191,7 +197,8 @@ $('finish').onclick=async()=>{
   if(!capacity||file.size>capacity.browserMaxBytes){
    say('Insufficient space or account unavailable. No upload started.','Espacio insuficiente o cuenta no disponible. No se inició la subida.');$('finish').disabled=false;return;
   }
-  quota=capacity.usableBytes;changeMode();
+  quota=capacity.usableBytes;
+  $('reviewAudience').append($('audience'));$('shareMode').disabled=false;changeMode();
   $('consent').checked=false;$('publish').disabled=true;
   $('approval').hidden=true;show('review');say('','');
  }catch(err){
@@ -201,25 +208,23 @@ $('finish').onclick=async()=>{
  }
 };
 function changeMode(){
- const left=quota-BigInt(storagePlan(file.size).logicalBytes)-($('channelMode').checked?41943040n:0n);
- $('summary').textContent=[metadata.project+' · v'+metadata.version,amount(file.size),left<0n?t('Insufficient space','Falta espacio'):amount(Number(left))+t(' left after upload',' libres tras la subida')].join(' · ');
+ const required=requiredStorage(file.size,isPublic());
+ const left=quota-BigInt(required);
+ $('summary').textContent=[amount(required)+t(' of Sia storage',' de espacio en Sia'),left<0n?t('Insufficient space','Falta espacio'):amount(Number(left))+t(' left after upload',' libres tras la subida')].join(' · ');
  $('consent').checked=false;$('consent').disabled=left<0n;$('publish').disabled=true;
- $('repoFields').hidden=!$('channelMode').checked;$('privateTime').hidden=$('channelMode').checked;
+ $('repoFields').hidden=!isPublic();
 }
-$('channelMode').onchange=()=>{changeMode();$('shareMode').value=$('channelMode').checked?'catalog':'link'};
+
 $('consent').onchange=()=>{$('publish').disabled=started||!$('consent').checked};
 $('publish').onclick=async()=>{
  if(started||!account||$('review').hidden||!$('consent').checked)return;
- const publicMode=$('channelMode').checked;
- $('channelMode').disabled=true;
+ const publicMode=isPublic();
+ $('shareMode').disabled=true;
  started=true;$('consent').disabled=$('publish').disabled=true;
  const warn=e=>{e.preventDefault();e.returnValue=true};
  window.addEventListener('beforeunload',warn);
  let store;
  try{
-  if(publicMode&&(accountCapacity(await account.account())?.usableBytes??0n)<BigInt(storagePlan(file.size).logicalBytes)+41943040n){
-   say('Insufficient space for file and listing.','Falta espacio para el archivo y la ficha.');started=false;$('channelMode').disabled=$('consent').disabled=false;changeMode();return;
-  }
   metadata.expiresAt=new Date(Date.now()+(publicMode?30:1)*86400000).toISOString();
   if(file.size>41943040){
    try{store=await uploadStore()}catch{
@@ -228,7 +233,7 @@ $('publish').onclick=async()=>{
    }
   }
   const confirmResume=n=>confirm(es?'¿Reanudar desde '+n/1048576+' MiB?':'Resume from '+n/1048576+' MiB?');
-  const {envelope,publicPem}=await publishArtifact({store,confirmResume,lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
+  const {envelope,publicPem}=await publishArtifact({includeListing:publicMode,store,confirmResume,lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
    if(m.startsWith('Saved '))say(m,'Guardado '+m.slice(6));
    else if(m.startsWith('Hash'))say('Checking file '+m.slice(5),'Comprobando archivo '+m.slice(5));
    else if(m.startsWith('Uploading'))say(m,'Subiendo a Sia · '+(m.match(/\d+/)?.[0]||0)+' fragmentos');
@@ -280,7 +285,11 @@ $('publish').onclick=async()=>{
     out.textContent=t('Available on Sia','Disponible en Sia');
    }catch{$('copyPrivate').hidden=code.length>8183;out.textContent=t('File uploaded. Catalog not confirmed. Check your Sia storage before retrying.','Archivo subido. Catálogo sin confirmar. Revisa el almacenamiento en Sia antes de reintentar.')}
   }else if(location.hostname!=='127.0.0.1')offerListing(envelope,identity.signer);
- }catch{
+ }catch(error){
+  if(error?.code==='CAPACITY'&&typeof error.available==='bigint'){
+   quota=error.available;started=false;$('shareMode').disabled=false;changeMode();
+   say('Insufficient storage.','Falta espacio.');return;
+  }
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
  }finally{store?.close();window.removeEventListener('beforeunload',warn);if(started){identity=null;account?.free?.();session=null;account=null}}
 };
@@ -358,12 +367,12 @@ function displayProjects(){
  for(const row of rows){
   const btn=document.createElement('button');
   btn.type='button';
-  btn.textContent=row.project+' · '+row.version+' · '+(Date.parse(row.expiresAt)<=Date.now()?t('Expired','Caducada'):t('New version','Nueva versión'));
+  btn.textContent=row.project+' · v'+row.version+(Date.parse(row.expiresAt)<=Date.now()?t(' · Expired',' · Caducada'):'');
   btn.onclick=()=>{
    if(metadata)return;
-   edited.clear();edited.add('project');edited.add('version');edited.add('seq');$('estimate').hidden=true;$('project').value=row.project;$('seq').value=row.sequence+1;
+   edited.clear();edited.add('project');$('shareMode').value='link';$('estimate').hidden=true;$('project').value=row.project;$('seq').value=row.sequence+1;
    $('version').value=nextVersion(row.version);
-   $('file').value='';$('file').onchange();$('plan').textContent='';$('releaseFields').hidden=false;$('continueFile').disabled=true;$('history').open=false;$('file').focus();
+   $('file').value='';$('file').onchange();$('plan').textContent='';$('releaseFields').hidden=false;$('continueFile').disabled=true;$('history').open=false;$('file').focus();$('file').click();
   };
   list.append(btn);
  }

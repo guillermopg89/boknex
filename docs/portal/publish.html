@@ -13,14 +13,14 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <h1 data-i="Publish an app|Publicar una app"></h1>
 
 <section id="choose">
-<details id="history" hidden><summary data-i="My projects on this device|Mis proyectos en este dispositivo"></summary>
-<p data-i="Select a project to prepare its next version with the same access file.|Elige un proyecto para preparar la siguiente versión con el mismo archivo de acceso."></p>
+<details id="history" hidden><summary data-i="Update an app|Actualizar una app"></summary>
+
 <div id="mine"></div><button id="forget" data-i="Clear local history|Borrar historial local"></button></details>
 <form id="release"><label id="dropZone" style="display:block;border:1px dashed #56877c;border-radius:14px;padding:14px"><span data-i="Choose or drop a file|Elige o arrastra un archivo"></span><small data-i="Up to 20 GiB|Máx. 20 GiB"></small><input id="file" type="file" required></label>
-<div id="releaseFields" hidden><label><span data-i="Project|Proyecto"></span><input id="project" placeholder="my-app" pattern="[a-z0-9][a-z0-9\-]{0,62}" required></label><label><span data-i="Version|Versión"></span><input id="version" value="1.0.0" required maxlength="64"></label><details id="moreRelease"><summary data-i="Advanced|Avanzado"></summary><label><span data-i="Release number|N.º de publicación"></span><input id="seq" type="number" value="1" min="1" required></label></details></div>
+<div id="releaseFields" hidden><label><span data-i="Project|Proyecto"></span><input id="project" placeholder="my-app" pattern="[a-z0-9][a-z0-9\-]{0,62}" required></label><label><span data-i="Version|Versión"></span><input id="version" value="1.0.0" placeholder="1.0.0" required maxlength="64"></label><details id="moreRelease"><summary data-i="Advanced|Avanzado"></summary><label><span data-i="Release number|N.º de publicación"></span><input id="seq" type="number" value="1" min="1" required></label></details></div>
 
 <div id="estimate" hidden><output id="publicName" hidden></output>
-<label><span data-i="Who can download?|¿Quién puede descargarla?"></span><select id="shareMode" style="width:100%;padding:12px;border-radius:12px;background:#101b25;color:#eff9ff;border:1px solid #405461;font:inherit"><option value="link" data-i="Anyone with the link · 24 h|Quien tenga el enlace · 24 h"></option><option value="catalog" data-i="My public catalog · 30 days|Mi catálogo público · 30 días"></option></select></label><details id="cost"><summary id="space"></summary><output id="plan"></output>
+<label id="audience"><span data-i="Who can download?|¿Quién puede descargarla?"></span><select id="shareMode" style="width:100%;padding:12px;border-radius:12px;background:#101b25;color:#eff9ff;border:1px solid #405461;font:inherit"><option value="link" data-i="Anyone with the link · 24 h|Quien tenga el enlace · 24 h"></option><option value="catalog" data-i="My public catalog · 30 days|Mi catálogo público · 30 días"></option></select></label><details id="cost"><summary id="space"></summary><output id="plan"></output>
 <p data-i="Check your plan. Retries and later downloads are extra. Storage may remain in use after expiry. Keep this tab open.|Comprueba tu tarifa. Reintentos y descargas posteriores aparte. El archivo puede ocupar espacio al caducar. Mantén esta pestaña abierta."></p></details></div>
 <button id="continueFile" disabled data-i="Continue|Continuar"></button></form></section>
 <details id="trial"><summary data-i="Try without an account|Probar sin cuenta"></summary>
@@ -51,11 +51,11 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <button style="background:transparent;color:#a3edcf" id="finish" data-i="Check available space|Consultar espacio"></button></section>
 <section id="review" hidden><h2 data-i="Review and publish|Revisar y publicar"></h2>
 <output id="summary"></output>
-<label><input type="checkbox" autocomplete="off" id="channelMode"> <span data-i="Publish in my Sia catalog · 30 days|Publicar en mi catálogo de Sia · 30 días"></span></label>
-<div id="repoFields" hidden><p data-i="Public file for 30 days. Each version adds 40 MiB of Sia storage for its signed listing. Anyone with your catalog link can see all public versions. Listings remain until removed.|Archivo público durante 30 días. Cada versión suma 40 MiB de almacenamiento en Sia por su ficha firmada. Quien tenga el enlace del catálogo podrá ver todas las versiones públicas. Las fichas permanecen hasta que las elimines."></p></div>
-<p id="privateTime" data-i="Anyone with the link can download for 24 hours.|Cualquiera con el enlace podrá descargar durante 24 horas."></p>
+<div id="reviewAudience"></div>
+<p id="repoFields" hidden data-i="Your catalog shows all public versions. Listings use 40 MiB each until removed.|Tu catálogo muestra todas las versiones públicas. Cada ficha ocupa 40 MiB hasta que la elimines."></p>
+
 <p id="resumeHint" data-i="Over 40 MiB? After an interruption, reopen this page in the same browser with the same account, project and file to resume saved parts. Check your Sia storage first.|¿Más de 40 MiB? Si se corta la subida, vuelve a esta página con el mismo navegador, cuenta, proyecto y archivo para recuperar los tramos guardados. Revisa antes el espacio en Sia."></p>
-<label><input id="consent" type="checkbox" autocomplete="off"> <span data-i="I authorize uploading, sharing and downloading a verification copy using my Sia quota. My provider may charge for usage.|Autorizo la subida, el uso compartido y la descarga de comprobación con mi cuota de Sia. Mi proveedor puede cobrar por el uso."></span></label>
+<label><input id="consent" type="checkbox" autocomplete="off"> <span data-i="Use my Sia quota to upload, share and verify this file. Charges may apply.|Usar mi cuota de Sia para subir, compartir y verificar el archivo. Puede haber cargos."></span></label>
 <button id="publish" disabled data-i="Publish on Sia|Publicar en Sia"></button></section>
 <output id="notice" role="status"></output>
 <section id="done" hidden><h2 data-i="Verified and signed|Verificado y firmado"></h2>

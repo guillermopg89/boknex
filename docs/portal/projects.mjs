@@ -24,7 +24,8 @@ export function nextVersion(version){
 }
 export function suggestRelease(name,history,selected=''){
  const stem=name.replace(/(?:\.tar\.gz|\.[a-z][a-z0-9]{0,9})$/i,'');
- const match=stem.replace(/[-_. ](?:arm64-v8a|arm64|x86_64|x64|amd64|universal|release)$/i,'').match(/[-_. ]v?(\d{1,9}\.\d{1,9}\.\d{1,9})$/i);
+ const base=stem.replace(/[-_. ](?:arm64-v8a|arm64|x86_64|x64|amd64|universal|release)$/i,'');
+ const match=base.match(/[-_. ]v?(\d{1,9}\.\d{1,9}\.\d{1,9}(?:-(?:alpha|beta|rc)(?:[.]?\d+)?)?)$/i);
  const slug=stem.slice(0,match?match.index:stem.length).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  const project=selected||(slug.length<=63?slug:'');
  const prior=history.find(r=>r.project===project);

@@ -53,3 +53,10 @@ test('Studio report excludes project, versions, publisher, filenames and capabil
  assert.equal(pilotSummary({...projects(store)[0],previous:{bytes:-1}}),'');
  assert.equal(pilotSummary(undefined),'');
 });
+
+test('updates use the release candidate version and advance the sequence',()=>{
+ const rows=[{project:'my-app',version:'1.2.3',sequence:4}];
+ for(const v of ['2.0.0-rc.2','2.0.0-beta1','2.0.0-alpha','2.0.0']){
+  assert.deepEqual(suggestRelease('My-App-v'+v+'-arm64-v8a.apk',rows,'my-app'),{project:'my-app',version:v,seq:5});
+ }
+});
