@@ -9,6 +9,25 @@
 #apps article .links button{font-size:13px;margin:0;padding:6px;min-height:40px;background:none;color:#b4c6d3}
 #apps article [role=status]:not(:empty){display:block}
 #apps article button:focus-visible,summary:focus-visible{outline:2px solid #a3edcf;outline-offset:-3px}
+
+#results[hidden]{display:none}
+#homePage .filters{padding-bottom:0}
+#apps article{background:#121e2a;margin:6px 0;border-radius:14px}
+#apps article summary{padding:12px 94px 12px 12px!important;gap:10px;min-height:84px}
+#apps article summary::after{right:64px;top:25px}
+#apps article.direct summary::after{display:none}
+#apps article>.star,#apps article>.quick{position:absolute;top:20px;right:4px;width:44px;height:44px;margin:0;padding:0}
+#apps article>.quick{right:48px;color:#a3edcf;background:#1d3938;border-radius:50%;display:grid;place-items:center}
+#apps article:has(details[open])>.quick{display:none}
+#apps article.direct details[open] summary::after{display:block}
+#apps article>.quick:hover{background:#28534b}
+#apps article>.quick:disabled{opacity:.55}
+#apps article>.quick svg{width:21px;height:21px}
+#apps article>.progress:not(:empty){padding:0 12px 12px;color:#bee6dd;overflow-wrap:anywhere}
+#apps .glyph{width:40px;height:40px}
+#apps summary span{line-height:1.28}
+#apps summary small{line-height:1.35}
+@media(max-width:380px){main{padding-inline:12px}#apps article summary{gap:8px;padding-left:9px!important}}
 </style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><a href="../portal/publish.html">Publicar</a><button type="button" id="language">Español</button></header>
 <section id="homePage">
 <div class="line"><div class="switch"><button data-filter="all" aria-pressed="true">Explorar</button><button data-filter="mine" aria-pressed="false">Mis apps</button></div></div>
@@ -16,7 +35,7 @@
 <div class="filters"><button data-filter="play">Android</button><button data-filter="github">Ordenador</button><button data-filter="stars">Favoritas</button></div>
 
 <button type="button" id="pendingUpdates" hidden></button>
-<div class="line"><h2 id="heading">Aplicaciones</h2><small id="count"></small></div>
+<div class="line" id="results"><h2 id="heading">Aplicaciones</h2><small id="count"></small></div>
 <div id="apps"></div><p id="appInfo" role="status"></p>
 <details id="following" hidden></details><div class="line"><small role="status" id="fresh"></small><button id="reload" type="button">Actualizar</button></div>
 <details id="extras"><summary>Opciones</summary><a style="display:block;color:#a3edcf;padding-top:12px" href="../android/">Boknex para Android ↗</a><a style="display:block;color:#a3edcf;padding:12px 0" href="../portal/receive.html?portable">Boknex Portable · ZIP · 1.9 MiB ↗</a><div class="line"><button type="button" id="offline" hidden></button><small id="offlineStatus" role="status"></small></div></details></section><footer><details><summary>Ayuda</summary><a href="./network.html">Boknex · Sia</a> · <a href="../portal/#check">Comprobar descarga</a> · <a href="../portal/#apply">Solicita una ficha</a> · <a href="https://github.com/guillermopg89/boknex/issues/new?template=support.yml" rel="noreferrer">Informar de un problema</a><div style="text-align:center;margin:14px auto;font-size:13px"><a style="color:#a3edcf" href="../licenses.txt" target="_blank" rel="noopener noreferrer">Licenses · Licencias</a></div></details><img alt="Built on Sia" src="../built-on-sia.png" style="display:block;width:136px;max-width:80%;height:auto;margin:22px auto 16px"></footer></main><script type="module" src="./store.js"></script></html>

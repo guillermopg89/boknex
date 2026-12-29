@@ -17,17 +17,17 @@ section{min-width:0;background:#131f2c;border:1px solid #293d4d;padding:22px;bor
 #live{color:#a3edcf;background:#173631;border-color:#376458;gap:9px;width:100%}#live:before{content:'↓';font-size:19px}#live:disabled:before{content:'…'}
 #liveStatus:not(:empty){display:block;font-size:14px;margin-top:12px;color:#a3edcf}#liveStatus[data-state=error],#result[data-result=blocked]{color:#ffba94}
 details{margin-top:16px;padding-top:14px;border-top:1px solid #30404e;font-size:14px}summary{color:#b4c6d3;min-height:24px}.row{margin-top:15px}nav{display:flex;gap:5px;margin:12px 0}nav button{flex:1;font-size:13px;padding:6px 2px}#result{font-weight:700;color:#a3edcf}#detail{margin-bottom:0}
-footer{border-top:1px solid #233444;padding:18px 0;gap:8px 18px;font-size:14px}footer a{color:#b4c6d3;padding:6px 0}footer img{width:125px;margin-left:auto}
+footer{border-top:1px solid #233444;padding:18px 0;gap:8px 18px;font-size:14px}footer a{color:#b4c6d3;padding:6px 0}footer details{margin:0;padding:0;border:0}footer summary{padding:10px 0}footer details a{display:block}footer img{width:125px;margin-left:auto}
 @media(max-width:760px){main{max-width:530px;padding-top:14px}.grid{grid-template-columns:100%;margin:32px 0 22px;gap:24px}section{padding:16px}footer img{margin:10px auto}.actions a{flex:auto;font-size:14px;padding:11px 7px}h1{font-size:clamp(32px,9vw,44px)}p{margin:12px 0 18px}}
 </style>
 <main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex<small>Beta</small></span><button id="lang">Español</button></header>
 <div class="grid"><div>
-<h1><span data-es="Publica y descarga apps con">Publish and download apps with</span> <em>Sia</em></h1>
-<p data-es="El autor firma cada versión. Boknex comprueba que el archivo que recibes es el que firmó.">Developers sign each release. Boknex checks that the file you receive matches what they signed.</p>
+<h1><span data-es="Apps en">Apps on</span> <em>Sia</em></h1>
+<p data-es="Publica tus apps o descarga versiones verificadas.">Publish your apps or download verified releases.</p>
 <div class="actions"><a href="./catalogo/" data-es="Explorar apps">Browse apps</a><a href="./portal/publish.html" data-es="Publicar una app">Publish an app</a></div>
 </div><section>
-<h2 data-es="Prueba una descarga">Try a download</h2>
-<p data-es="Comprueba un archivo de ejemplo de Sia sin cuenta ni instalación.">Check a sample file from Sia. No account or installation needed.</p>
+<h2 data-es="Prueba Boknex">Try Boknex</h2>
+<p data-es="Verifica un archivo de ejemplo sin cuenta ni instalación.">Verify a sample file. No sign-up or installation.</p>
 <button id="live" data-es="Probar con Sia">Run live demo</button><output id="liveStatus" role="status"></output>
 <details id="local"><summary data-es="¿Y si alguien modifica el archivo?">What if someone changes the file?</summary>
 <div class="row"><strong id="file"></strong><small id="badge"></small></div>
@@ -35,5 +35,5 @@ footer{border-top:1px solid #233444;padding:18px 0;gap:8px 18px;font-size:14px}f
 <div role="status"><output id="result"></output><p id="detail"></p></div>
 <p data-es="Una firma válida no garantiza que la app sea segura.">A valid signature does not guarantee a safe app.</p></details>
 </section></div>
-<footer><a href="./android/" data-es="App Android">Android app</a><a href="./portal/receive.html?portable">Boknex Portable</a><a href="./catalogo/demo.html" data-es="Detalles de la prueba">Demo details</a><a href="./portal/" data-es="Herramientas">Tools</a><a href="https://github.com/guillermopg89/boknex">GitHub</a><a href="./licenses.txt" data-es="Licencias">Licenses</a><img alt="Built on Sia" src="./built-on-sia.png"></footer>
+<footer><a href="./android/" data-es="App Android">Android app</a><a href="./portal/receive.html?portable">Boknex Portable</a><details><summary data-es="Más">More</summary><a href="./catalogo/demo.html" data-es="Detalles de la prueba">Demo details</a><a href="./portal/" data-es="Herramientas">Tools</a><a href="https://github.com/guillermopg89/boknex">GitHub</a><a href="./licenses.txt" data-es="Licencias">Licenses</a></details><img alt="Built on Sia" src="./built-on-sia.png"></footer>
 <noscript>Enable JavaScript to try the demo.</noscript></main><script type="module" src="./demo.js"></script></html>

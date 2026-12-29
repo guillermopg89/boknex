@@ -24,7 +24,7 @@ async function check(path,expression){
  await rpc('Page.navigate',{url:origin+path});
  await new Promise(r=>setTimeout(r,2700));
  const response=await rpc('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
- if(response.exceptionDetails)throw Error(path+' '+response.result.description);return response.result.value;
+ if(response.exceptionDetails)throw Error(path+' '+response.exceptionDetails.text);return response.result.value;
 }
 await rpc('Network.enable');
 await rpc('Network.setCacheDisabled',{cacheDisabled:true});
@@ -36,6 +36,11 @@ const result=await check('catalogo/',`(async()=>{
  const first=item();
  q('#apps .star').click();tap('mine');
  if(item()!==first||q('#following').hidden||q('#apps details').open)throw Error('favorite');
+ const field=q('#findApp');
+ field.value='not-in-catalog-773919';field.oninput();
+ if(item()||q('#results').hidden)throw Error('Search results');
+ q('#appInfo button').click();
+ if(field.value||item()!==first||q('#following').hidden||!q('#results').hidden)throw Error('Reset left My apps');
  q('#apps .star').click();if(item())throw Error('remove');
  const {downloads}=await (await import('./sia-index.mjs')).siaIndex();
  const m=downloads.data.entries[0].envelope.manifest;
