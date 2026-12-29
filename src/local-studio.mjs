@@ -1,3 +1,4 @@
+import {execFile} from 'node:child_process';
 import {createServer} from 'node:http';
 import {join} from 'node:path';
 import {readFile} from 'node:fs/promises';
@@ -22,6 +23,16 @@ export function localStudio(){
  });
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
- try{localStudio().listen(4176,'127.0.0.1',()=>console.log('http://127.0.0.1:4176/boknex/portal/publish.html'))}
- catch{console.error('Could not start Studio.');process.exitCode=1}
+ const server=localStudio();
+ server.on('error',err=>{
+  console.error(err.code==='EADDRINUSE'?'Port 4176 is busy. Close the other instance and try again.':'Could not start Studio.');
+  process.exitCode=1;
+ });
+ server.listen(4176,'127.0.0.1',()=>{
+  const base='http://127.0.0.1:4176/boknex/';
+  console.log(base+'catalogo/',base+'portal/publish.html');
+  if(process.platform==='win32'&&process.argv.includes('--open')){
+   execFile('rundll32.exe',['url.dll,FileProtocolHandler',base+'catalogo/'],error=>{if(error)console.error('Open the catalog URL above.')});
+  }
+ });
 }
