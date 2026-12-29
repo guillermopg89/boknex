@@ -1,4 +1,4 @@
-const version='boknex-shell-v1';
+const version='boknex-shell-v2';
 const paths=['following.mjs','index.html','reader-sia.html','reader-sia.mjs','store.js','offline.mjs','sources.mjs','reader-route.mjs','blocks.mjs','transfer.mjs','activity.mjs','reports.mjs','download.js','pending.js','language.js','listings.js','manifest.js','sia-index.mjs','../portal/sdk.mjs','../built-on-sia.png','../licenses.txt'];
 const urls=new Set(paths.map(p=>new URL(p,self.location.href).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -6,7 +6,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  await bin.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('boknex-shell-v1')])));
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return;
  const url=new URL(event.request.url);

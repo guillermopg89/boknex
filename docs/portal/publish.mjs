@@ -43,6 +43,22 @@ function plan(file){
 }
 $('seq').oninvalid=()=>{$('moreRelease').open=true};
 const edited=new Set();
+const drop=$('dropZone');
+drop.ondragover=e=>{e.preventDefault();if(!$('file').disabled)drop.style.background='#204437'};
+drop.ondragleave=()=>drop.style.background='';
+drop.ondrop=e=>{
+ e.preventDefault();drop.ondragleave();
+ if($('file').disabled||metadata)return;
+ if(e.dataTransfer.files.length!==1){say('Choose one file.','Elige un solo archivo.');return}
+ $('file').files=e.dataTransfer.files;
+ $('file').onchange();
+};
+$('project').addEventListener('change',()=>{
+ const file=$('file').files[0];
+ if(!file)return;
+ const hint=suggestRelease(file.name,recent(),$('project').value);
+ for(const id of ['version','seq'])if(!edited.has(id))$(id).value=hint[id];
+});
 for(const id of ['project','version','seq'])$(id).addEventListener('input',()=>edited.add(id));
 $('file').onchange=()=>{
  const chosen=$('file').files[0];

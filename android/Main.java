@@ -43,7 +43,7 @@ public final class Main extends Activity {
     if(!"GET".equals(r.getMethod()))return deny();
     if(!u.startsWith(LOCAL))return deny();
     String f=u.substring(LOCAL.length());
-    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|portable|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
     headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src https: wss:; frame-src 'none'; form-action 'none'; base-uri 'none'");
     headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");

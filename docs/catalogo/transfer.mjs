@@ -15,9 +15,17 @@ export async function transfer(reader,blocks,{load,cache=null,report=()=>{}}){
     if(obj.id()!==a.objectId||Number(obj.size())!==a.bytes)throw Error('Different object');
    }
    const data=new Uint8Array(length);let n=0;
-   for await(const part of shared.download(obj,{offset,length,maxBufferedChunks:1})){
+   for(let attempt=0;attempt<2;attempt++){
+    if(Date.now()>=reader.deadline)throw Error('Expired');
+    try{
+     for await(const part of shared.download(obj,{offset:offset+n,length:length-n,maxBufferedChunks:1})){
     if(!part.length||part.length+n>length)throw Error('Range overflow');
-    data.set(part,n);n+=part.length;
+      data.set(part,n);n+=part.length;
+     }
+     break;
+    }catch(error){
+     if(attempt||!n||n===length||error.name==='AbortError'||error.message==='Range overflow')throw error;
+    }
    }
    if(n!==length)throw Error('Incomplete range');
    return data;

@@ -40,7 +40,8 @@ window.verifying=()=>{if(notify)notify(spanish?'Comprobando la copia guardada…
 window.saved=code=>{if(finish)finish(code)};
 registerReceiver(async(item,base,progress,siaId)=>{
  const m=item.manifest,a=m.artifact;
- if(finish||item.transport!=='https'||item.deadline<=Date.now())throw Error('Unavailable');
+ if(active||finish||item.transport!=='https'||item.deadline<=Date.now())throw Error('Unavailable');
+ active=true;
  progress(translate('Descargando y verificando…'));
  try{
 
@@ -54,6 +55,77 @@ registerReceiver(async(item,base,progress,siaId)=>{
   if(result!==1)throw Error('Save failed');
   if(siaId)try{record(localStorage,a.bytes,reused)}catch{}
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
- }finally{finish=null;notify=null}
+ }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.8';
+$('about').textContent='Boknex 1.0.9';
+
+import {showFollowing} from './following.mjs';
+import {resolveSia} from './sia-channel.mjs';
+import {inspectPackage} from './package-check.mjs';
+import {portablePackage} from './portable.mjs';
+import {loadSia} from './sdk.mjs';
+const t=(en,es)=>spanish?es:en;
+let active=false,generation=0;
+async function saveRelease(getPackage,status){
+ if(active||finish)return;
+ active=true;
+ let client,obj,started=false;
+ try{
+  status.textContent=t('Checking signature…','Comprobando firma…');
+  const {manifest:m}=await inspectPackage(await getPackage());
+  const a=m.artifact,expires=Date.parse(m.expiresAt);
+  if(a.bytes>134217728||!/[.](zip|tar[.]gz|apk)$/i.test(a.name)){
+   status.textContent=t('Use Studio for this file.','Usa Studio para este archivo.');return;
+  }
+  const sdk=await loadSia();
+  client=await sdk.SharedSdk.connect(a.indexer,a.sharingSeed);
+  obj=await client.object(a.objectId);
+  if(obj.id()!==a.objectId||Number(obj.size())!==a.bytes||!PrivateStage.startSia(a.name,a.sha256,a.bytes,expires))throw Error('Unavailable');
+  started=true;
+  let n=0;
+  for await(const part of client.download(obj,{maxBufferedChunks:1})){
+   if(!part.length||n+part.length>a.bytes||Date.now()>=expires)throw Error('Invalid data');
+   for(let i=0;i<part.length;i+=32768){
+    const chunk=part.subarray(i,i+32768);
+    if(!PrivateStage.appendSia(btoa(String.fromCharCode(...chunk))))throw Error('Write failed');
+    n+=chunk.length;
+    if(i%1048576===0)await new Promise(r=>setTimeout(r,0));
+   }
+   status.textContent=Math.floor(100*n/a.bytes)+'%';
+  }
+  if(n!==a.bytes)throw Error('Incomplete');
+  const result=await new Promise(resolve=>{
+   finish=resolve;notify=text=>status.textContent=text;
+   if(!PrivateStage.finishSia())resolve(0);
+  });
+  started=false;
+  if(result===-1){status.textContent='';return}
+  if(result!==1)throw Error('Verification failed');
+  status.textContent=t('Verified and saved','Verificado y guardado');
+  try{record(localStorage,n,0);localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
+ }catch{status.textContent=t('Could not verify or save this file.','No se pudo verificar o guardar el archivo.')}
+ finally{
+  if(started)PrivateStage.cancelSia();
+  obj?.free?.();client?.free?.();finish=null;notify=null;active=false;
+ }
+}
+$('portable').onclick=()=>saveRelease(()=>portablePackage,$('portableStatus'));
+showFollowing(spanish,async path=>{
+ const id=++generation,box=$('publisherFiles');
+ box.textContent=t('Checking catalog…','Comprobando catálogo…');
+ try{
+  const entries=await resolveSia(path,localStorage);
+  if(id!==generation)return;
+  box.textContent=entries.length?t('Independent publisher · Verify the source before installing.','Desarrollador independiente · Comprueba el origen antes de instalar.'):t('No active releases','Sin versiones activas');
+  for(const m of entries){
+   const b=document.createElement('button'),status=document.createElement('small');
+   b.textContent=m.artifact.name+' · '+m.version+' · '+(m.artifact.bytes/1048576).toFixed(1)+' MiB';
+   b.onclick=()=>saveRelease(async()=>{
+    const result=await resolveSia(path+'/'+m.project,localStorage);
+    if(JSON.stringify(result.checked.manifest)!==JSON.stringify(m))throw Error('Changed release');
+    return result.pkg;
+   },status);
+   box.append(b,status);
+  }
+ }catch{if(id===generation)box.textContent=t('Catalog unavailable','Catálogo no disponible')}
+});

@@ -28,3 +28,20 @@ test('reject substituted bytes, malformed maps and expired releases',async()=>{
  await assert.rejects(assemble({...file,deadline:0},map,read(data,[])));
  await assert.rejects(assemble({...file,artifact:{...file.artifact,sha256:'f'.repeat(64)}},map,read(data,[])),/Release mismatch/);
 });
+import {transfer} from '../docs/catalogo/transfer.mjs';
+import {suggestRelease} from '../docs/portal/projects.mjs';
+test('resume an interrupted Sia range at the exact byte',async()=>{
+ const reader=await fixture(data),calls=[];
+ Object.assign(reader.artifact,{sharingSeed:'a'.repeat(64),indexer:'https://sia.storage',objectId:'id'});
+ const load=()=>({SharedSdk:{connect:()=>({object:()=>({id:()=>'id',size:()=>data.length}),async *download(obj,{offset,length}){
+  calls.push([offset,length]);
+  if(!offset){yield data.subarray(0,12345);throw Error('Disconnected')}
+  yield data.subarray(offset);
+ }})}});
+ const result=await transfer(reader,await blockMap(data),{load});
+ assert.ok(data.equals(result.bytes));
+ assert.deepEqual(calls,[[0,data.length],[12345,data.length-12345]]);
+});
+test('recognize version before Android architecture',()=>{
+ assert.deepEqual(suggestRelease('Bobak-Pro-1.0.22-arm64-v8a.apk',[{project:'bobak-pro',sequence:4}]),{project:'bobak-pro',version:'1.0.22',seq:5});
+});

@@ -17,7 +17,7 @@ export async function follow(text,store,resolve){
  const name=entries.map(m=>m.project).sort().slice(0,2).join(', ');
  store.setItem(key,JSON.stringify([{name,path},...rows]));
 }
-export function showFollowing(es){
+export function showFollowing(es,open){
  const box=document.getElementById('following'),t=(en,sp)=>es?sp:en;
  const label=document.createElement('summary'),list=document.createElement('div'),form=document.createElement('form');
  const input=document.createElement('input'),add=document.createElement('button'),status=document.createElement('small');
@@ -39,8 +39,9 @@ export function showFollowing(es){
    link.textContent=name+' · '+path.slice(65,73);
    link.style.cssText='overflow-wrap:anywhere;color:#a3edcf';
    link.href='../portal/receive.html#sia='+path;
+   if(open){link.href='#';link.onclick=e=>{e.preventDefault();open(path,row)}}
    remove.textContent=t('Remove','Quitar');
-   remove.onclick=()=>{localStorage.setItem(key,JSON.stringify(following(localStorage).filter(r=>r.path!==path)));draw()};
+   remove.onclick=()=>{if(open)document.getElementById('publisherFiles').replaceChildren();localStorage.setItem(key,JSON.stringify(following(localStorage).filter(r=>r.path!==path)));draw()};
    row.append(link,remove);list.append(row);
   }
  };

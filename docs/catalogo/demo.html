@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'">
+<title>Boknex · Live demo</title>
+<style>*{box-sizing:border-box}body{background:#0b131e;color:#eef6ff;font:16px/1.5 system-ui;margin:0}main{max-width:530px;padding:24px 18px;margin:auto}header,nav,li{display:flex;align-items:center;justify-content:space-between;gap:12px}a{color:#93ebcb;text-decoration:none}header a{font-size:23px;font-weight:800}h1{font-size:clamp(28px,6vw,40px);line-height:1.12;letter-spacing:-.04em;margin:40px 0 12px}p,small{color:#b4c6d6}ol{list-style:none;padding:6px 18px;background:#152232;border-radius:20px;margin:24px 0 14px}li{padding:16px 0}li+li{border-top:1px solid #29394b}b{color:#9ff0ce;text-align:right}button{font:inherit;border:0;border-radius:14px;padding:14px;background:#96e9c6;color:#10271f;font-weight:700;width:100%;cursor:pointer}header button{width:auto;background:#182835;color:#cee4ee;font-size:14px;padding:8px 14px}button:disabled{opacity:.55}output,small{display:block;margin:12px 0}nav{margin:28px 0;font-size:14px}img{width:125px}</style>
+<main><header><a href="../">Boknex</a><button id="lang">Español</button></header>
+<h1 data-es="Verifica una descarga de Sia">Verify a download from Sia</h1>
+<p data-es="Prueba con Boknex Reader. El archivo se comprueba en memoria y no se ejecuta.">Try Boknex Reader. The file is checked in memory and never executed.</p>
+<ol><li><span data-es="Catálogo firmado">Signed catalog</span><b id="catalog">—</b></li><li><span data-es="Archivo verificado">Verified file</span><b id="bytes">—</b></li><li><span data-es="Reutilizado al repetir">Reused on repeat</span><b id="reuse">—</b></li></ol>
+<button id="run" data-es="Iniciar prueba">Run live test</button><output role="status" id="status"></output>
+<small data-es="Se usa el indexador sia.storage. Las pruebas no cuentan como adopción.">Uses the sia.storage indexer. Demo runs are excluded from adoption metrics.</small>
+<nav><a href="./" data-es="Catálogo">Catalog</a><a href="../portal/publish.html">Studio</a><a href="../android/">Android</a><a href="./network.html" data-es="Actividad">Activity</a></nav>
+<img src="../built-on-sia.png" alt="Built on Sia"></main><script type="module" src="./demo.mjs"></script></html>

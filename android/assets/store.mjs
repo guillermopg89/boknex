@@ -1,3 +1,4 @@
+import {offlineButton} from './offline.mjs';
 import {watchCatalog,pendingUpdates,savedSequence} from './pending.mjs';
 import {translate,spanish} from './language.mjs';
 import {publicReleases,verifiedBytes} from './download.mjs';
@@ -142,6 +143,7 @@ async function refresh(quiet=false){
   data=await verifyListings(JSON.parse(text),key,data);
   try{localStorage.setItem('public-list-v2',text)}catch{}
   const ok=await loadDownloads(bundle);
+  if(ok)offlineButton(bundle,spanish,true);
   el('fresh').textContent=bundle.offline?translate('Mostrando el catálogo guardado'):ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');

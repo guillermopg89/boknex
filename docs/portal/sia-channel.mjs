@@ -1,4 +1,4 @@
-import {inspectPackage} from './receive.mjs';
+import {inspectPackage} from './package-check.mjs';
 import {loadSia} from './sdk.mjs';
 const endpoint='https://sia.storage', utf=new TextEncoder();
 const parse=b=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b));

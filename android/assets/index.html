@@ -6,16 +6,18 @@
 #libPage h1{font-size:22px;margin:12px 0}#recent p{padding:12px;border-radius:12px;background:#15232b;overflow-wrap:anywhere}
 #about{display:block;text-align:center;margin:14px 0;color:#9eb4c2}#libPage [hidden]{display:none!important}
 @media(max-width:365px){.filters{gap:4px}.filters button{flex:1;padding:6px 5px;font-size:12px;min-height:40px}}
-</style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><button type="button" id="language"></button></header>
+#following button,#portable,#offline,#publisherFiles button{width:auto;padding:9px 12px;font-size:13px;background:#1b3440;color:#a3edcf}#following input{width:0}#publisherFiles button{overflow-wrap:anywhere}#offlineStatus,#portableStatus{display:block}</style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><button type="button" id="language"></button></header>
 <nav><button id="homeTab" aria-selected="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Explorar</button><button id="libTab"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v15M9 5v15m5-15 5 15"/></svg>Biblioteca</button></nav>
 <section id="homePage">
 
 <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="findApp" type="search" placeholder="Buscar app o desarrollador" aria-label="Buscar app o desarrollador"></div>
 <div class="filters"><button data-filter="all" aria-pressed="true">Todo</button><button data-filter="play">Android</button><button data-filter="github">Ordenador</button><button data-filter="stars">Favoritas</button></div>
+<details id="following"></details><div id="publisherFiles"></div>
 <button type="button" id="pendingUpdates" hidden></button>
 <div class="line"><h2 id="heading">Aplicaciones</h2><small id="count"></small></div>
 <div id="apps"></div><p id="appInfo" role="status"></p>
 <div class="line"><small role="status" id="fresh"></small><button id="reload" type="button">Actualizar</button></div>
+<button id="offline" hidden></button><small id="offlineStatus" role="status"></small><button id="portable">Boknex Portable · ZIP · 1.9 MiB</button><small role="status" id="portableStatus"></small>
 </section><section id="libPage" hidden><h1>Biblioteca</h1><p>Descargas verificadas en este móvil</p><div id="recent"></div><p id="empty">Tu primera descarga aparecerá aquí.</p><button id="restore">Buscar actualizaciones</button><button id="clearRecent" class="secondary">Borrar historial</button><small id="about"></small></section>
 <img alt="Built on Sia" src="built-on-sia.png" style="display:block;width:136px;max-width:80%;height:auto;margin:22px auto 16px"></main>
 <script type="module" src="./client.mjs"></script></html>
