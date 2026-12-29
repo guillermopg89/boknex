@@ -128,3 +128,7 @@ java -cp android/out app.boknex.android.VerifiedExportTest
 ```
 
 Append a file path and its SHA-256 digest to the Java command for a real disk round trip. The Android file picker still needs a device test.
+
+### Check the local catalog without GitHub
+
+From a checkout with Node 24 and Chrome, run `node src/check-independent.mjs`. Set `CHROME_PATH` if Chrome is outside its standard Windows location. This uses a fresh temporary profile, blocks GitHub and jsDelivr in the test tab, opens Studio and checks both current catalog downloads via Sia (about 33 MB of payload). The final JSON compares verified browser counters with signed catalog sizes and reports pinned storage. Downloads stay in memory. This requires internet and sia.storage. It does not test a first install, publishing, Google Play, or external adoption.

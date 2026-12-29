@@ -15,7 +15,9 @@ main{margin:28px 0;padding:24px;background:#15232b;border:1px solid #2e444e;bord
 <p><strong id="pinned"></strong> <span data-es="MiB de cuota reservada">MiB of pinned data</span></p></div>
 <button id="refresh" data-es="Actualizar">Refresh</button></main>
 <p data-es="Solo enlaces públicos del catálogo. La cuota incluye el espacio reservado por bloques. Las descargas personales se cuentan en cada dispositivo.">Public catalog links only. Pinned data includes space allocated in blocks. Personal download counts stay on each device.</p>
-<section><h2 data-es="Uso declarado">Reported usage</h2>
+<section><h2 data-es="En este navegador">On this browser</h2>
+<output id="localStats"></output></section>
+<section id="publicReports"><h2 data-es="Uso declarado">Reported usage</h2>
 <p data-es="Informes públicos voluntarios revisados en GitHub. Se cuenta el último por cuenta y plataforma. No mide usuarios únicos ni todas las descargas.">Reviewed voluntary public GitHub reports. Latest per account and platform. These figures do not represent unique users or all downloads.</p>
 <output id="usage" role="status"></output></section>
 <script type="module" src="network-ui.mjs"></script></html>
