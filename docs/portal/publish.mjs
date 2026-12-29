@@ -21,7 +21,7 @@ if(location.hostname==='127.0.0.1'){
  $('share').closest('details').querySelector('summary').dataset.i='Backup|Copia de seguridad';
 }
 render();
-$('lang').onclick=()=>{es=!es;render();displayProjects();if($('file').files[0]&&!metadata)$('file').onchange();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
+$('lang').onclick=()=>{es=!es;render();trialText();displayProjects();if($('file').files[0]&&!metadata)$('file').onchange();try{localStorage.setItem('boknex-language',t('en','es'))}catch{}};
 const say=(a,b)=>$('notice').textContent=t(a,b);
 $('openSia').onsubmit=e=>{
  e.preventDefault();
@@ -100,7 +100,7 @@ $('release').onsubmit=e=>{
    $('moreRelease').open=true;$('seq').focus();
    say('Increase the release number.','Aumenta el número de publicación.');return;
   }
-  metadata=m;$('history').hidden=true;$('choose').hidden=true;
+  metadata=m;$('trial').hidden=true;$('history').hidden=true;$('choose').hidden=true;
   for(const field of $('release').elements)field.disabled=true;
   $('picked').textContent=file.name+' · '+metadata.project+' · v'+metadata.version;
   $('selection').hidden=false;
@@ -114,7 +114,7 @@ $('editRelease').onclick=()=>{
  if(session||started||$('create').disabled||$('connect').disabled)return;
  clearBackup();$('password').value=$('pass').value=$('vault').value='';
  $('identity').hidden=$('selection').hidden=true;
- metadata=null;identity=null;
+ metadata=null;identity=null;$('trial').hidden=false;
  for(const field of $('release').elements)field.disabled=false;
  displayProjects();say('','');show('choose');$('project').focus();
 };
@@ -358,3 +358,41 @@ $('forget').onclick=()=>{
  if(!confirm(t('Clear local project history? This does not revoke shares.','¿Borrar historial local? Los enlaces seguirán activos.')))return;
  localStorage.removeItem('boknex-projects-v1');displayProjects();
 };
+
+import {rehearse} from './rehearse.mjs';
+let run=0,trialResult=null;
+function trialText(){
+ const r=trialResult;
+ if(!r)return;
+ $('trialStatus').textContent=r.name+' · '+amount(r.bytes)+'\n'+t('Signature verified. A changed release was rejected. Nothing was published.','Firma verificada. Se rechazó una versión modificada. No se publicó nada.');
+ $('trialHash').textContent=r.project+' · v'+r.version+' · SHA-256 '+r.sha256;
+}
+async function tryFile(input){
+ const current=++run;
+ trialResult=null;$('trialHash').textContent='';$('trialInfo').hidden=true;$('trialInfo').open=false;
+ const out=$('trialStatus');
+ out.textContent='';
+ if(!input)return;
+ if(/[.]boknex$/i.test(input.name.trim())){
+  out.textContent=t('Keep your access file private. Choose an app.','Guarda tu archivo de acceso en privado. Elige una app.');return;
+ }
+ try{
+  const result=await rehearse(input,n=>out.textContent=t('Checking ','Comprobando ')+n+'%',()=>{if(current!==run)throw Error()});
+  if(current!==run)return;
+  trialResult=result;trialText();$('trialInfo').hidden=false;
+ }catch{
+  if(current===run)out.textContent=t('Check the file name and size (1 byte to 20 GiB), or try a recent browser.','Revisa el nombre y tamaño (1 byte a 20 GiB) o usa un navegador reciente.');
+ }
+}
+$('sample').onclick=()=>{
+ $('trialFile').value='';
+ return tryFile(new File(['Boknex Studio local signing example\n'],'Example-1.0.0.txt'));
+};
+$('trialFile').onchange=()=>tryFile($('trialFile').files[0]);
+$('trial').ontoggle=()=>{
+ const trial=$('trial').open;
+ $('choose').hidden=trial||!!metadata;
+ if(!trial){run++;trialResult=null;$('trialFile').value='';$('trialHash').textContent='';$('trialStatus').textContent='';$('trialInfo').hidden=true}
+};
+$('leaveTrial').onclick=()=>{$('trial').open=false;history.replaceState(null,'',location.pathname)};
+if(new URLSearchParams(location.search).has('try'))$('trial').open=true;

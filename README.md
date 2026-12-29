@@ -92,7 +92,7 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-Download [Boknex Portable 1.0.13 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 9caad3bfc1bd388630771817ce30de810befb9a472ad882907c3457c3da0d4f5). The ZIP includes Studio, catalog, licenses and the signed 1.0.12 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
+Download [Boknex Portable 1.0.14 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 b76e7be0c9591c7dddd0ee765fcc55122f23790fb3cd40c1e7dbf912c40c35bd). The ZIP includes Studio, catalog, licenses and the signed 1.0.12 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
 ```sh
 node src/local-studio.mjs
@@ -114,7 +114,7 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 In Android 1.0.12, open Library. In the web catalog, stay on Explore. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
-Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.13 portable archive includes offline saving.
+Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.14 portable archive includes offline saving.
 
 ## Reproduce the portable release
 
@@ -134,6 +134,8 @@ Append a file path and its SHA-256 digest to the Java command for a real disk ro
 From a checkout with Node 24 and Chrome, run `node src/check-independent.mjs`. Set `CHROME_PATH` if Chrome is outside its standard Windows location. This uses a fresh temporary profile, blocks GitHub and jsDelivr in the test tab, opens Studio and checks both current catalog downloads via Sia (about 33 MB of payload). The final JSON compares verified browser counters with signed catalog sizes and reports pinned storage. Downloads stay in memory. This requires internet and sia.storage. It does not test a first install, publishing, Google Play, or external adoption.
 
 ### First release in Studio
+
+[Try Studio without an account](https://guillermopg89.github.io/boknex/portal/publish.html?try). Choose **Run sample** or check a file locally. Studio uses a temporary signing key, verifies the signature and checks that altered release details fail. This does not verify the author of an APK or publish anything. Run `node src/check-studio-trial.mjs` to reproduce the browser check.
 
 Choose your app file, check the suggested project and version, and choose a 24-hour link or your own 30-day catalog. New publishers download an encrypted .boknex file once. Keep the password separately and confirm the file is saved. To publish an update, choose **Use an existing access file**. Approve access on sia.storage and review quota and visibility before uploading.
 
