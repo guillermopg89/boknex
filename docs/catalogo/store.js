@@ -35,7 +35,22 @@ async function loadDownloads(bundle){
   return true;
  }catch{available=new Map();return false}
 }
+async function catalogTransfer(id,manifest,progress){
+ const [{resolveCurrent},{transfer},{browserBlocks},{loadSia},{record},bundle]=await Promise.all([
+  import('./reader-route.mjs'),import('./transfer.mjs'),import('./blocks.mjs'),import('../portal/sdk.mjs'),import('./activity.mjs'),siaIndex()
+ ]);
+ const source=bundle.sources.entries.find(e=>e.route.data.id===id);
+ if(!source)throw Error('Missing source');
+ const reader=await resolveCurrent({...bundle,route:source.route},localStorage,Date.now(),id);
+ if(reader.project!==manifest.project||reader.sequence!==manifest.sequence||reader.artifact.sha256!==manifest.artifact.sha256)throw Error('Changed release');
+ const cache=await browserBlocks().catch(()=>null);
+ const result=await transfer(reader,source.blocks,{load:loadSia,cache,report:done=>progress(Math.floor(done*100/reader.artifact.bytes)+'%')});
+ if(Date.now()>=reader.deadline)throw Error('Expired');
+ try{record(localStorage,result.bytes.length,result.reused)}catch{}
+ return result.bytes;
+}
 function attachDownload(detail,item,id){
+ const viaSia=!window.PrivateStage&&matchesSource(routes.get(id),item);
  const m=item.manifest,a=m.artifact;
  const box=create('div',''),info=create('small','v'+m.version+' · '+(a.bytes/1024).toFixed(1)+' KiB · '+(item.transport==='sia'?'Sia':'HTTPS'));
  box.style.padding='0 14px 8px';
@@ -45,7 +60,6 @@ function attachDownload(detail,item,id){
  if(last)btn.textContent=Number(last)<m.sequence?(spanish?'Actualizar':'Update'):translate('Descargar otra vez');
  btn.onclick=async()=>{
   if(downloading)return;
-  if(!window.PrivateStage&&matchesSource(routes.get(id),item)){location.assign('./reader-sia.html?app='+encodeURIComponent(id));return}
   if(refreshing){state.textContent=translate('Actualizando catálogo…');return}
   downloading=true;el('language').disabled=true;btn.disabled=true;state.textContent=translate('Comprobando versión…');
   try{
@@ -55,9 +69,9 @@ function attachDownload(detail,item,id){
     if(!receiver)throw Error();
     await receiver(item,base,progress);
    }else{
-    if(item.transport!=='https')throw Error();
+    if(!viaSia&&item.transport!=='https')throw Error();
     progress(translate('Descargando y verificando…'));
-    const data=await verifiedBytes(base,item);
+    const data=viaSia?await catalogTransfer(id,m,progress):await verifiedBytes(base,item);
     const link=document.createElement('a');link.download=a.name;
     link.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
@@ -83,7 +97,13 @@ function attachDownload(detail,item,id){
   note.append(' ',source);
  }
  box.append(info,note,btn,state);
- if(matchesSource(routes.get(id),item))info.textContent=info.textContent.replace('HTTPS','Sia');
+ if(viaSia){
+  info.textContent=info.textContent.replace('HTTPS','Sia');
+  const more=create('a',spanish?'Detalles':'Details');
+  more.href='./reader-sia.html?app='+encodeURIComponent(id);
+  more.style.cssText='color:#a3edcf;margin-left:10px';
+  info.append(more);
+ }else if(matchesSource(routes.get(id),item))info.textContent=info.textContent.replace('HTTPS','Sia');
  detail.append(box);
 }
 function artwork(a){
@@ -109,6 +129,7 @@ function display(){
  el('following').hidden=!mine;
  document.querySelector('.filters').hidden=mine;
  const items=data.apps.filter(a=>(mine&&(favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
+ if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('apps').replaceChildren();el('heading').textContent=mine?(spanish?'Favoritas y descargas':'Favorites & downloads'):filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
  el('count').textContent=items.length+' '+(items.length===1?translate('ficha'):translate('fichas'));
  el('appInfo').textContent=items.length?'':mine&&!q?(spanish?'Toca ☆ para guardar una app.':'Tap ☆ to save an app.'):filter==='updates'&&!q?translate('No quedan actualizaciones pendientes.'):filter==='stars'&&!q?translate('Abre una ficha y toca la estrella para guardarla.'):translate('No se han encontrado aplicaciones.');
