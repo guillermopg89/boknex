@@ -41,7 +41,7 @@ function render(){
   $('mine').append(button);
  }
  const rows=history();$('recent').replaceChildren();$('empty').hidden=!!rows.length||!!mine.length;
- $('clearRecent').hidden=!rows.length;
+ $('clearRecent').hidden=!rows.length&&!mine.some(a=>a.id.startsWith('saved:'));
  $('restore').textContent=rows.length?translate('Buscar actualizaciones'):(spanish?'Explorar aplicaciones':'Browse apps');
  $('recent').previousElementSibling.hidden=!rows.length;
  for(const x of rows){
@@ -65,7 +65,7 @@ window.addEventListener('catalog-ready',()=>{if(!$('libPage').hidden)render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('libPage').hidden)render()});
 $('homeTab').onclick=()=>show('home');$('libTab').onclick=()=>show('lib');
 $('restore').onclick=()=>{show('home');if(history().length)$('reload').click()};
-$('clearRecent').onclick=()=>{if(confirm(translate('¿Borrar solo el historial de descargas?'))){localStorage.removeItem('verified-summary');render()}};
+$('clearRecent').onclick=()=>{if(confirm(translate('¿Borrar solo el historial de descargas?'))){localStorage.removeItem('verified-summary');PrivateStage.clearSavedApps();render()}};
 let finish=null,notify=null;
 window.verifying=()=>{if(notify)notify(spanish?'Comprobando la copia guardada…':'Checking the saved copy…')};
 window.saved=code=>{if(finish)finish(code)};
@@ -88,7 +88,7 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.14';
+$('about').textContent='Boknex 1.0.15';
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';

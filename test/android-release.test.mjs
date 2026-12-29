@@ -58,13 +58,13 @@ test('credits include complete distribution notices on all entry points',async()
  }
 });
 
-test('Android 1.0.14 default signed download matches published digest',async()=>{
+test('Android 1.0.15 default signed download matches published digest',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.14.apk',base));
+ const file=await readFile(new URL('Boknex-1.0.15.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
- assert.equal(digest,'ca2396c05f4ec53429e2006c03166e61b024217bd3063dc3f5d8abce75f96294');
- assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.14.apk"'));
+ assert.equal(digest,'ec28890793d51f7b796b9f1e553c15987f7a93d2e1d85a4b52417a734fa191d7');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.15.apk"'));
 });
 
 import {download} from '../docs/android/download.mjs';
@@ -84,7 +84,7 @@ test('Sia Android package matches signed APK and publisher channel',async()=>{
  await assert.rejects(download(bad,()=>{},async function*(){yield bytes}));
 });
 
-test('My apps is restricted to the named packages and ignores arbitrary ids',async()=>{
+test('My apps restricts built-in packages and gates additional APKs by saved signer',async()=>{
  const manifest=await readFile(new URL('../android/AndroidManifest.xml',import.meta.url),'utf8');
  const java=await readFile(new URL('../android/Main.java',import.meta.url),'utf8');
  const expected=["com.caderazo.app","com.iptv.salon","com.iptv.salon.iptv","com.bobak.finanzas","com.guillermo.trinab","com.bobak.bobifly","com.bobak.remote"];
@@ -92,6 +92,10 @@ test('My apps is restricted to the named packages and ignores arbitrary ids',asy
  assert.deepEqual([...manifest.matchAll(/<package android:name="([^"]+)"/g)].map(m=>m[1]),expected);
  for(const id of expected)assert.ok(java.includes('case "'+id+'":'));
  assert.match(java,/default: return null;/);
- assert.doesNotMatch(java,/getInstalledPackages|getInstalledApplications/);
+ const saved=await readFile(new URL('../android/SavedApps.java',import.meta.url),'utf8');
+ assert.doesNotMatch(java+saved,/getInstalledPackages|getInstalledApplications|queryIntentActivities/);
+ assert.ok(java.includes('SavedApps.installed(Main.this,pkg)'));
+ assert.ok(saved.includes('expected.equals(certificateSet(current))'));
+ assert.ok(java.indexOf('SavedApps.remember(')>java.indexOf('VerifiedExport.save('));
  assert.ok(java.includes('case "guillermopg89/bobak-pro-releases": return "com.iptv.salon"'));
 });

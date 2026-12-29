@@ -1,7 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.boknex.android" android:versionCode="15" android:versionName="1.0.14">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.boknex.android" android:versionCode="16" android:versionName="1.0.15">
  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <queries>
+  <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
   <package android:name="com.caderazo.app"/>
   <package android:name="com.iptv.salon"/>
   <package android:name="com.iptv.salon.iptv"/>

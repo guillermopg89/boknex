@@ -115,6 +115,12 @@ export function myApps(){
   const name=PrivateStage.localName(id)||data.apps.find(a=>a.id===id)?.name;
   if(name)rows.push({name,id,installed});
  }
+ try{
+  for(const entry of JSON.parse(window.PrivateStage?.savedApps?.()||'[]')){
+   const id=entry.id==='com.iptv.salon'?'guillermopg89/bobak-pro-releases':entry.id;
+   if(!localIds.includes(id))rows.push({...entry,id:'saved:'+id});
+  }
+ }catch{}
  rows.sort((a,b)=>a.name.localeCompare(b.name));
  for(const a of data.apps)if(favorites.has(a.id)&&!rows.some(r=>r.id===a.id))rows.push({name:a.name,id:a.id});
  return rows;

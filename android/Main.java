@@ -75,6 +75,9 @@ public final class Main extends Activity {
   private volatile long expiry,expectedLength;
   private volatile String expectedDigest;
   private boolean waitingForDestination;
+  private boolean savingApk;
+  @JavascriptInterface public String savedApps(){return SavedApps.entries(Main.this);}
+  @JavascriptInterface public void clearSavedApps(){SavedApps.clear(Main.this);}
   private boolean isSiaPage(String url){
    String prefix=BASE+"reader-sia.html?app=";
    if(!url.startsWith(prefix))return false;
@@ -83,6 +86,10 @@ public final class Main extends Activity {
   }
   private String knownPackage(String id){
    if(id==null)return null;
+   if(id.startsWith("saved:")){
+    String pkg=id.substring(6);
+    return SavedApps.installed(Main.this,pkg)!=null?pkg:null;
+   }
    switch(id){
     case "guillermopg89/bobak-pro-releases": return "com.iptv.salon";
     case "com.caderazo.app":
@@ -170,6 +177,7 @@ public final class Main extends Activity {
    return "application/octet-stream";
   }
   private void chooseDestination(String name){
+   savingApk=name.toLowerCase(Locale.ROOT).endsWith(".apk");
     runOnUiThread(()->{
      if(!fresh()){complete(0);return;}
      try{waitingForDestination=true;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mimeFor(name)).putExtra(Intent.EXTRA_TITLE,name),7);}
@@ -214,6 +222,7 @@ public final class Main extends Activity {
        public InputStream openRead() throws IOException{return getContentResolver().openInputStream(uri);}
       },expectedLength,expectedDigest,Gateway.this::fresh);
      }
+     if(savingApk)SavedApps.remember(Main.this,staged);
      complete(1);
     }catch(Exception e){complete(-2);}
    }).start();
