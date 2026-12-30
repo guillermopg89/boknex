@@ -135,6 +135,32 @@ function artwork(a){
  icon.innerHTML='<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+paths[type]+'</svg>';
  return icon;
 }
+let collection='all';
+const originalSearch=el('findApp').placeholder;
+function libraryFilters(mine,downloaded){
+ const group=el('libraryFilters');
+ const search=el('findApp');
+ search.placeholder=mine?(spanish?'Buscar en mis apps':'Search my apps'):originalSearch;
+ search.setAttribute('aria-label',search.placeholder);
+ if(!mine){group.hidden=true;collection='all';return}
+ const counts={saved:0,stars:0,all:0};
+ for(const app of data.apps){
+  const saved=downloaded(app),star=favorites.has(app.id);
+  if(saved)counts.saved++;
+  if(star)counts.stars++;
+  if(saved||star)counts.all++;
+ }
+ group.hidden=!counts.all;
+ if(!counts[collection])collection='all';
+ const labels=spanish?['Todas','Descargas','Favoritas']:['All','Downloads','Favorites'];
+ for(const [i,b] of [...group.children].entries()){
+  const key=b.dataset.collection;
+  b.textContent=labels[i]+' '+counts[key];
+  b.disabled=!counts[key];
+  b.setAttribute('aria-pressed',String(key===collection));
+  b.onclick=()=>{collection=key;opened='';display()};
+ }
+}
 function display(){
  const q=clean(el('findApp').value.trim());
  const words=q.split(/\s+/).filter(Boolean);
@@ -143,11 +169,11 @@ function display(){
  const mine=filter==='mine';
  const downloaded=a=>{const m=available.get(a.id)?.manifest;return !!m&&!!savedSequence(localStorage,m.project)};
  el('following').hidden=!mine;
- document.querySelector('.filters').hidden=mine;
- const items=data.apps.filter(a=>(mine&&(favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
+ document.querySelector('.filters').hidden=mine;libraryFilters(mine,downloaded);
+ const items=data.apps.filter(a=>(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
  if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('heading').parentElement.hidden=!q&&filter!=='updates';
- el('apps').replaceChildren();el('heading').textContent=mine?(spanish?'Favoritas y descargas':'Favorites & downloads'):filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
+ el('apps').replaceChildren();el('heading').textContent=mine?translate('Resultados'):filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
  el('count').textContent=items.length+' '+(items.length===1?translate('ficha'):translate('fichas'));
  el('appInfo').textContent=items.length?'':mine&&!q?(spanish?'Toca ☆ para guardar una app.':'Tap ☆ to save an app.'):filter==='updates'&&!q?translate('No quedan actualizaciones pendientes.'):filter==='stars'&&!q?translate('Abre una ficha y toca la estrella para guardarla.'):translate('No se han encontrado aplicaciones.');
  if(!items.length&&(q||filter!=='all')){
@@ -168,7 +194,7 @@ function display(){
    const label=create('small',source+' · v'+version+' · '+size);
    label.style.color='#87e3bf';name.append(label);
   }
-  if(mine&&downloaded(a))name.append(create('small',spanish?'Descargada':'Downloaded'));
+  if(mine&&collection!=='saved'&&downloaded(a))name.append(create('small',spanish?'Descargada':'Downloaded'));
   if(pending.includes(a.id)){
    const tag=create('small',translate('Actualización disponible'));
    tag.className='updateLabel';tag.style.color='#87e3bf';name.append(tag);

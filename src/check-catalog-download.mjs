@@ -54,6 +54,15 @@ const result=await check('catalogo/',`(async()=>{
  if(digest!==expected||!m||m.artifact.bytes!==saved.size||localStorage.getItem('saved-release:'+m.project)!==String(m.sequence))throw Error('Download mismatch');
  tap('mine');
  if(q('#apps summary')?.dataset.app!==id||document.documentElement.scrollWidth>360)throw Error('My apps');
+ const group=q('#libraryFilters');
+ if(group.hidden||!group.children[1].textContent.includes('Downloads'))throw Error('Missing library filters');
+ q('#apps .star').click();group.children[2].click();
+ if(q('#apps summary')?.dataset.app!==id||group.children[2].getAttribute('aria-pressed')!=='true')throw Error('Favorite filter');
+ q('#apps .star').click();
+ if(group.children[0].getAttribute('aria-pressed')!=='true'||!group.children[2].disabled)throw Error('Empty favorites');
+ group.children[1].click();
+ if(q('#apps summary')?.dataset.app!==id||document.documentElement.scrollWidth>360)throw Error('Saved filter');
+ tap('all');if(!group.hidden)throw Error('Explore reset');
  return [m.project,saved.size,digest];
 })()`);
 console.log(result);

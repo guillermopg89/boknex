@@ -28,12 +28,23 @@
 #apps summary span{line-height:1.28}
 #apps summary small{line-height:1.35}
 @media(max-width:380px){main{padding-inline:12px}#apps article summary{gap:8px;padding-left:9px!important}}
+#homePage .filters button,#reload{min-height:44px}
+#libraryFilters{display:grid;grid-template-columns:auto 1fr 1fr;gap:5px}
+#libraryFilters button{font-size:clamp(12px,3.55vw,14px);padding:4px 6px;min-width:0;white-space:normal}
+#libraryFilters button:disabled{color:#91a7b6;opacity:1}
+#homePage .search:focus-within{border-color:#8ae5c5;box-shadow:0 0 0 2px #8ae5c523}
+#homePage .search input{min-height:46px}
+#homePage .switch{gap:4px;background:#121e2a;padding:4px;border-radius:15px}
+#homePage .switch button{flex:1;background:transparent;border:none;border-radius:11px;font-size:15px}
+#homePage .switch button[aria-pressed=true]{background:#24433f;color:#b1f5dc}
+#homePage .switch button:focus-visible,#homePage .filters button:focus-visible{outline:2px solid #a3edcf}
 </style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><a href="../portal/publish.html">Publicar</a><button type="button" id="language">Español</button></header>
 <section id="homePage">
 <div class="line"><div class="switch"><button data-filter="all" aria-pressed="true">Explorar</button><button data-filter="mine" aria-pressed="false">Mis apps</button></div></div>
 <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="findApp" type="search" placeholder="Buscar app o desarrollador" aria-label="Buscar app o desarrollador"></div>
 <div class="filters"><button data-filter="play">Android</button><button data-filter="github">Ordenador</button><button data-filter="stars">Favoritas</button></div>
 
+<div id="libraryFilters" class="filters" hidden><button data-collection="all"></button><button data-collection="saved"></button><button data-collection="stars"></button></div>
 <button type="button" id="pendingUpdates" hidden></button>
 <div class="line" id="results"><h2 id="heading">Aplicaciones</h2><small id="count"></small></div>
 <div id="apps"></div><p id="appInfo" role="status"></p>
