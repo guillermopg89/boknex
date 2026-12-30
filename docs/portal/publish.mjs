@@ -1,3 +1,5 @@
+import {actions,saveChannel,clearChannels} from './dashboard.mjs';
+import {releaseTrack,releaseTrackProject} from './manifest-schema.mjs';
 import {publishSia,channelParts} from './sia-channel.mjs';
 import {onApprovalReturn} from './approval.mjs';
 import {uploadStore} from './upload-checkpoint.mjs';
@@ -58,8 +60,19 @@ function plan(file){
 }
 $('seq').oninvalid=()=>{$('moreRelease').open=true};
 const edited=new Set();
-let attachment;
+let attachment,publicUpdate;
+$('track').onchange=()=>{
+ const id=$('project');
+ try{id.value=releaseTrackProject(id.value.replace(/--beta$/,''),$('track').value)}
+ catch{$('track').value=releaseTrack(id.value);$('releaseEdit').open=true;id.focus();return}
+ edited.delete('seq');
+ id.dispatchEvent(new Event('input'));id.dispatchEvent(new Event('change'));
+ const prior=recent().find(r=>r.project===id.value);
+ $('seq').value=(prior?.sequence||0)+1;
+ summarize();
+};
 function summarize(){
+ $('track').value=releaseTrack($('project').value);
  const project=$('project').value,version=$('version').value;
  $('releaseSummary').textContent=(project||t('Project name','Nombre del proyecto'))+(version?' · v'+version:'');
 }
@@ -92,14 +105,15 @@ $('project').addEventListener('change',()=>{
 });
 for(const id of ['project','version','seq'])$(id).addEventListener('input',()=>edited.add(id));
 $('file').addEventListener('cancel',()=>{
- if(!metadata&&!$('file').files.length){edited.clear();$('releaseEdit').hidden=true}
+ if(!metadata&&!$('file').files.length){publicUpdate=null;edited.clear();$('releaseEdit').hidden=true}
 });
 $('file').onchange=()=>{
  const chosen=$('file').files[0];
  if(chosen!==attachment){
   if(attachment){edited.clear();file=null}
-  attachment=chosen;
-  $('shareMode').value='link';
+  attachment=chosen;$('notes').value='';
+  $('shareMode').value=chosen&&publicUpdate&&publicUpdate===$('project').value?'catalog':'link';
+  publicUpdate=null;
   $('releaseEdit').open=$('moreRelease').open=false;
   say('','');
  }
@@ -147,6 +161,11 @@ $('release').onsubmit=e=>{
   if(!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(m.version)){
    $('releaseEdit').open=true;$('version').focus();say('Use a version like 1.2.0.','Usa una versión como 1.2.0.');return;
   }
+  const notes=$('notes').value.trim();
+  if(new TextEncoder().encode(notes).length>1024){
+   $('releaseEdit').open=$('moreRelease').open=true;$('notes').focus();say('Shorten release notes (1024 bytes).','Acorta las novedades (1024 bytes).');return;
+  }
+  if(notes)Object.assign(m,{schema:2,details:{notes,platform:'any',architecture:'any'}});
   normalizeManifest({...m,artifact:{name:file.name,bytes:file.size,sha256:'0'.repeat(64),sharingSeed:'0'.repeat(64),objectId:'pending',indexer:'https://sia.storage'}});
   if(recent().some(r=>r.project===m.project&&m.sequence<=r.sequence)){
    $('releaseEdit').open=$('moreRelease').open=true;$('seq').focus();
@@ -338,6 +357,7 @@ $('publish').onclick=async()=>{
    out.textContent=t('Verifying your Sia catalog…','Verificando tu catálogo de Sia…');
    try{
     const path=await publishSia({account,lib:session.sdk,pkg:{schema:1,envelope,publicPem},store:localStorage});
+    try{saveChannel(localStorage,envelope.manifest,publicPem,path)}catch{}
     $('copyPrivate').hidden=true;
     const link=ref=>async()=>{
      const url=location.hostname==='127.0.0.1'?'#sia='+ref:new URL('./receive.html#sia='+ref,location.href).href;
@@ -436,15 +456,17 @@ function displayProjects(){
    if(metadata)return;
    edited.clear();edited.add('project');$('shareMode').value='link';$('estimate').hidden=true;$('project').value=row.project;$('seq').value=row.sequence+1;
    $('version').value=nextVersion(row.version);
-   $('file').value='';$('file').onchange();$('plan').textContent='';$('continueFile').disabled=true;$('history').open=false;$('file').focus();$('file').click();
+   $('file').value='';$('file').onchange();$('plan').textContent='';$('continueFile').disabled=true;$('history').open=false;publicUpdate=btn.dataset.publicProject;$('file').focus();$('file').click();
   };
-  list.append(btn);
+  const card=document.createElement('article');
+  btn.textContent=t('Update ','Actualizar ')+btn.textContent;
+  card.append(btn);list.append(card);actions(card,row,t);
  }
 }
 displayProjects();
 $('forget').onclick=()=>{
  if(!confirm(t('Clear local project history? This does not revoke shares.','¿Borrar historial local? Los enlaces seguirán activos.')))return;
- localStorage.removeItem('boknex-projects-v1');displayProjects();
+ clearChannels(localStorage);localStorage.removeItem('boknex-projects-v1');displayProjects();
 };
 
 import {rehearse} from './rehearse.mjs';

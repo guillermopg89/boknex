@@ -10,12 +10,12 @@ const {manifest:m}=await inspectPackage(release);
 const apk='docs/android/'+m.artifact.name;
 const digest=b=>createHash('sha256').update(b).digest('hex');
 if(m.project!=='boknex-android-release'||m.artifact.name!=='Boknex-'+m.version+'.apk'||digest(fs.readFileSync(apk))!==m.artifact.sha256)throw Error('Wrong Android release');
-const portableVersion='1.0.23';
+const portableVersion='1.0.24';
 const output=resolve(process.argv[2]||'Boknex-Portable-'+portableVersion+'.zip');
 if(fs.existsSync(output))throw Error('Archive already exists');
 const tmp=fs.mkdtempSync(join(tmpdir(),'boknex-'));
 try{
- const paths=execFileSync('git',['ls-files','-z','docs/portal','docs/catalogo','docs/android','docs/licenses.txt','docs/built-on-sia.png','src/local-studio.mjs','LICENSE'],{encoding:'utf8'}).split('\0').filter(Boolean);
+ const paths=execFileSync('git',['ls-files','-z','docs/portal','docs/catalogo','docs/android','docs/licenses.txt','docs/built-on-sia.png','src/local-studio.mjs','src/boknex.mjs','PUBLISH.md','LICENSE'],{encoding:'utf8'}).split('\0').filter(Boolean);
  for(const p of paths){
   if(p.startsWith('docs/catalogo/')&&!/^docs\/catalogo\/[\w-]+\.(?:html|mjs|js)$/.test(p))continue;
   if(p.endsWith('.apk')&&p!==apk||p==='docs/portal/portable.mjs')continue;

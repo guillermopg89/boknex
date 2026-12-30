@@ -1,0 +1,57 @@
+# Ship a signed update
+
+In [Studio](https://guillermopg89.github.io/boknex/portal/publish.html), choose the file, select **My public catalog**, and confirm the storage estimate. Under Advanced, choose Beta for a separate feed or add release notes. Beta is public too. For a test outside the catalog use the default 24-hour link. Anyone with that link can read the file.
+
+In **My apps**, choose Update and select the new file. Keep the same signing vault, Sia account, project and channel. Choose public catalog again to refresh the shared link. Each publication uses storage and gives the new file 30 days. Older objects may still use space. An expired file cannot be downloaded until a newer valid release is published. There is no automatic renewal.
+
+## Terminal
+
+From this checkout with Node 24, preview locally without an account.
+
+```sh
+node src/boknex.mjs publish app-1.0.0.apk
+```
+
+For a real public release install the native adapter with `npm install --no-save --package-lock=false @siafoundation/sia-storage@0.2.0`. Use a trusted machine with an existing Sia application account. Set BOKNEX_APP_ID and BOKNEX_APP_KEY to the account's hex application ID and key, BOKNEX_VAULT to the path of the encrypted Studio .boknex file and BOKNEX_PASSWORD to its password. Keep them outside version control and logs. A vault alone does not configure the native Sia account.
+
+```sh
+node src/boknex.mjs publish app.apk --version 1.0.1 --notes "Fix offline mode" --confirm --max-mib 80
+```
+
+Use `--project app` to keep an ID when filenames change, or `--track beta` for app--beta. The CLI reads the latest signed sequence before uploading. Run only one job per channel at once. The MiB cap limits estimated logical storage per run, not billing. No plan is purchased. Check account usage after a failed upload before retrying.
+
+Share the returned #sia= code in Portable or append it to the URL of your trusted portal/receive.html. The code grants public catalog read access. The channel works without GitHub.
+
+### Optional CI
+
+On a trusted runner with the checkout, adapter, APK and secrets already provisioned, the same command works as a manual GitHub Actions step. Restrict it to protected releases. Never expose publishing credentials to pull requests.
+
+```yaml
+- name: Publish signed release
+  if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+  run: node src/boknex.mjs publish app.apk --project app --version "$VERSION" --confirm --max-mib 80
+  env:
+    VERSION: ${{ inputs.version }}
+    BOKNEX_APP_ID: ${{ secrets.BOKNEX_APP_ID }}
+    BOKNEX_APP_KEY: ${{ secrets.BOKNEX_APP_KEY }}
+    BOKNEX_VAULT: ${{ secrets.BOKNEX_VAULT_PATH }}
+    BOKNEX_PASSWORD: ${{ secrets.BOKNEX_PASSWORD }}
+```
+
+## Web integration
+
+Serve docs/portal and docs/catalogo together. Pin the channel from a trusted source in your app. Supply the currently installed release number, not the version string.
+
+```js
+import {checkUpdate} from './portal/updates.mjs';
+const update = await checkUpdate(channel.slice(5), installedSequence);
+if (update.available) {
+  button.textContent = 'Download ' + update.version;
+  button.onclick = async () => {
+    const {blob, reused} = await update.download();
+    // Hand the verified Blob to your save UI. reused counts local bytes.
+  };
+}
+```
+
+For files over 128 MiB pass a File System Access handle to download({handle}). This streams to disk and returns a null blob. No installation runs automatically. On supported browsers, public releases over 1 MiB and up to 128 MiB can reuse verified 1 MiB blocks. If a signed map or cache is unavailable the client verifies a full download. My apps counts successful verification on this browser only, including repeat downloads. There is no visitor tracking or global download total.

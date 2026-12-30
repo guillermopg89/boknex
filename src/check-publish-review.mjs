@@ -56,7 +56,7 @@ const flow=await check('portal/publish.html',`(async()=>{
  const g=id=>document.getElementById(id), d=new DataTransfer();
  d.items.add(new File(['hello'],'Mi Aplicación 1.2.3.apk'));
  g('dropZone').dispatchEvent(new DragEvent('drop',{dataTransfer:d}));
- g('continueFile').click();
+ g('notes').value='Fix offline mode';g('continueFile').click();
  if(!g('first').open||g('returning').open||g('identity').hidden)throw Error('first step');
  HTMLAnchorElement.prototype.click=function(){window.lastName=this.download};
  g('pass').value='short';await g('create').onclick();
@@ -90,6 +90,7 @@ const flow=await check('portal/publish.html',`(async()=>{
  const {decodePackage,inspectPackage}=await import('./receive.mjs');
  const pkg=decodePackage(g('manualCopy').value.split('=')[1]);
  const {manifest}=await inspectPackage(pkg);
+ if(manifest.details?.notes!=='Fix offline mode')throw Error('Missing signed notes');
  if(!g('publishedFile').textContent.includes(manifest.artifact.name)||g('publishedUntil').dateTime!==manifest.expiresAt||!g('publishedUntil').textContent)throw Error('Wrong receipt');
  const date=g('publishedUntil').textContent;g('lang').click();
  if(date===g('publishedUntil').textContent||document.documentElement.scrollWidth>360||!g('share').hidden)throw Error('Receipt layout');

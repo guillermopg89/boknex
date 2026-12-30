@@ -110,6 +110,10 @@ export async function publishArtifact({includeListing=false,lib,account,file,met
     object=checkpoint?await uploadParts({lib,account,file,options,store,id:checkpoint,step:LOGICAL_SLAB_BYTES,progress:onProgress,confirmResume}):await account.upload(new lib.PinnedObject(),file.stream(),options);
     const uploadMs=Math.round(clock()-uploadStart);
     if(Number(object.size())!==file.size)throw Error('Uploaded size mismatch');
+    if(includeListing&&file.size>1048576&&file.size<=MAX_BYTES&&object.updateMetadata){
+      const {makeMap}=await import('./delta.mjs');
+      object.updateMetadata(await makeMap(file,digest,signer));
+    }
     const pinStart=clock();
     await account.pinObject(object);pinned=true;
     if(checkpoint)await store.remove(checkpoint).catch(()=>{});

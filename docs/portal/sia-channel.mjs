@@ -102,3 +102,13 @@ export async function publishSia({account,lib,pkg,store,load=loadSia}){
   throw e;
  }finally{obj?.free?.();client?.free?.();key?.free?.()}
 }
+
+export async function priorRelease(account,pin,project,load=loadSia){
+ const key=await ownerKey(account,'Boknex catalog v1 '+pin);
+ if(!key)return;
+ let client;
+ try{
+  client=await (await load()).SharedSdk.connect(endpoint,key.seed());
+  return (await catalog(client,pin)).get(project)?.manifest;
+ }finally{client?.free?.();key.free?.()}
+}

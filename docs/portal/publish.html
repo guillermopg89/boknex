@@ -21,17 +21,17 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 #cost{margin:4px 0 12px}
 #space{font-size:14px}
 #release #continueFile{min-height:48px}
-</style>
+#mine article{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:12px;border:1px solid #354b52;border-radius:12px}#mine article button{margin:0;padding:8px 12px;width:auto;font-size:14px}#mine article button:first-child{color:#10232a;background:#a3edcf}#mine small,#mine details{width:100%;overflow-wrap:anywhere}#mine details{font-size:13px}#track,#notes{width:100%;padding:10px;background:#101b25;color:#eff9ff;border:1px solid #405461;border-radius:10px;font:inherit}</style>
 <header><a href="../catalogo/">‹ Boknex</a><button id="lang"></button></header>
 <h1 data-i="Publish an app|Publicar una app"></h1>
 
 <section id="choose">
-<details id="history" hidden><summary data-i="Update an app|Actualizar una app"></summary>
+<details id="history" hidden><summary data-i="My apps|Mis apps"></summary>
 
 <div id="mine"></div><button id="forget" data-i="Clear local history|Borrar historial local"></button></details>
 <form id="release"><div id="attachment"><label id="dropZone" style="display:block;border:1px dashed #56877c;border-radius:14px;padding:14px"><span data-i="Choose or drop a file|Elige o arrastra un archivo"></span><small data-i="Up to 20 GiB|Máx. 20 GiB"></small><input id="file" type="file" required></label><button type="button" id="removeFile" hidden aria-label="Remove file">×</button></div>
 <details id="releaseEdit" hidden><summary><span id="releaseSummary" aria-live="polite"></span> <span data-i="Edit|Editar"></span></summary>
-<div id="releaseFields"><label><span data-i="Project|Proyecto"></span><input id="project" autocapitalize="none" spellcheck="false" placeholder="my-app" pattern="[a-z0-9][a-z0-9\-]{0,62}" required></label><label><span data-i="Version|Versión"></span><input id="version" autocapitalize="none" spellcheck="false" value="1.0.0" placeholder="1.0.0" required maxlength="64"></label><details id="moreRelease"><summary data-i="Advanced|Avanzado"></summary><label><span data-i="Release number|N.º de publicación"></span><input id="seq" type="number" value="1" min="1" required></label></details></div></details>
+<div id="releaseFields"><label><span data-i="Project|Proyecto"></span><input id="project" autocapitalize="none" spellcheck="false" placeholder="my-app" pattern="[a-z0-9][a-z0-9\-]{0,62}" required></label><label><span data-i="Version|Versión"></span><input id="version" autocapitalize="none" spellcheck="false" value="1.0.0" placeholder="1.0.0" required maxlength="64"></label><details id="moreRelease"><summary data-i="Advanced|Avanzado"></summary><label><span data-i="Channel|Canal"></span><select id="track"><option value="stable" data-i="Stable|Estable"></option><option value="beta">Beta</option></select></label><label><span data-i="Release notes|Novedades"></span><textarea rows="2" id="notes" maxlength="1024"></textarea></label><label><span data-i="Release number|N.º de publicación"></span><input id="seq" type="number" value="1" min="1" required></label></details></div></details>
 
 <div id="estimate" hidden><output id="publicName" hidden></output>
 <label id="audience"><span data-i="Access|Acceso"></span><select id="shareMode" style="width:100%;padding:12px;border-radius:12px;background:#101b25;color:#eff9ff;border:1px solid #405461;font:inherit"><option value="link" data-i="Anyone with the link · 24 h|Quien tenga el enlace · 24 h"></option><option value="catalog" data-i="My public catalog · 30 days|Mi catálogo público · 30 días"></option></select></label><details id="cost"><summary id="space"></summary><output id="plan"></output>

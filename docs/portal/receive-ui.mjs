@@ -1,3 +1,4 @@
+import {downloadUpdate} from './updates.mjs';
 import {resolveSia,channelParts} from './sia-channel.mjs';
 import {resolveChannel} from './channel.mjs';
 import {decodePackage,inspectPackage,receivePackage,memoryLimit} from './receive.mjs';
@@ -18,6 +19,8 @@ function display(){
  if(!checked)return;
  const m=checked.manifest,a=m.artifact,large=a.bytes>memoryLimit;
  $('name').textContent=a.name;
+ $('notes').textContent=m.details?.notes||'';
+ $('notes').hidden=!$('notes').textContent;
  $('info').textContent='v'+m.version+' · '+(a.bytes>=1048576?(a.bytes/1048576).toFixed(1)+' MiB':Math.ceil(a.bytes/1024)+' KiB');
  $('get').textContent=busy?t('Downloading…','Descargando…'):t('Download via Sia','Descargar por Sia');
  $('warning').textContent=portable?t('Studio, catalog and Android APK. On a computer, unzip and run node src/local-studio.mjs with Node 24.','Studio, catálogo y APK de Android. En el ordenador, descomprime y ejecuta node src/local-studio.mjs con Node 24.'):t('Only download if you trust the sender. Anyone with this link can access the file.','Descarga solo si confías en el remitente. Quien tenga el enlace podrá acceder al archivo.');
@@ -39,15 +42,17 @@ $('get').onclick=async()=>{
  busy=true;message=['Connecting to Sia…','Conectando con Sia…'];display();
  try{
   const handle=a.bytes>memoryLimit?await window.showSaveFilePicker({suggestedName:a.name}):null;
-  const blob=await receivePackage(pkg,{handle,progress:(n,total)=>{
+  const options={handle,progress:(n,total)=>{
    $('progress').hidden=false;$('progress').value=100*n/total;
    message=[Math.floor(100*n/total)+'%',Math.floor(100*n/total)+'%'];display();
-  }});
+  }};
+  const {blob,reused}=sia?await downloadUpdate(pkg,{...options,pin:checked.fingerprint,store:localStorage}):{blob:await receivePackage(pkg,options),reused:0};
   if(blob){
    const el=document.createElement('a');el.download=a.name;el.href=URL.createObjectURL(blob);
    el.click();setTimeout(()=>URL.revokeObjectURL(el.href),60000);
   }
   message=blob?['File verified. Check your downloads.','Archivo verificado. Revisa tus descargas.']:['Verified and saved.','Verificado y guardado.'];
+  if(reused)message=message.map((s,i)=>s+' '+(reused/1048576).toFixed(2)+(i?' MiB reutilizados.':' MiB reused.'));
  }catch(e){message=e.name==='AbortError'?['Cancelled.','Cancelado.']:['Could not verify the file. Retry or request a new link.','No se pudo verificar el archivo. Reintenta o pide otro enlace.']}
  finally{busy=false;$('progress').hidden=true;display()}
 };
@@ -70,7 +75,7 @@ try{
    }
   }
  }else if(channel)({pkg,checked}=await resolveChannel(channel,localStorage));
- else{pkg=decodePackage(portable?'eyJzY2hlbWEiOjEsImVudmVsb3BlIjp7Im1hbmlmZXN0Ijp7InNjaGVtYSI6MSwicHJvamVjdCI6ImJva25leC1wb3J0YWJsZSIsInZlcnNpb24iOiIxLjAuMjMiLCJzZXF1ZW5jZSI6MTQsImV4cGlyZXNBdCI6IjIwMjctMDYtMjRUMTI6MDA6MDAuMDAwWiIsImFydGlmYWN0Ijp7Im5hbWUiOiJCb2tuZXgtUG9ydGFibGUtMS4wLjIzLnppcCIsImJ5dGVzIjoxOTgxNjkwLCJzaGEyNTYiOiIyNmUzMmE1ZTU2MjlkZDlkNmFkZWRiMzFlY2JjMWI1OGE2ZWVhYTBlODhmYjY2YTUwOWI3MDczMjQ5OGFlMTUzIiwiaW5kZXhlciI6Imh0dHBzOi8vc2lhLnN0b3JhZ2UiLCJvYmplY3RJZCI6ImI4ZmY5NWM4NmY1MDQ2NjhlMWQ2ZTUxZGQxNmZiZGUyOTUwMmFmOWI1NzU0YmY1MGRkYmY0Mjk2NDQ1MTk0MzYiLCJzaGFyaW5nU2VlZCI6ImE0MDM1MWNmNTQ4OTE3NzdlYzkzNjMyYzk4ZTJmNDQwMmFlMmFmYjRkYzYyNjRkM2NhMzNjZTk3ZDIzMThiMGEifX0sInNpZ25hdHVyZSI6ImI4ODAwNzM5YzE4YzI0MDAwNWUzMTkzZTA0NGI0MjhiY2I1NGM4Y2Y3NDc1OWRhNWU0N2IzMTZlMzRlMWM3ZWRiMTJjMWZkYmZjMjNhYTAxZmQ2YTBhOWEwZmE2OTY4ODFjMDM5MTEyMzNiZTZjYWUzYjViOWRiNGJjY2Q1ZjBmIn0sInB1YmxpY1BlbSI6Ii0tLS0tQkVHSU4gUFVCTElDIEtFWS0tLS0tXG5NQ293QlFZREsyVndBeUVBM2NMcTk1WHZBL2V1TDFzeXorMGthdXFWK0w0Z214MGpiVkxCQjhGdGxGVT1cbi0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLVxuIn0':code);checked=await inspectPackage(pkg)}
+ else{pkg=decodePackage(portable?'eyJzY2hlbWEiOjEsImVudmVsb3BlIjp7Im1hbmlmZXN0Ijp7InNjaGVtYSI6MSwicHJvamVjdCI6ImJva25leC1wb3J0YWJsZSIsInZlcnNpb24iOiIxLjAuMjQiLCJzZXF1ZW5jZSI6MTUsImV4cGlyZXNBdCI6IjIwMjctMDYtMjRUMTI6MDA6MDAuMDAwWiIsImFydGlmYWN0Ijp7Im5hbWUiOiJCb2tuZXgtUG9ydGFibGUtMS4wLjI0LnppcCIsImJ5dGVzIjoxOTkxMDI5LCJzaGEyNTYiOiIwZWIxYTNhYjAyYzM3ZDgyYWJlOWEzYzE3MzhmZTlmMzI0NGIwYjgzZjg3N2I5OWY5NWI1ZGQ5NGY5YzVjMDExIiwiaW5kZXhlciI6Imh0dHBzOi8vc2lhLnN0b3JhZ2UiLCJvYmplY3RJZCI6IjgzZTk3NWZjOGQ0NWQwNzY5N2U5ZjQ0ZGU5MmFmNWJiZjI3NTAwYWZiNTNjYjg4NDVhODVkYTYxNTM3YTQ5MGQiLCJzaGFyaW5nU2VlZCI6IjEzMTMyYmJiMjU5MjE1ZWY4M2NkYzdlZjM0MzMzNmQ0NzI2YWZhMTllNjU3YWI0M2Y1NGE1NWU2YWM3ZTUyYzgifX0sInNpZ25hdHVyZSI6ImI4ZDc5YTM0YTJkODFkOWI0YTZmMWZkZTVmMTk2ZDVlZDMxNTQwYjEyMTYwNmI5YmM1MjA4MjBkMWQ2OTBhMjc0Y2QxZGE1ZDE1MjI2MzllMjQzM2YxZjg2MDc1NGJjYWJmYjQxOGFkOWNjNGUyZDBkZmQ5YjI3Y2Q1ZWMwOTAwIn0sInB1YmxpY1BlbSI6Ii0tLS0tQkVHSU4gUFVCTElDIEtFWS0tLS0tXG5NQ293QlFZREsyVndBeUVBM2NMcTk1WHZBL2V1TDFzeXorMGthdXFWK0w0Z214MGpiVkxCQjhGdGxGVT1cbi0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLVxuIn0':code);checked=await inspectPackage(pkg)}
  message=['',''];
 }catch{message=(channel||sia)?['No verified release available. Retry or contact the publisher.','No hay una versión verificable. Reintenta o contacta con el autor.']:['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
 display();
