@@ -1,6 +1,6 @@
 import {prepareSia} from './sia.mjs';
 import {record,activity,reset} from './activity.mjs';
-import {registerReceiver,openRecent,myApps,displayName} from './store.mjs';
+import {refresh,registerReceiver,openRecent,myApps,displayName} from './store.mjs';
 import {translate,spanish} from './language.mjs';
 const $=id=>document.getElementById(id);
 function history(){
@@ -64,7 +64,20 @@ function show(page){
 window.addEventListener('catalog-ready',()=>{if(!$('libPage').hidden)render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('libPage').hidden)render()});
 $('homeTab').onclick=()=>show('home');$('libTab').onclick=()=>show('lib');
-$('restore').onclick=()=>{show('home');if(history().length)$('reload').click()};
+$('restore').onclick=async()=>{
+ if(!history().length){show('home');return}
+ const status=$('updateResult'),view=$('viewUpdates');
+ $('restore').disabled=true;view.hidden=true;
+ status.textContent=spanish?'Comprobando…':'Checking…';
+ try{
+  const ids=await refresh(true);
+  if(!ids){status.textContent=spanish?'No se pudo comprobar. Inténtalo de nuevo.':'Could not check. Try again.';return}
+  status.textContent=ids.length?'':(spanish?'Tus descargas de Boknex están al día.':'Your Boknex downloads are up to date.');
+  view.hidden=!ids.length;view.textContent=$('pendingUpdates').textContent;
+ }finally{$('restore').disabled=false}
+};
+$('viewUpdates').onclick=()=>{show('home');$('pendingUpdates').click()};
+
 $('clearRecent').onclick=()=>{if(confirm(translate('¿Borrar solo el historial de descargas?'))){localStorage.removeItem('verified-summary');PrivateStage.clearSavedApps();render()}};
 let finish=null,notify=null;
 window.verifying=()=>{if(notify)notify(spanish?'Comprobando la copia guardada…':'Checking the saved copy…')};

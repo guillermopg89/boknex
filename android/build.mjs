@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join,resolve} from 'node:path';
 const src='android',jdk=process.env.JAVA_HOME,sdk=process.env.ANDROID_SDK_ROOT;
-const tools=join(sdk,'build-tools','36.1.0'),platform=join(sdk,'platforms','android-36','android.jar');
+const tools=join(sdk,'build-tools',fs.existsSync(join(sdk,'build-tools','36.1.0','lib','d8.jar'))?'36.1.0':'35.0.1'),platform=join(sdk,'platforms','android-36','android.jar');
 const run=(exe,...args)=>execFileSync(exe,args,{encoding:'utf8',windowsHide:true});
 const bin=n=>join(jdk,'bin',n+'.exe'),tool=n=>join(tools,n+'.exe');
 

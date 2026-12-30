@@ -1,0 +1,49 @@
+
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
+if(!fs.existsSync(chrome))throw Error('Set CHROME_PATH to a Chrome executable');
+import {createServer} from 'node:http';
+const dir=join(process.argv[2]||'android/out','payload/assets');
+const server=createServer((req,res)=>{
+ const path=req.url.split('?')[0].slice(1);
+ if(!/^[a-zA-Z0-9._/-]+$/.test(path)||path.includes('..')||!fs.existsSync(join(dir,path))||!fs.statSync(join(dir,path)).isFile()){res.writeHead(404);res.end();return}
+ res.setHeader('content-type',path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.wasm')?'application/wasm':path.endsWith('.png')?'image/png':'text/javascript');
+ res.end(fs.readFileSync(join(dir,path)));
+}).listen(0,'127.0.0.1');
+await once(server,'listening');
+server.unref();
+import fs from 'node:fs';import {spawn} from 'node:child_process'; const profile=fs.mkdtempSync(join(tmpdir(),'boknex-check-'));
+ const b=spawn(chrome,['--headless=new','--host-resolver-rules=MAP *.github.io ~NOTFOUND,MAP github.com ~NOTFOUND,MAP *.github.com ~NOTFOUND,MAP *.githubusercontent.com ~NOTFOUND','--disable-background-networking','--no-first-run','--remote-debugging-pipe','--user-data-dir='+profile+'/browser'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
+ let seq=0,buf='',sessionId;const callbacks=new Map();
+ function rpc(method,params={}){return new Promise((ok,fail)=>{callbacks.set(++seq,m=>m.error?fail(Error(method)):ok(m.result));b.stdio[3].write(JSON.stringify({id:seq,method,params,sessionId})+'\0')})}
+ b.stdio[4].on('data',d=>{buf+=d;while(buf.includes('\0')){let i=buf.indexOf('\0'),m=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1);callbacks.get(m.id)?.(m);callbacks.delete(m.id)}});
+ const exit=new Promise(resolve=>b.on('exit',()=>{for(const cb of callbacks.values())cb({error:true});resolve()}));
+ const timer=setTimeout(()=>b.kill(),240000);
+ try{
+ const {targetId}=await rpc('Target.createTarget',{url:'about:blank'});
+ sessionId=(await rpc('Target.attachToTarget',{targetId,flatten:true})).sessionId;
+ await rpc('Runtime.enable');
+await rpc('Emulation.setDeviceMetricsOverride',{width:360,height:780,deviceScaleFactor:1,mobile:false});
+const origin='http://127.0.0.1:'+server.address().port+'/';
+async function check(path,expression){
+ await rpc('Page.navigate',{url:origin+path});
+ await new Promise(r=>setTimeout(r,2700));
+ const response=await rpc('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
+ if(response.exceptionDetails)throw Error(path+' '+response.result.description);return response.result.value;
+}
+await rpc('Network.enable');
+await rpc('Network.setCacheDisabled',{cacheDisabled:true});
+await rpc('Network.setBlockedURLs',{urls:['*github*','*jsdelivr*']});
+await rpc('Page.enable');await rpc('Page.addScriptToEvaluateOnNewDocument',{source:"window.PrivateStage={localName:()=> 'Caderazo',localVersion:id=>id==='com.caderazo.app'?'1.4.0':'',openApp:id=>{window.openedApp=id;return true},savedApps:()=> '[]'};localStorage.setItem('verified-summary',JSON.stringify([{name:'sample.apk',version:'1.0.0'}]))"});
+const result=await check('index.html',`(async()=>{
+const get=id=>document.getElementById(id);
+if(document.documentElement.scrollWidth>innerWidth)throw Error('Explore overflow');if(!window.PrivateStage)throw Error('Missing test bridge');document.querySelector('[data-app=\"com.caderazo.app\"]').closest('article').querySelector('.primaryAction').click();
+for(let i=0;i<200&&get('reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
+get('libTab').click();await get('restore').onclick();
+return [window.openedApp,get('libPage').hidden,get('updateResult').textContent,innerWidth,document.documentElement.scrollWidth];
+})()`);
+console.log(result);
+if(result[0]!=='com.caderazo.app'||result[1]||!result[2].includes('up to date')||result[3]<result[4])throw Error('My apps');
+}finally{server.close();clearTimeout(timer);await rpc('Browser.close').catch(()=>b.kill());await exit;await new Promise(r=>setTimeout(r,700));fs.rmSync(profile,{recursive:true,force:true,maxRetries:5})}

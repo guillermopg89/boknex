@@ -157,11 +157,12 @@ function display(){
   const icon=artwork(a);
   const version=window.PrivateStage?.localVersion?.(a.id);
   if(version){
-   if(version)name.append(create('small',(spanish?'Instalada · ':'Installed · ')+version));
+   const real=new Image(44,44);real.alt='';real.onload=()=>icon.replaceChildren(real);real.src='./icon/'+encodeURIComponent(a.id);
+   name.append(create('small',(spanish?'Instalada · ':'Installed · ')+version));
   }
   const label=play?'Google Play':item?.manifest.details?.platform==='any'?'Web':android(a)?'Android':translate('Ordenador');
   const bytes=item?.manifest.artifact.bytes;
-  name.append(create('small',bytes?label+' · '+(bytes>=1048576?(bytes/1048576).toFixed(1)+' MiB':Math.ceil(bytes/1024)+' KiB'):a.author+' · '+label));
+  if(!version)name.append(create('small',bytes?label+' · '+(bytes>=1048576?(bytes/1048576).toFixed(1)+' MiB':Math.ceil(bytes/1024)+' KiB'):a.author+' · '+label));
   if(pending.includes(a.id)){
    const tag=create('small',translate('Actualización disponible'));
    tag.className='updateLabel';tag.style.color='#87e3bf';name.append(tag);
@@ -191,13 +192,18 @@ function display(){
   }else{
    if(item)attachDownload(detail,item,a.id);else detail.append(create('p',translate(a.description)));
    (detail.querySelector('.more')||detail).append(controls);
-  }card.append(detail,star);el('apps').append(card);
+  }card.append(detail,star);
+  const action=create('button',version?(spanish?'Abrir':'Open'):(spanish?'Ver':'View'));
+  action.className='primaryAction';action.type='button';
+  action.setAttribute('aria-label',action.textContent+' '+a.name);
+  action.onclick=()=>{if(version){btn.click();return}detail.open=true;summary.focus({preventScroll:true});card.scrollIntoView({block:'nearest'})};
+  card.append(action);el('apps').append(card);
  }
 }
-async function refresh(quiet=false){
+export async function refresh(quiet=false){
  const previous=available,priorData=data,priorSources=sources;
  if(downloading||refreshing)return;
- refreshing=true;el('reload').disabled=true;el('fresh').textContent=translate('Actualizando catálogo…');
+ let verified=false;refreshing=true;el('reload').disabled=true;el('fresh').textContent=translate('Actualizando catálogo…');
  if(quiet!==true){available=new Map();display();}
  try{
   const bundle=await siaIndex();
@@ -206,6 +212,7 @@ async function refresh(quiet=false){
   try{localStorage.setItem('public-list-v2',text)}catch{}
   const ok=await loadDownloads(bundle);
   if(ok){offlineButton(bundle,spanish,true);window.dispatchEvent(new Event('catalog-ready'))}
+  verified=ok&&!bundle.offline;
   el('fresh').textContent=bundle.offline?translate('Mostrando el catálogo guardado'):ok?translate('Catálogo actualizado'):translate('Descargas sin verificar. Vuelve a intentarlo.');
  }catch{
   available=new Map();el('fresh').textContent=translate('Mostrando el catálogo guardado');
@@ -215,6 +222,7 @@ async function refresh(quiet=false){
   if(same){available=previous;refreshUpdates()}else display();
   el('reload').disabled=false;
  }
+ return verified?refreshUpdates():null;
 }
 function refreshUpdates(){
  const ids=pendingUpdates(data.apps,available,localStorage);
