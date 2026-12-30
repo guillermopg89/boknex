@@ -43,7 +43,15 @@ $('openSia').onsubmit=e=>{
   location.assign('./receive.html#'+ref[1]);
  }catch{say('Invalid Sia link.','Enlace de Sia no válido.')}
 };
-const show=id=>{$(id).hidden=false;$(id).scrollIntoView({block:'start'})};
+const show=id=>{
+ const step={choose:0,identity:1,backup:1,approval:1,review:2,done:3}[id];
+ for(const [i,el] of [...$('steps').children].entries()){
+  if(i===step)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');
+  el.classList.toggle('past',i<step);
+ }
+ $(id).hidden=false;
+ if(id==='backup')$(id).scrollIntoView({block:'nearest'});else window.scrollTo(0,0);
+};
 function save(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
