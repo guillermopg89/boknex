@@ -39,7 +39,12 @@ body:has(#trial[open]) #steps,body:has(#history[open]) #release{display:none}
 #trial:not([open]),#openCodes{margin:0;border-bottom:1px solid #263941}
 #trial:not([open])>summary{color:#a3edcf}
 #lang{min-height:44px}
-#steps li[aria-current]::before{content:'● ';font-size:10px}</style>
+#steps li[aria-current]::before{content:'● ';font-size:10px}#vaultDrop{display:block;padding:12px;border:1px dashed #589887;border-radius:14px;background:#102723;cursor:pointer}
+#vaultDrop.over{outline:2px solid #a3edcf}
+#vaultDrop input{max-width:100%;margin-bottom:0}
+#returning.update{margin:0;padding:0;border:0}
+#returning.update summary{display:none}
+</style>
 <header><a href="../catalogo/"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</a><button id="lang"></button></header>
 <h1 data-i="Publish an app|Publicar una app"></h1><ol id="steps" aria-label="Boknex Studio"><li aria-current="step" data-i="File|Archivo"></li><li data-i="Access|Acceso"></li><li data-i="Review|Revisión"></li><li data-i="Done|Listo"></li></ol>
 
@@ -64,23 +69,23 @@ body:has(#trial[open]) #steps,body:has(#history[open]) #release{display:none}
 <button id="useTrial" type="button" hidden data-i="Continue with this file|Continuar con este archivo"></button>
 <button id="leaveTrial" type="button" data-i="Back to publishing|Volver a publicar"></button></details>
 <details id="openCodes"><summary data-i="Open a Boknex code|Abrir un código de Boknex"></summary><form id="openSia"><input id="siaCode" maxlength="9000" placeholder="#package=… / #sia=…" required autocomplete="off"><button data-i="Open|Abrir"></button></form></details>
-<div id="selection" hidden><span id="picked"></span><button type="button" id="editRelease" data-i="Edit|Editar"></button></div><section id="identity" hidden><h2 data-i="Publisher access|Acceso del desarrollador"></h2>
-<p data-i="Reuse your access file for updates. Never enter a wallet phrase.|Usa el mismo archivo para actualizar. Nunca escribas la frase de una cartera."></p>
-<details id="first"><summary data-i="New publisher|Nuevo desarrollador"></summary>
-<p data-i="Save it privately and keep the password separately. Losing either can prevent future updates.|Guárdalo en privado y conserva la contraseña por separado. Sin ambos puedes perder la posibilidad de actualizar."></p>
-<label><span data-i="New password · 12 characters minimum|Nueva contraseña · 12 caracteres como mínimo"></span><input type="password" id="pass" autocomplete="new-password"></label>
+<div id="selection" hidden><span id="picked"></span><button type="button" id="editRelease" data-i="Edit|Editar"></button></div><section id="identity" hidden><h2 data-i="Sign your release|Firma tu publicación"></h2>
+<p id="accessIntro" data-i="Keep your access file for updates. Never enter a wallet phrase.|Conserva el archivo de acceso para actualizar. Nunca introduzcas la frase de una cartera."></p>
+<details id="first"><summary data-i="Create access|Crear acceso"></summary>
+<p data-i="You’ll need both the file and password to publish updates.|Para actualizar necesitarás el archivo y la contraseña."></p>
+<label><span data-i="New password · 12 characters minimum|Nueva contraseña · 12 caracteres como mínimo"></span><input type="password" id="pass" enterkeyhint="go" autocomplete="new-password"></label>
 <button id="create" data-i="Download access file|Descargar archivo de acceso"></button></details>
 <div id="backup" hidden>
 <label><input type="checkbox" id="saved" autocomplete="off"> <span data-i="I saved boknex-access.boknex and kept my password separately.|He guardado boknex-access.boknex y la contraseña por separado."></span></label>
 <button id="nextAccess" disabled data-i="Connect to Sia|Conectar con Sia"></button>
 <button id="again" data-i="Download again|Descargar de nuevo"></button></div>
 <details id="returning"><summary data-i="Use an existing access file|Usar un archivo de acceso existente"></summary>
-<label><span data-i="Open your .boknex file|Abre tu archivo .boknex"></span><input type="file" id="vault" accept=".boknex"></label>
+<label id="vaultDrop"><span data-i="Choose or drop your original .boknex file|Elige o arrastra tu archivo .boknex original"></span><input type="file" id="vault" accept=".boknex"></label>
 <label><span data-i="Password|Contraseña"></span><input id="password" type="password" enterkeyhint="go" autocomplete="off"></label>
 <button id="connect" data-i="Connect to Sia|Conectar con Sia"></button></details></section>
-<section id="approval" hidden><h2 data-i="Authorize Boknex|Autoriza Boknex"></h2>
+<section id="approval" hidden><h2 data-i="Allow uploads to Sia|Permite subir archivos a Sia"></h2>
 <a class="go" id="approve" target="_blank" rel="noopener noreferrer" data-i="Open sia.storage ↗|Abrir sia.storage ↗"></a>
-<p data-i="Approve access in Sia. When you return, we’ll check your space. Choose the free plan to avoid charges.|Autoriza el acceso en Sia. Al volver se comprobará el espacio. Elige el plan gratuito para evitar cargos."></p>
+<p data-i="Choose the free plan and approve access. Return here to check your space.|Elige el plan gratuito y autoriza el acceso. Vuelve aquí para comprobar tu espacio."></p>
 <button style="background:transparent;color:#a3edcf" id="finish" data-i="Check available space|Consultar espacio"></button></section>
 <section id="review" hidden><h2 data-i="Review and publish|Revisar y publicar"></h2>
 <output id="summary"></output>

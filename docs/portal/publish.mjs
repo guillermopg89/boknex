@@ -184,6 +184,9 @@ $('release').onsubmit=e=>{
   for(const field of $('release').elements)field.disabled=true;
   $('picked').textContent=file.name+' · '+metadata.project+' · v'+metadata.version;
   $('selection').hidden=false;
+  const updating=recent().some(row=>row.project===metadata.project);
+  $('first').hidden=$('accessIntro').hidden=updating;
+  $('returning').classList.toggle('update',updating);
   $('first').open=!recent().length;
   $('returning').open=!$('first').open;
   $('resumeHint').hidden=file.size<=41943040;
@@ -210,7 +213,7 @@ $('saved').onchange=()=>{$('nextAccess').disabled=!$('saved').checked};
 $('again').onclick=()=>{if(backup)save(backup,'boknex-access.boknex')};
 $('nextAccess').onclick=()=>{if(prepared&&$('saved').checked)return connect(prepared)};
 $('create').onclick=async()=>{
- if(!metadata||session||backup||$('create').disabled)return;
+ if(!metadata||session||backup||$('first').hidden||$('create').disabled)return;
  if($('pass').value.length<12)return say('Use at least 12 characters.','Usa al menos 12 caracteres.');
  $('create').disabled=true;
  try{
@@ -227,7 +230,28 @@ $('create').onclick=async()=>{
  }catch{say('Could not create access. Check your connection and use a recent browser.','No se pudo crear el acceso. Revisa la conexión y usa un navegador reciente.')}
  finally{$('pass').disabled=false;$('pass').value='';$('create').disabled=false}
 };
+$('pass').onkeydown=e=>{
+ if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('create').click()}
+};
+const vaultDrop=$('vaultDrop');
+vaultDrop.ondragover=e=>{e.preventDefault();vaultDrop.classList.add('over')};
+vaultDrop.ondragleave=()=>vaultDrop.classList.remove('over');
+vaultDrop.ondrop=e=>{
+ e.preventDefault();vaultDrop.ondragleave();
+ if($('identity').hidden||$('connect').disabled||backup)return;
+ if(e.dataTransfer.files.length!==1){
+  $('vault').value=$('password').value='';
+  return say('Choose one access file.','Elige un solo archivo de acceso.');
+ }
+ $('vault').files=e.dataTransfer.files;
+ $('vault').onchange();
+};
 $('vault').onchange=()=>{
+ const selected=$('vault').files[0];
+ if(selected&&(!/\.boknex$/i.test(selected.name)||selected.size<64||selected.size>4096)){
+  $('vault').value=$('password').value='';
+  return say('Choose boknex-access.boknex from your downloads.','Busca boknex-access.boknex en tus descargas.');
+ }
  if($('vault').files.length){say('','');$('password').focus()}
 };
 $('password').onkeydown=e=>{
@@ -247,7 +271,7 @@ async function connect(fresh){
   identity=fresh??await unlock($('vault').files[0],$('password').value);
   $('password').value='';
   try{checkUpdate(recent().find(r=>r.project===metadata.project),metadata,identity.signer.publicPem)}
-  catch{identity=null;clearBackup();$('returning').open=true;$('saved').disabled=false;$('connect').disabled=$('create').disabled=false;say('Use the original access file or edit the release number.','Usa el archivo de acceso original o edita el número de publicación.');return}
+  catch{identity=null;clearBackup();$('first').hidden=$('returning').classList.contains('update');$('returning').open=true;$('saved').disabled=false;$('connect').disabled=$('create').disabled=false;say('Use the original access file or edit the release number.','Usa el archivo de acceso original o edita el número de publicación.');return}
   say('Contacting Sia…','Contactando con Sia…');
   session=await beginPublisher();
   clearBackup();$('approve').href=session.url;
@@ -255,7 +279,7 @@ async function connect(fresh){
   $('identity').hidden=true;$('editRelease').hidden=true;say('','');show('approval');
  }catch{
   if(identity)say('Could not connect to Sia. Check your connection and retry.','No se pudo conectar con Sia. Revisa tu conexión y vuelve a intentarlo.');
-  else say('Check the access file and password.','Revisa el archivo de acceso y la contraseña.');
+  else{say('Check the access file and password.','Revisa el archivo de acceso y la contraseña.');$('password').focus()}
   $('saved').disabled=false;$('nextAccess').disabled=!$('saved').checked;
   identity=null;$('password').value='';$('connect').disabled=$('create').disabled=false;
  }

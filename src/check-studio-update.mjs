@@ -53,6 +53,21 @@ g('track').value='stable';g('track').onchange();
 const state=[clicks,g('project').value,g('version').value,g('seq').value,g('shareMode').value,g('space').textContent];
 g('shareMode').value='catalog';g('shareMode').onchange();state.push(g('space').textContent);
 g('continueFile').click();state.push(g('returning').open,g('identity').hidden,document.documentElement.scrollWidth);
+if(!g('first').hidden||getComputedStyle(g('returning').querySelector('summary')).display!=='none')throw Error('New identity offered for update');
+const dropKey=(name,size)=>{
+ const dataTransfer=new DataTransfer();
+ dataTransfer.items.add(new File([new Uint8Array(size)],name));
+ g('vaultDrop').dispatchEvent(new DragEvent('drop',{dataTransfer}));
+};
+dropKey('wrong.apk',100);
+if(g('vault').files.length||!g('notice').textContent.includes('.boknex'))throw Error('Wrong file accepted');
+dropKey('original.boknex',128);
+if(document.activeElement!==g('password')||!g('vault').files.length)throw Error('Focus after drop');
+g('password').value='invalid';
+await g('connect').onclick();
+if(!g('approval').hidden||g('password').value||!g('first').hidden||g('connect').disabled)throw Error('Retry');
+g('editRelease').click();
+if(g('vault').files.length||!g('identity').hidden)throw Error('File retained on edit');
 return state
 })()`);
 console.log(result);
