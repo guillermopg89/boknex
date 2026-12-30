@@ -41,7 +41,10 @@ const result=await check('index.html',`(async()=>{
 const get=id=>document.getElementById(id);
 if(document.documentElement.scrollWidth>innerWidth)throw Error('Explore overflow');if(!window.PrivateStage)throw Error('Missing test bridge');document.querySelector('[data-app=\"com.caderazo.app\"]').closest('article').querySelector('.primaryAction').click();
 for(let i=0;i<200&&get('reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
+if(document.querySelector('[data-app="guillermopg89/boknex"]'))throw Error('Demo in catalog');
 get('libTab').click();await get('restore').onclick();
+const before=localStorage.getItem('verified-summary');
+if(!await get('sampleCheck').onclick()||localStorage.getItem('verified-summary')!==before)throw Error('In-memory download check');
 return [window.openedApp,get('libPage').hidden,get('updateResult').textContent,innerWidth,document.documentElement.scrollWidth];
 })()`);
 console.log(result);

@@ -34,3 +34,34 @@ export async function verifiedReader({artifact,deadline},open,progress=()=>{}){
  if(n!==out.length||await sha(out)!==artifact.sha256||Date.now()>=deadline)throw Error('Integrity');
  return out;
 }
+
+// Exercise the signed download path in memory. Never open or save the demo.
+export const demoId=defaultId;
+export async function testDownload({store,load,getIndex,progress=()=>{}}){
+ const bundle=await getIndex();
+ const matches=bundle.sources.entries.filter(e=>e.route?.data?.id===defaultId);
+ if(matches.length!==1)throw Error('Missing sample');
+ const {route,blocks}=matches[0];
+ const release=await resolveCurrent({...bundle,route},store);
+ if(release.project!=='boknex-reader-web'||release.artifact.bytes>1048576)throw Error('Invalid sample');
+ const {transfer}=await import('./transfer.mjs');
+ const {bytes}=await transfer(release,blocks,{load,report:n=>progress(Math.floor(100*n/release.artifact.bytes))});
+ if(Date.now()>=release.deadline)throw Error('Expired');
+ return bytes.length;
+}
+export function setupTest(button,status,spanish,getIndex,load){
+ const t=(en,es)=>spanish?es:en;
+ button.textContent=t('Test a download','Probar una descarga');
+ button.onclick=async()=>{
+  if(button.disabled)return;
+  button.disabled=true;
+  status.textContent=t('Checking connection…','Comprobando conexión…');
+  try{
+   const bytes=await testDownload({store:localStorage,getIndex,load,progress:n=>status.textContent=n+'%'});
+   status.textContent=t('Download verified. No file saved.','Descarga verificada. No se guardó ningún archivo.');
+   return bytes;
+  }catch{
+   status.textContent=t('Could not verify the sample. Try again.','No se pudo verificar el ejemplo. Vuelve a intentarlo.');
+  }finally{button.disabled=false}
+ };
+}

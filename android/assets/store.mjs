@@ -1,3 +1,5 @@
+import {demoId,setupTest} from './reader-route.mjs';
+setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('./sdk.mjs')).loadSia());
 import {offlineButton} from './offline.mjs';
 import {watchCatalog,pendingUpdates,savedSequence} from './pending.mjs';
 import {translate,spanish} from './language.mjs';
@@ -44,16 +46,24 @@ function attachDownload(detail,item,id){
  const box=create('div',''),info=create('small',data.apps.find(x=>x.id===id).author+' · v'+m.version+' · HTTPS');
  box.style.padding='0 14px 8px';
  const btn=create('button',translate('Descargar')),state=create('span','');state.setAttribute('role','status');state.style.fontSize='14px';
+ const meter=create('progress','');
+ meter.max=100;meter.hidden=true;meter.style.cssText='width:100%;height:6px;accent-color:#a3edcf';
+ meter.setAttribute('aria-label',spanish?'Progreso de descarga':'Download progress');
+ const report=text=>{
+  const percent=text.match(/(\d+)%/);
+  if(percent)meter.value=Number(percent[1]);else meter.removeAttribute('value');
+  state.textContent=text;
+ };
  const note=create('p',a.sha256==='3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee'?(spanish?'Android 8+ · ARM64. Versión pública anterior. Conserva tu versión si es más reciente.':'Android 8+ · ARM64. Public archive. Keep your newer version if installed.'):translate(m.details?.notes)||a.name);note.style.padding='0';
  const last=savedSequence(localStorage,m.project);
  if(last)btn.textContent=Number(last)<m.sequence?(spanish?'Actualizar':'Update'):translate('Descargar otra vez');
  const runDownload=async viaSia=>{
   if(downloading)return;
   if(refreshing){state.textContent=translate('Actualizando catálogo…');return}
-  downloading=true;el('language').disabled=true;btn.disabled=true;state.textContent=translate('Comprobando versión…');
+  meter.hidden=false;meter.removeAttribute('value');downloading=true;el('language').disabled=true;btn.disabled=true;state.textContent=translate('Comprobando versión…');
   try{
    if(Date.now()>=item.deadline||!Array.from(available.values()).includes(item))throw Error();
-   const progress=text=>state.textContent=text;
+   const progress=report;
    if(window.PrivateStage){
     if(!receiver)throw Error();
     await receiver(item,base,progress,viaSia?id:null);
@@ -78,19 +88,19 @@ function attachDownload(detail,item,id){
    }
    const tag=detail.querySelector('.updateLabel');if(tag)tag.remove();
   }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.')}
-  finally{downloading=false;el('language').disabled=false;btn.disabled=false}
+  finally{meter.hidden=true;downloading=false;el('language').disabled=false;btn.disabled=false}
  };
  const direct=sources.has(id)&&Date.now()<item.deadline;
  btn.onclick=()=>runDownload(direct);
  if(direct){
-  if(!last)btn.textContent=spanish?'Descargar desde Sia':'Download from Sia';
+  if(!last)btn.textContent=translate('Descargar');
   info.textContent=info.textContent.replace('HTTPS','Sia');
   const alt=create('button','');
   alt.style.cssText='background:none;color:#a3edcf;font-size:13px;width:auto';
   alt.textContent=a.name.endsWith('.apk')?(spanish?'Abrir en navegador':'Open in browser'):(spanish?'Alternativa HTTPS':'Use HTTPS instead');
   alt.onclick=()=>{if(downloading)return;if(a.name.endsWith('.apk'))PrivateStage.openListing(base+'reader-sia.html?app='+encodeURIComponent(id));else runDownload(false)};
-  box.append(info,note,btn,state);const more=create('details','');more.className='more';more.append(create('summary',spanish?'Más opciones':'More options'),alt);box.append(more);
- }else box.append(info,note,btn,state);
+  box.append(info,note,btn,meter,state);const more=create('details','');more.className='more';more.append(create('summary',spanish?'Más opciones':'More options'),alt);box.append(more);
+ }else box.append(info,note,btn,meter,state);
  detail.append(box);
 }
 function artwork(a){
@@ -122,7 +132,7 @@ export function myApps(){
   }
  }catch{}
  rows.sort((a,b)=>a.name.localeCompare(b.name));
- for(const a of data.apps)if(favorites.has(a.id)&&!rows.some(r=>r.id===a.id))rows.push({name:a.name,id:a.id});
+ for(const a of data.apps)if(a.id!==demoId&&favorites.has(a.id)&&!rows.some(r=>r.id===a.id))rows.push({name:a.name,id:a.id});
  return rows;
 }
 export function displayName(filename){
@@ -142,7 +152,7 @@ function display(){
  const words=q.split(/\s+/).filter(Boolean);
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
- const items=data.apps.filter(a=>(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
+ const items=data.apps.filter(a=>a.id!==demoId&&(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
  el('apps').replaceChildren();el('heading').textContent=filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
  el('count').textContent=items.length+' '+(items.length===1?translate('ficha'):translate('fichas'));
  el('appInfo').textContent=items.length?'':filter==='updates'&&!q?translate('No quedan actualizaciones pendientes.'):filter==='stars'&&!q?(spanish?'Toca la estrella de una app para guardarla aquí.':'Tap the star beside an app to save it here.'):translate('No se han encontrado aplicaciones.');
@@ -170,9 +180,7 @@ function display(){
   detail.name='catalog-app';summary.dataset.app=a.id;summary.append(icon,name);detail.open=a.id===opened||!!q&&items.length===1;
   detail.ontoggle=()=>{if(detail.open)opened=a.id;else if(opened===a.id)opened=''};
   const controls=create('div',''),btn=create('button',play?translate('Ver en Google Play ↗'):translate(a.category==='Android'?'Ver proyecto en GitHub ↗':'Ver código en GitHub ↗')),star=create('button',favorites.has(a.id)?'★':'☆');
-  if(a.id==='guillermopg89/boknex'&&['11f2f39ed5848b81d737c8a23fe8af11cd8ccdfba2d558aa5e098f2f38de94c8','439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'].includes(item?.manifest.artifact.sha256)){
-   btn.textContent=translate('Abrir Reader ↗');btn.onclick=()=>openURL(base+'files/'+item.manifest.artifact.sha256+'/'+(item.manifest.artifact.sha256==='439620c64861f719a562bfd2b4d80d720849e2d875f1d899f0a879a857eaf07e'?'Boknex-Reader-1.0.2.html':'Boknex-Reader-1.0.1.html'));
-  }else btn.onclick=()=>visit(a);
+  btn.onclick=()=>visit(a);
   if(version){
    btn.textContent=(spanish?'Abrir ':'Open ')+a.name;
    btn.onclick=()=>{if(!PrivateStage.openApp(a.id))display()};
@@ -225,7 +233,7 @@ export async function refresh(quiet=false){
  return verified?refreshUpdates():null;
 }
 function refreshUpdates(){
- const ids=pendingUpdates(data.apps,available,localStorage);
+ const ids=pendingUpdates(data.apps.filter(a=>a.id!==demoId),available,localStorage);
  const b=el('pendingUpdates');
  b.hidden=!ids.length;
  b.textContent=ids.length+' '+translate(ids.length===1?'actualización disponible':'actualizaciones disponibles')+' →';

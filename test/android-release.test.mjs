@@ -58,13 +58,13 @@ test('credits include complete distribution notices on all entry points',async()
  }
 });
 
-test('Android 1.0.15 default signed download matches published digest',async()=>{
+test('Android 1.0.17 default signed download matches published digest',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.15.apk',base));
+ const file=await readFile(new URL('Boknex-1.0.17.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
- assert.equal(digest,'ec28890793d51f7b796b9f1e553c15987f7a93d2e1d85a4b52417a734fa191d7');
- assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.15.apk"'));
+ assert.equal(digest,'04bfd367a4af4586ac24df12a94ab1dd121e8d69d43f4468c97f278ea38b9455');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.17.apk"'));
 });
 
 import {download} from '../docs/android/download.mjs';

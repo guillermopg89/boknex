@@ -10,9 +10,9 @@ test('web link and portable manifest describe the current signed Android release
  const read=f=>readFile(new URL('../'+f,import.meta.url),'utf8');
  const code=(await read('docs/portal/receive-ui.mjs')).match(/decodePackage\(portable\?'([^']+)'/)[1];
  assert.deepEqual(decodePackage(code),portablePackage);
- assert.equal(p.version,'1.0.25');
- assert.equal(a.version,'1.0.15');
- assert.equal(p.artifact.sha256,'5d2bc13c10710b7d0d04a07ea0dc593bc213e887c2fd3ffe8e355a4929e50ee0');
+ assert.equal(p.version,'1.0.26');
+ assert.equal(a.version,'1.0.17');
+ assert.equal(p.artifact.sha256,'04a8f1029f1ce1dc8c8b244c11a9558df20774b7ef70c37c87522180baeeb538');
  assert.ok((await read('src/build-portable.mjs')).includes("const portableVersion='"+p.version+"'"));
  assert.ok((await read('README.md')).includes('signed '+a.version+' APK'));
  assert.equal(p.project,'boknex-portable');

@@ -27,3 +27,14 @@ test('refuse expired, substituted or unlisted Sia routes',async()=>{
  const altered=structuredClone(bundle);altered.listings.data.apps=[];
  await assert.rejects(resolveReader(altered,store,now));
 });
+
+import {testDownload,demoId} from '../docs/catalogo/reader-route.mjs';
+test('integrated test refuses ambiguous and tampered demo routes before any transfer',async()=>{
+ const sources=await json('v2/sources'),entry=sources.entries.find(e=>e.route.data.id===demoId);
+ const listings=await json('v2/listings'),downloads=await json('v2/downloads');
+ const run=entries=>testDownload({store,load:()=>assert.fail('unexpected connection'),getIndex:async()=>({listings,downloads,sources:{entries}})});
+ await assert.rejects(run([]),/Missing sample/);
+ await assert.rejects(run([entry,entry]),/Missing sample/);
+ const changed=structuredClone(entry);changed.route.data.bytes++;
+ await assert.rejects(run([changed]),/Invalid public route/);
+});
