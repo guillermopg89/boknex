@@ -10,6 +10,9 @@ const server=createServer((req,res)=>{
  const path=req.url.split('?')[0].slice(1);
  if(!/^[a-zA-Z0-9._/-]+$/.test(path)||path.includes('..')||!fs.existsSync(join(dir,path))||!fs.statSync(join(dir,path)).isFile()){res.writeHead(404);res.end();return}
  res.setHeader('content-type',path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.wasm')?'application/wasm':path.endsWith('.png')?'image/png':'text/javascript');
+ if(path==='build-info.mjs'&&process.argv.includes('--older')){
+  res.end(fs.readFileSync(join(dir,path),'utf8').replace(/installed=\{[^}]+\}/,'installed={"sequence":18,"version":"1.0.17"}'));return;
+ }
  res.end(fs.readFileSync(join(dir,path)));
 }).listen(0,'127.0.0.1');
 await once(server,'listening');
@@ -31,7 +34,7 @@ async function check(path,expression){
  await rpc('Page.navigate',{url:origin+path});
  await new Promise(r=>setTimeout(r,2700));
  const response=await rpc('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
- if(response.exceptionDetails)throw Error(path+' '+response.result.description);return response.result.value;
+ if(response.exceptionDetails)throw Error(path+' '+JSON.stringify(response.exceptionDetails).slice(0,800));return response.result.value;
 }
 await rpc('Network.enable');
 await rpc('Network.setCacheDisabled',{cacheDisabled:true});
@@ -59,9 +62,28 @@ get('homeTab').click();get('libTab').click();
 if(input.value||!get('libraryNone').hidden)throw Error('Reset');
 await get('restore').onclick();
 const before=localStorage.getItem('verified-summary');
+if(${process.argv.includes('--older')}){
+ if(get('selfUpdate').hidden||get('updateResult').textContent.includes('up to date'))throw Error('Missing update '+get('updateResult').textContent);
+ let raw='',expected;
+ Object.assign(PrivateStage,{
+  startSia:(name,hash)=>{expected=hash;return name.endsWith('.apk')},
+  appendSia:b=>{raw+=atob(b);return true},
+  finishSia:()=>{setTimeout(()=>window.saved(1),5);return true}
+ });
+ await get('selfUpdate').onclick();
+ const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+ const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(actual!==expected||!get('updateResult').textContent.includes('Verified'))throw Error('Update download failed');
+ console.log('APK checked',bytes.length);
+}else if(!get('selfUpdate').hidden)throw Error('Unexpected update');
+
 if(!await get('sampleCheck').onclick()||localStorage.getItem('verified-summary')!==before)throw Error('In-memory download check');
 return [window.openedApp,get('libPage').hidden,get('updateResult').textContent,innerWidth,document.documentElement.scrollWidth];
 })()`);
 console.log(result);
-if(result[0]!=='com.caderazo.app'||result[1]||!result[2].includes('up to date')||result[3]<result[4])throw Error('My apps');
+await rpc('Network.setBlockedURLs',{urls:['*github*','*sia.storage*','*sia.host*']});
+const retry=await rpc('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:"(async()=>{const g=id=>document.getElementById(id);await g('restore').onclick();return g('selfUpdate').hidden&&!g('restore').disabled&&g('updateResult').textContent.includes('Could not check Boknex')})()"});
+if(!retry.result.value)throw Error('Offline state');
+console.log('Offline retry verified');
+if(result[0]!=='com.caderazo.app'||result[1]||!result[2].includes(process.argv.includes('--older')?'Verified':'up to date')||result[3]<result[4])throw Error('My apps');
 }finally{server.close();clearTimeout(timer);await rpc('Browser.close').catch(()=>b.kill());await exit;await new Promise(r=>setTimeout(r,700));fs.rmSync(profile,{recursive:true,force:true,maxRetries:5})}

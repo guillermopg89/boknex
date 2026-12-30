@@ -61,7 +61,7 @@ function render(){
  }
  const rows=history().filter(x=>!/^Boknex-Reader-.*[.]html$/i.test(x.name));$('recent').replaceChildren();$('empty').hidden=!!rows.length||!!mine.length;
  $('clearRecent').hidden=!rows.length&&!mine.some(a=>a.id.startsWith('saved:'));
- $('restore').textContent=(mine.length||history().length)?translate('Buscar actualizaciones'):(spanish?'Explorar aplicaciones':'Browse apps');
+ $('restore').textContent=translate('Buscar actualizaciones');
  $('recent').previousElementSibling.hidden=!rows.length;
  for(const x of rows){
   const p=document.createElement('button');p.className='recent';p.textContent=displayName(x.name);p.setAttribute('aria-label',(spanish?'Ver ficha de ':'View details for ')+p.textContent);
@@ -87,16 +87,45 @@ function show(page){
 window.addEventListener('catalog-ready',()=>{if(!$('libPage').hidden)render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('libPage').hidden)render()});
 $('homeTab').onclick=()=>show('home');$('libTab').onclick=()=>show('lib');
-$('restore').onclick=async()=>{
- if(!history().length&&!myApps().length){show('home');return}
- const status=$('updateResult'),view=$('viewUpdates');
- $('restore').disabled=true;view.hidden=true;
- status.textContent=spanish?'Comprobando…':'Checking…';
+import {installed,androidChannel} from './build-info.mjs';
+import {validateAndroid} from './self-update.mjs';
+async function latestAndroid(){
+ const {pkg,checked}=await resolveSia(androidChannel,localStorage);
+ return {pkg,...validateAndroid(checked.manifest,installed)};
+}
+const update=$('selfUpdate'),copy=$('copyApk');
+let offered=null;
+async function saveInstaller(button,status,expected){
+ if(active||finish||$('restore').disabled)return;
+ $('restore').disabled=button.disabled=true;
  try{
-  const ids=await refresh(true);
-  if(!ids){status.textContent=spanish?'No se pudo comprobar. Inténtalo de nuevo.':'Could not check. Try again.';return}
-  status.textContent=ids.length?'':(spanish?'Tus descargas de Boknex están al día.':'Your Boknex downloads are up to date.');
-  view.hidden=!ids.length;view.textContent=$('pendingUpdates').textContent;
+  await saveRelease(async()=>{
+   const candidate=await latestAndroid();
+   if(expected&&expected!==candidate.pkg.envelope.signature)throw Error('Release changed');
+   return candidate.pkg;
+  },status,true);
+ }finally{button.disabled=$('restore').disabled=false}
+}
+copy.onclick=()=>saveInstaller(copy,$('copyStatus'));
+update.onclick=()=>offered&&saveInstaller(update,$('updateResult'),offered);
+$('restore').onclick=async()=>{
+ if($('restore').disabled)return;
+ const status=$('updateResult'),view=$('viewUpdates');
+ $('restore').disabled=true;view.hidden=update.hidden=true;offered=null;
+ status.textContent=t('Checking…','Comprobando…');
+ try{
+  const [ids,self]=await Promise.all([refresh(true).catch(()=>null),latestAndroid().catch(()=>null)]);
+  const messages=[];
+  if(!self)messages.push(t('Could not check Boknex.','No se pudo comprobar Boknex.'));
+  else if(self.newer){
+   offered=self.pkg.envelope.signature;
+   update.textContent=t('Download Boknex ','Descargar Boknex ')+self.version;
+   update.hidden=false;
+  }
+  if(!ids)messages.push(t('Could not check catalog downloads.','No se pudo comprobar el catálogo.'));
+  else if(ids.length){view.hidden=false;view.textContent=$('pendingUpdates').textContent}
+  else if(self&&!self.newer)messages.push(t('Boknex and your downloads are up to date.','Boknex y tus descargas están al día.'));
+  status.textContent=messages.join(' ');
  }finally{$('restore').disabled=false}
 };
 $('viewUpdates').onclick=()=>{show('home');$('pendingUpdates').click()};
@@ -124,7 +153,7 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.19';
+$('about').textContent='Boknex '+installed.version;
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';
@@ -132,6 +161,7 @@ import {inspectPackage} from './package-check.mjs';
 const portableChannel='ffbcb2fb29914f4018c7c393435a6f3f4f73297ce297390d70b7414d12834cd5/2dd498c22853bbdb06b9f651aa3e9446964070209af1e89dc118731f1cbe8a4c/boknex-portable';
 import {loadSia} from './sdk.mjs';
 const t=(en,es)=>spanish?es:en;
+copy.textContent=t('Save Boknex installer · APK','Guardar instalador de Boknex · APK');
 const share=$('shareApp');
 share.hidden=typeof window.PrivateStage?.shareInstaller!=='function';
 share.title=t('Share Boknex installer','Compartir instalador de Boknex');
@@ -139,7 +169,7 @@ share.setAttribute('aria-label',share.title);
 window.shareUnavailable=()=>{$('shareError').textContent=t('Could not open sharing. Try again.','No se pudo abrir el menú. Inténtalo de nuevo.')};
 share.onclick=()=>{$('shareError').textContent='';PrivateStage.shareInstaller()};
 let active=false,generation=0;
-async function saveRelease(getPackage,status){
+async function saveRelease(getPackage,status,self=false){
  if(active||finish)return;
  active=true;
  let client,obj,started=false;
@@ -175,6 +205,7 @@ async function saveRelease(getPackage,status){
   if(result===-1){status.textContent='';return}
   if(result!==1)throw Error('Verification failed');
   status.textContent=t('Verified and saved','Verificado y guardado');
+  if(self){status.textContent=t('Verified. Open the APK in Files to install.','Verificado. Abre el APK en Archivos para instalarlo.');return}
   try{record(localStorage,n,0);localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }catch{status.textContent=t('Could not verify or save this file.','No se pudo verificar o guardar el archivo.')}
  finally{

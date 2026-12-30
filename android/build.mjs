@@ -11,7 +11,11 @@ const out=resolve(process.argv[2]||'android/out');
 fs.mkdirSync(out);
 const f=p=>join(out,p);
 for(const dir of ['classes','dex','payload/assets'])fs.mkdirSync(f(dir),{recursive:true});
-for(const n of ['index.html','built-on-sia.png','client.mjs','store.mjs','download.mjs','pending.mjs','manifest.mjs','listings.mjs','language.mjs','sia.mjs'])fs.copyFileSync(join(src,'assets',n),f('payload/assets/'+n));
+const xml=fs.readFileSync(src+'/AndroidManifest.xml','utf8');
+const installed={sequence:Number(xml.match(/versionCode="(\d+)"/)[1]),version:xml.match(/versionName="([^"]+)"/)[1]};
+const channel=fs.readFileSync('docs/android/index.html','utf8').match(/#sia=([^"]+\/boknex-android-release)"/)[1];
+fs.writeFileSync(f('payload/assets/build-info.mjs'),'export const installed='+JSON.stringify(installed)+',androidChannel='+JSON.stringify(channel)+';');
+for(const n of ['self-update.mjs','index.html','built-on-sia.png','client.mjs','store.mjs','download.mjs','pending.mjs','manifest.mjs','listings.mjs','language.mjs','sia.mjs'])fs.copyFileSync(join(src,'assets',n),f('payload/assets/'+n));
 const pins=JSON.parse(fs.readFileSync('docs/portal/sdk.mjs','utf8').match(/const pins=([^;]+);/)[1]);
 for(const [path,digest] of pins){
  if(!/^(dist|wasm)\/[a-zA-Z0-9_-]+\.(js|wasm)$/.test(path))throw Error('Invalid SDK path');

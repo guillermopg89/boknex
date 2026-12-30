@@ -1,5 +1,9 @@
 # Release notes
 
+## Android 1.0.20 and Portable 1.0.29 · 2026-12-31
+
+Check for updates in My apps now includes Boknex itself, even with an empty library. Save a verified APK from Sia under Options or share the installed version using Android. Opening the APK to install it remains your choice.
+
 ## Android 1.0.19 and Portable 1.0.28 · 2026-12-30
 
 The share icon on Android opens the system chooser for the signed installer. Portable includes docs/Boknex-Start.html, a standalone browser launcher that retrieves and verifies the latest Android and Portable builds from Sia. Keep a trusted copy on another device. No account is needed to download.

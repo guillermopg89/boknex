@@ -1,4 +1,6 @@
-# Boknex for Android 1.0.19
+# Boknex for Android 1.0.20
+
+In My apps, Check for updates checks the signed Android channel independently of catalog downloads. A newer release can be saved using the document picker and installed manually. Options also lets a new user save a verified copy of the latest installer.
 
 The share icon opens the Android chooser with a read-only grant for the installed APK. Only the exact installer URI is supported. My apps shows a search box from four entries and a separate Open action for installed apps.
 
