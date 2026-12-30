@@ -1,5 +1,9 @@
 # Release notes
 
+## Android 1.0.18 and Portable 1.0.27 · 2026-12-30
+
+Search My apps on Android when four or more entries are available. Installed apps show their version and an Open button. In Portable, paste a Boknex link into the catalog search box to verify it locally or launch Studio with Publish.cmd. The ZIP includes the signed Android 1.0.18 APK. The previous Sia update links remain valid.
+
 ## 0.2.0-preview.2 · 2026-12-27
 
 Use this version for the pilot. Windows checkouts now preserve the exact bytes of the published site and signed files, even when Git normally converts line endings. Preview 1 could fail offline catalog verification on Windows. The payloads and verification rules are unchanged.

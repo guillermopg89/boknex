@@ -10,12 +10,23 @@ test('web link and portable manifest describe the current signed Android release
  const read=f=>readFile(new URL('../'+f,import.meta.url),'utf8');
  const code=(await read('docs/portal/receive-ui.mjs')).match(/decodePackage\(portable\?'([^']+)'/)[1];
  assert.deepEqual(decodePackage(code),portablePackage);
- assert.equal(p.version,'1.0.26');
- assert.equal(a.version,'1.0.17');
- assert.equal(p.artifact.sha256,'04a8f1029f1ce1dc8c8b244c11a9558df20774b7ef70c37c87522180baeeb538');
+ assert.equal(p.version,'1.0.27');
+ assert.equal(a.version,'1.0.18');
+ assert.equal(p.artifact.sha256,'bb9faeaa44e1173552b18ec495927080de59a125330cd5936941d87e635b26cd');
  assert.ok((await read('src/build-portable.mjs')).includes("const portableVersion='"+p.version+"'"));
  assert.ok((await read('README.md')).includes('signed '+a.version+' APK'));
  assert.equal(p.project,'boknex-portable');
  assert.equal(p.artifact.name,'Boknex-Portable-'+p.version+'.zip');
  assert.ok((await read('README.md')).includes(p.artifact.sha256));
+});
+
+test('Android follows the signed Portable publisher and offers the current ZIP',async()=>{
+ const {manifest,fingerprint}=await inspectPackage(portablePackage);
+ const source=await readFile(new URL('../android/assets/client.mjs',import.meta.url),'utf8');
+ const channel=source.match(/const portableChannel='([^']+)'/)[1];
+ const {channelParts}=await import('../docs/portal/sia-channel.mjs');
+ const [,pin,project]=channelParts(channel);
+ assert.equal(pin,fingerprint);
+ assert.equal(project,manifest.project);
+ assert.ok(source.includes('resolveSia(portableChannel,localStorage)'));
 });
