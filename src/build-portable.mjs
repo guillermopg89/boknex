@@ -10,7 +10,7 @@ const {manifest:m}=await inspectPackage(release);
 const apk='docs/android/'+m.artifact.name;
 const digest=b=>createHash('sha256').update(b).digest('hex');
 if(m.project!=='boknex-android-release'||m.artifact.name!=='Boknex-'+m.version+'.apk'||digest(fs.readFileSync(apk))!==m.artifact.sha256)throw Error('Wrong Android release');
-const portableVersion='1.0.21';
+const portableVersion='1.0.22';
 const output=resolve(process.argv[2]||'Boknex-Portable-'+portableVersion+'.zip');
 if(fs.existsSync(output))throw Error('Archive already exists');
 const tmp=fs.mkdtempSync(join(tmpdir(),'boknex-'));
