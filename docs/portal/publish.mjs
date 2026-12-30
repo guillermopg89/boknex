@@ -504,6 +504,8 @@ function recent(){
 function displayProjects(){
  const list=$('mine');
  list.replaceChildren();
+ const shortcut=$('recentApp');
+ shortcut.hidden=true;shortcut.onclick=null;shortcut.textContent='';
  const rows=recent();
  $('history').hidden=!!metadata||!!attachment||!rows.length;
  for(const row of rows){
@@ -519,6 +521,11 @@ function displayProjects(){
   const card=document.createElement('article');
   btn.textContent=t('Update ','Actualizar ')+btn.textContent;
   card.append(btn);list.append(card);actions(card,row,t);
+  if(row===rows[0]){
+   shortcut.textContent=btn.textContent;
+   shortcut.onclick=()=>btn.click();
+   shortcut.hidden=false;
+  }
  }
 }
 displayProjects();
@@ -561,6 +568,9 @@ $('sample').onclick=()=>{
  return tryFile(new File(['Boknex Studio local signing example\n'],'Example-1.0.0.txt'));
 };
 $('trialFile').onchange=()=>tryFile($('trialFile').files[0]);
+$('trial').querySelector('summary').onclick=()=>{
+ if(!$('trial').open&&!metadata)$('sample').click();
+};
 $('trial').ontoggle=()=>{
  const trial=$('trial').open;
  $('choose').hidden=trial||!!metadata;

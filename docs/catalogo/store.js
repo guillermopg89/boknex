@@ -180,7 +180,9 @@ function display(){
  const downloaded=a=>{const m=available.get(a.id)?.manifest;return !!m&&!!savedSequence(localStorage,m.project)};
  el('following').hidden=!mine;
  document.querySelector('.filters').hidden=mine;libraryFilters(mine,downloaded);
- const items=data.apps.filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&(q==='reader'||q==='boknex reader')))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
+ const sampleQuery=['reader','boknex reader','sample','sample download','ejemplo','ejemplo de descarga','demo'].includes(q);
+ const appTitle=a=>a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name;
+ const items=data.apps.filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.id===demoId?'sample download ejemplo de descarga demo':'',a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
  if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('heading').parentElement.hidden=!q&&filter!=='updates';
  el('apps').replaceChildren();el('heading').textContent=mine?translate('Resultados'):filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
@@ -193,7 +195,7 @@ function display(){
   el('appInfo').append(reset);
  }
  for(const a of items){
-  const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name),play=a.source==='play';
+  const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',appTitle(a)),play=a.source==='play';
   const icon=artwork(a);
   const platform=android(a)?'Android':item?.manifest.details?.platform==='any'?'Web':translate('Ordenador');
   name.append(create('small',a.author+' · '+platform));
@@ -213,10 +215,10 @@ function display(){
   detail.ontoggle=()=>{if(detail.open)opened=a.id;else if(opened===a.id)opened=''};
   const controls=create('div',''),btn=create('button',play?translate('Ver en Google Play ↗'):translate(a.category==='Android'?'Ver proyecto en GitHub ↗':'Ver código en GitHub ↗')),star=create('button',favorites.has(a.id)?'★':'☆');
   btn.onclick=()=>visit(a);
-  star.className='star';star.setAttribute('aria-label',(favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'))+' · '+a.name);star.setAttribute('aria-pressed',String(favorites.has(a.id)));
+  star.className='star';star.setAttribute('aria-label',(favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'))+' · '+appTitle(a));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}display()};
   controls.className='links';controls.append(btn);
-  detail.append(summary);if(item){attachDownload(detail,item,a.id,card,a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name)}else detail.append(create('p',translate(a.description)));detail.append(controls);card.prepend(detail);card.append(star);el('apps').append(card);
+  detail.append(summary);if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);card.prepend(detail);card.append(star);el('apps').append(card);
  }
 }
 async function refresh(quiet=false){

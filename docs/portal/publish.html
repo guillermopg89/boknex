@@ -44,12 +44,21 @@ body:has(#trial[open]) #steps,body:has(#history[open]) #release{display:none}
 #vaultDrop input{max-width:100%;margin-bottom:0}
 #returning.update{margin:0;padding:0;border:0}
 #returning.update summary{display:none}
+#recentApp{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;text-align:left;background:#16332f;color:#b8f5db;border:1px solid #335c52;border-radius:14px;overflow-wrap:anywhere}
+#recentApp::after{content:'→';font-size:20px}
+#recentApp[hidden],#choose:has(#history[open],#history[hidden]) #recentApp,#release:has(#removeFile[hidden]) #continueFile{display:none}
+#trial:not([open])>summary::after{content:'▷';font-size:17px}
+#trialStatus:not(:empty){display:block;padding:12px;background:#132931;color:#d4ede8;border-radius:12px;overflow-wrap:anywhere}
+#trial:has(#trialInfo:not([hidden])) #sample{display:none}
+#trial[open] #leaveTrial{background:transparent;color:#a3edcf}
+body:has(#trial[open]) #openCodes{display:none}
 </style>
 <header><a href="../catalogo/"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</a><button id="lang"></button></header>
 <h1 data-i="Publish an app|Publicar una app"></h1><ol id="steps" aria-label="Boknex Studio"><li aria-current="step" data-i="File|Archivo"></li><li data-i="Access|Acceso"></li><li data-i="Review|Revisión"></li><li data-i="Done|Listo"></li></ol>
 
 <section id="choose">
-<details id="history" hidden><summary data-i="Update an app|Actualizar una app"></summary>
+<button id="recentApp" type="button" hidden></button>
+<details id="history" hidden><summary data-i="All projects|Todos los proyectos"></summary>
 
 <div id="mine"></div><button id="forget" data-i="Clear local history|Borrar historial local"></button></details>
 <form id="release"><div id="attachment"><label id="dropZone" style="display:block;border:1px dashed #56877c;border-radius:14px;padding:14px"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21V4m-7 7 7-7 7 7M5 20v5a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-5"/></svg><span data-i="Choose or drop a file|Elige o arrastra un archivo"></span><small data-i="Up to 20 GiB|Máx. 20 GiB"></small><input id="file" type="file" required></label><button type="button" id="removeFile" hidden aria-label="Remove file">×</button></div>
@@ -60,10 +69,10 @@ body:has(#trial[open]) #steps,body:has(#history[open]) #release{display:none}
 <label id="audience"><span data-i="Access|Acceso"></span><select id="shareMode" style="width:100%;padding:12px;border-radius:12px;background:#101b25;color:#eff9ff;border:1px solid #405461;font:inherit"><option value="link" data-i="Anyone with the link · 24 h|Quien tenga el enlace · 24 h"></option><option value="catalog" data-i="My public catalog · 30 days|Mi catálogo público · 30 días"></option></select></label><details id="cost"><summary id="space"></summary><output id="plan"></output>
 <p data-i="Check your plan. Retries and later downloads are extra. Storage may remain in use after expiry. Keep this tab open.|Comprueba tu tarifa. Reintentos y descargas posteriores aparte. El archivo puede ocupar espacio al caducar. Mantén esta pestaña abierta."></p></details></div>
 <button id="continueFile" disabled data-i="Continue|Continuar"></button></form></section>
-<details id="trial"><summary data-i="Try without an account|Probar sin cuenta"></summary>
-<p data-i="Check a sample or your own file in this browser. Nothing is uploaded.|Prueba un ejemplo o tu archivo en este navegador. No se sube nada."></p>
+<details id="trial"><summary data-i="Try a sample without an account|Probar un ejemplo sin cuenta"></summary>
+<p data-i="Only on this device. Nothing is uploaded.|Solo en este dispositivo. No se sube nada."></p>
 <button type="button" id="sample" data-i="Run sample|Probar ejemplo"></button>
-<label><span data-i="Or choose a test file|O elige un archivo de prueba"></span><input id="trialFile" type="file"></label>
+<label><span data-i="Try your own file|Prueba tu archivo"></span><input id="trialFile" type="file"></label>
 <output id="trialStatus" role="status"></output>
 <details id="trialInfo" hidden><summary data-i="File details|Detalles del archivo"></summary><output id="trialHash"></output></details><a id="pilotLink" hidden style="color:#a3edcf;font-size:14px" href="https://github.com/guillermopg89/boknex/issues/new?template=pilot.yml" target="_blank" rel="noopener noreferrer" data-i="Give feedback on GitHub|Comentar en GitHub"></a>
 <button id="useTrial" type="button" hidden data-i="Continue with this file|Continuar con este archivo"></button>

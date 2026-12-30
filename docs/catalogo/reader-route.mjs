@@ -58,7 +58,7 @@ export function setupTest(button,status,spanish,getIndex,load){
   status.textContent=t('Checking connection…','Comprobando conexión…');
   try{
    const bytes=await testDownload({store:localStorage,getIndex,load,progress:n=>status.textContent=n+'%'});
-   status.textContent=t('Download verified. No file saved.','Descarga verificada. No se guardó ningún archivo.');
+   status.textContent=bytes.toLocaleString(spanish?'es-ES':'en-GB')+t(' bytes verified. No file saved.',' bytes verificados. No se guardó ningún archivo.');
    return bytes;
   }catch{
    status.textContent=t('Could not verify the sample. Try again.','No se pudo verificar el ejemplo. Vuelve a intentarlo.');

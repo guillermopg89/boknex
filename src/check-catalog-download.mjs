@@ -36,7 +36,7 @@ const result=await check('catalogo/',`(async()=>{
  const historyKey='saved-release:boknex-reader-web';
  const before=localStorage.getItem(historyKey);
  const bytes=await q('#sampleCheck').onclick();
- if(!bytes||localStorage.getItem(historyKey)!==before||!q('#sampleResult').textContent.includes('verified'))throw Error('Sample failed');
+ if(!bytes||!q('#sampleResult').textContent.includes(bytes.toLocaleString('en-GB'))||localStorage.getItem(historyKey)!==before||!q('#sampleResult').textContent.includes('verified'))throw Error('Sample failed');
  q('#findApp').value='reader';q('#findApp').oninput();
  const link=q('#apps a[href*="reader-sia.html"]');
  if(!link)throw Error('Missing Sia route');
@@ -79,7 +79,8 @@ const narrow=await check('catalogo/',`(async()=>{
  const q=s=>document.querySelector(s);
  for(let i=0;i<300&&q('#reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
  if(q('#sampleCheck').textContent!=='Probar una descarga')throw Error('Missing translation');
- q('#findApp').value='reader';q('#findApp').oninput();
+ q('#findApp').value='ejemplo de descarga';q('#findApp').oninput();
+ if(!q('#apps .star')?.getAttribute('aria-label').includes('Ejemplo de descarga'))throw Error('Localized sample');
  const b=q('#apps .quick'),row=b.closest('article');
  if(document.documentElement.lang!=='es'||document.documentElement.scrollWidth>320||!b.title.includes('Descargar'))throw Error('Spanish mobile layout '+[document.documentElement.lang,document.documentElement.scrollWidth,b.title]);
  if(b.getBoundingClientRect().right>row.querySelector('.star').getBoundingClientRect().left)throw Error('Buttons overlap');
