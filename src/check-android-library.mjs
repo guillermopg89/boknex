@@ -36,9 +36,12 @@ async function check(path,expression){
 await rpc('Network.enable');
 await rpc('Network.setCacheDisabled',{cacheDisabled:true});
 await rpc('Network.setBlockedURLs',{urls:['*github*','*jsdelivr*']});
-await rpc('Page.enable');await rpc('Page.addScriptToEvaluateOnNewDocument',{source:"window.PrivateStage={localName:()=> 'Caderazo',localVersion:id=>id==='com.caderazo.app'?'1.4.0':'',openApp:id=>{window.openedApp=id;return true},savedApps:()=> '[]'};localStorage.setItem('verified-summary',JSON.stringify([{name:'sample.apk',version:'1.0.0'}]))"});
+await rpc('Page.enable');await rpc('Page.addScriptToEvaluateOnNewDocument',{source:"window.PrivateStage={shareInstaller:()=>window.shared=true,localName:()=> 'Caderazo',localVersion:id=>id==='com.caderazo.app'?'1.4.0':'',openApp:id=>{window.openedApp=id;return true},savedApps:()=> '[]'};localStorage.setItem('verified-summary',JSON.stringify([{name:'sample.apk',version:'1.0.0'}]))"});
 const result=await check('index.html',`(async()=>{
 const get=id=>document.getElementById(id);
+if(window.shared||get('shareApp').hidden||get('shareApp').getAttribute('aria-label')!=='Share Boknex installer')throw Error('Share control');
+get('shareApp').click();
+if(!window.shared)throw Error('Missing chooser');
 if(document.documentElement.scrollWidth>innerWidth)throw Error('Explore overflow');if(!window.PrivateStage)throw Error('Missing test bridge');document.querySelector('[data-app=\"com.caderazo.app\"]').closest('article').querySelector('.primaryAction').click();
 for(let i=0;i<200&&get('reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
 if(document.querySelector('[data-app="guillermopg89/boknex"]'))throw Error('Demo in catalog');

@@ -24,7 +24,12 @@
 #libraryNone{color:#abc2cd;text-align:center;padding:12px}
 nav button[aria-selected=true] svg{background:#1e443e;border-radius:22px;width:56px;height:30px;padding:4px}
 nav button svg{height:30px}
-</style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><button type="button" id="language"></button></header>
+header .brand{margin-right:auto}
+#shareApp{display:grid;place-items:center;min-width:44px;height:44px;padding:0;background:#17302f;color:#a6f1d7;border-radius:50%}
+#shareApp:active{background:#285650}
+#shareError{display:block;color:#ffcec0;font-size:14px}
+@media(max-width:350px){header{gap:6px}.brand{font-size:20px;gap:6px}#language{padding:5px 9px}}
+</style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><button type="button" id="language"></button><button type="button" id="shareApp" hidden><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button></header><output id="shareError" role="status"></output>
 <nav><button id="homeTab" aria-selected="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Explorar</button><button id="libTab"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v15M9 5v15m5-15 5 15"/></svg>Mis apps</button></nav>
 <section id="homePage"><h1>Explorar</h1>
 

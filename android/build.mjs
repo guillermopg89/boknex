@@ -26,7 +26,7 @@ for(const name of ['blocks','reader-route','activity','transfer','sdk','sia-inde
  const body=fs.readFileSync(path+name+'.mjs','utf8').replaceAll('../portal/','./').replaceAll('./manifest-schema.mjs','./manifest.mjs').replaceAll('./download.js','./download.mjs').replaceAll('./listings.js','./listings.mjs').replaceAll('./manifest.js','./manifest.mjs');
  fs.writeFileSync(f('payload/assets/'+name+'.mjs'),body);
 }
-run(bin('javac'),'--release','8','-encoding','UTF-8','-classpath',platform,'-d',f('classes'),src+'/Main.java',src+'/VerifiedExport.java',src+'/SavedApps.java');
+run(bin('javac'),'--release','8','-encoding','UTF-8','-classpath',platform,'-d',f('classes'),src+'/Main.java',src+'/InstallerProvider.java',src+'/VerifiedExport.java',src+'/SavedApps.java');
 run(bin('jar'),'cf',f('classes.jar'),'-C',f('classes'),'.');
 run(bin('java'),'-cp',join(tools,'lib','d8.jar'),'com.android.tools.r8.D8','--min-api','28','--lib',platform,'--output',f('dex'),f('classes.jar'));
 run(tool('aapt2'),'compile','--dir',src+'/res','-o',f('res.zip'));

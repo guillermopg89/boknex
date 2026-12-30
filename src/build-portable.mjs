@@ -10,12 +10,12 @@ const {manifest:m}=await inspectPackage(release);
 const apk='docs/android/'+m.artifact.name;
 const digest=b=>createHash('sha256').update(b).digest('hex');
 if(m.project!=='boknex-android-release'||m.artifact.name!=='Boknex-'+m.version+'.apk'||digest(fs.readFileSync(apk))!==m.artifact.sha256)throw Error('Wrong Android release');
-const portableVersion='1.0.27';
+const portableVersion='1.0.28';
 const output=resolve(process.argv[2]||'Boknex-Portable-'+portableVersion+'.zip');
 if(fs.existsSync(output))throw Error('Archive already exists');
 const tmp=fs.mkdtempSync(join(tmpdir(),'boknex-'));
 try{
- const paths=execFileSync('git',['ls-files','-z','docs/portal','docs/catalogo','docs/android','docs/licenses.txt','docs/built-on-sia.png','src/local-studio.mjs','src/boknex.mjs','PUBLISH.md','LICENSE'],{encoding:'utf8'}).split('\0').filter(Boolean);
+ const paths=execFileSync('git',['ls-files','-z','docs/Boknex-Start.html','docs/portal','docs/catalogo','docs/android','docs/licenses.txt','docs/built-on-sia.png','src/local-studio.mjs','src/boknex.mjs','PUBLISH.md','LICENSE'],{encoding:'utf8'}).split('\0').filter(Boolean);
  for(const p of paths){
   if(p.startsWith('docs/catalogo/')&&!/^docs\/catalogo\/[\w-]+\.(?:html|mjs|js)$/.test(p))continue;
   if(p.endsWith('.apk')&&p!==apk||p==='docs/portal/portable.mjs')continue;
@@ -29,7 +29,7 @@ try{
  }
  if(digest(fs.readFileSync(join(tmp,apk)))!==m.artifact.sha256)throw Error('Missing APK');
  fs.writeFileSync(join(tmp,'START.txt'),[
-  'Boknex Portable '+portableVersion,'','Windows with Node.js 24: double-click Start Boknex.cmd.',
+  'Boknex Portable '+portableVersion,'Share docs/Boknex-Start.html for direct Sia downloads in Chrome. Internet required.','','Windows with Node.js 24: double-click Start Boknex.cmd.',
   'Other systems: run node src/local-studio.mjs in the extracted folder.',
   'Open http://127.0.0.1:4176/boknex/catalogo/ or http://127.0.0.1:4176/boknex/portal/publish.html.',
   'Keep the terminal open. Stop with Ctrl+C. Internet is required for new files from Sia.',

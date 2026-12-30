@@ -1,6 +1,6 @@
-# Boknex for Android 1.0.18
+# Boknex for Android 1.0.19
 
-My apps shows a search box from four entries and a separate Open action for installed apps.
+The share icon opens the Android chooser with a read-only grant for the installed APK. Only the exact installer URI is supported. My apps shows a search box from four entries and a separate Open action for installed apps.
 
 The Java WebView host, verified file export, manifest, icon and client assets are here. The build also copies the shared transfer, verification, SDK loader and counter modules from docs. The app retrieves signed catalog updates from Sia and saves HTTPS archives through Android's document picker. The WebView loads the bundled integrity-pinned Sia SDK on demand. The native bridge rechecks length and SHA-256 before opening the Android document picker. Counts stay on the device. No installation is started.
 

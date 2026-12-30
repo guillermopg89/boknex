@@ -76,6 +76,17 @@ public final class Main extends Activity {
   private volatile String expectedDigest;
   private boolean waitingForDestination;
   private boolean savingApk;
+  @JavascriptInterface public void shareInstaller(){
+   runOnUiThread(()->{
+    if(closed||isFinishing()||!hasWindowFocus()||! (LOCAL+"index.html").equals(page.getUrl()))return;
+    Intent send=new Intent(Intent.ACTION_SEND).setType(InstallerProvider.TYPE);
+    send.putExtra(Intent.EXTRA_STREAM,InstallerProvider.APK);
+    send.setClipData(android.content.ClipData.newRawUri("Boknex.apk",InstallerProvider.APK));
+    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    try{startActivity(Intent.createChooser(send,"Boknex.apk"));}
+    catch(RuntimeException e){page.evaluateJavascript("window.shareUnavailable()",null);}
+   });
+  }
   @JavascriptInterface public String savedApps(){return SavedApps.entries(Main.this);}
   @JavascriptInterface public void clearSavedApps(){SavedApps.clear(Main.this);}
   private boolean isSiaPage(String url){

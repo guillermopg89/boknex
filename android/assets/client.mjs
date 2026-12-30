@@ -124,7 +124,7 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.18';
+$('about').textContent='Boknex 1.0.19';
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';
@@ -132,6 +132,12 @@ import {inspectPackage} from './package-check.mjs';
 const portableChannel='ffbcb2fb29914f4018c7c393435a6f3f4f73297ce297390d70b7414d12834cd5/2dd498c22853bbdb06b9f651aa3e9446964070209af1e89dc118731f1cbe8a4c/boknex-portable';
 import {loadSia} from './sdk.mjs';
 const t=(en,es)=>spanish?es:en;
+const share=$('shareApp');
+share.hidden=typeof window.PrivateStage?.shareInstaller!=='function';
+share.title=t('Share Boknex installer','Compartir instalador de Boknex');
+share.setAttribute('aria-label',share.title);
+window.shareUnavailable=()=>{$('shareError').textContent=t('Could not open sharing. Try again.','No se pudo abrir el menú. Inténtalo de nuevo.')};
+share.onclick=()=>{$('shareError').textContent='';PrivateStage.shareInstaller()};
 let active=false,generation=0;
 async function saveRelease(getPackage,status){
  if(active||finish)return;

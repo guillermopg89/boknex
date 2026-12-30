@@ -1,5 +1,9 @@
 # Release notes
 
+## Android 1.0.19 and Portable 1.0.28 · 2026-12-30
+
+The share icon on Android opens the system chooser for the signed installer. Portable includes docs/Boknex-Start.html, a standalone browser launcher that retrieves and verifies the latest Android and Portable builds from Sia. Keep a trusted copy on another device. No account is needed to download.
+
 ## Android 1.0.18 and Portable 1.0.27 · 2026-12-30
 
 Search My apps on Android when four or more entries are available. Installed apps show their version and an Open button. In Portable, paste a Boknex link into the catalog search box to verify it locally or launch Studio with Publish.cmd. The ZIP includes the signed Android 1.0.18 APK. The previous Sia update links remain valid.
