@@ -146,10 +146,37 @@ function artwork(a){
  return icon;
 }
 let collection='all';
-const originalSearch=el('findApp').placeholder;
+const localStudio=location.hostname==='127.0.0.1';
+const originalSearch=localStudio?(spanish?'Buscar o pegar enlace de Boknex':'Search or paste a Boknex link'):el('findApp').placeholder;
+if(localStudio){
+ const input=el('findApp');
+ input.autocomplete='off';
+ const open=create('button',spanish?'Abrir':'Open');
+ open.type='button';open.hidden=true;open.id='openLocalCode';
+ input.after(open);
+ const readCode=()=>{
+  const parts=input.value.trim().split('#');
+  if(parts.length!==2)return '';
+  const token=parts[1];
+  if(/^package=[A-Za-z0-9_-]{1,8183}$/.test(token))return token;
+  if(/^sia=(?!0{64}\/)[a-f0-9]{64}\/[a-f0-9]{64}(?:\/[a-z0-9][a-z0-9-]{0,62})?$/.test(token))return token;
+  return '';
+ };
+ input.addEventListener('input',()=>{open.hidden=!readCode()});
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&readCode()){e.preventDefault();open.click()}
+ });
+ open.onclick=()=>{
+  const code=readCode();
+  if(!code)return;
+  input.value='';open.hidden=true;
+  location.assign('../portal/receive.html#'+code);
+ };
+}
 function libraryFilters(mine,downloaded){
  const group=el('libraryFilters');
  const search=el('findApp');
+ if(localStudio&&!search.value)el('openLocalCode').hidden=true;
  search.placeholder=mine?(spanish?'Buscar en mis apps':'Search my apps'):originalSearch;
  search.setAttribute('aria-label',search.placeholder);
  if(!mine){group.hidden=true;collection='all';return}

@@ -32,7 +32,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const base='http://127.0.0.1:4176/boknex/';
   console.log(base+'catalogo/',base+'portal/publish.html');
   if(process.platform==='win32'&&process.argv.includes('--open')){
-   execFile('rundll32.exe',['url.dll,FileProtocolHandler',base+'catalogo/'],error=>{if(error)console.error('Open the catalog URL above.')});
+   execFile('rundll32.exe',['url.dll,FileProtocolHandler',base+(process.argv.includes('--publish')?'portal/publish.html':'catalogo/')],error=>{if(error)console.error('Open the catalog URL above.')});
   }
  });
 }

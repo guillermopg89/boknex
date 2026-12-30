@@ -65,3 +65,11 @@ test('updates use the release candidate version and advance the sequence',()=>{
   assert.deepEqual(suggestRelease('My-App-v'+v+'-arm64-v8a.apk',rows,'my-app'),{project:'my-app',version:v,seq:5});
  }
 });
+
+test('two-part release numbers use the same project and update history',()=>{
+ const rows=[{project:'demo-app',version:'1.1.0',sequence:3}];
+ for(const name of ['Demo-App-v1.2.apk','demo-app-1.2-arm64-v8a.apk','Demo_App_1.2.tar.gz']){
+  assert.deepEqual(suggestRelease(name,rows),{project:'demo-app',version:'1.2.0',seq:4});
+ }
+ assert.equal(suggestRelease('Demo-App-1.2.3.zip',rows).version,'1.2.3');
+});

@@ -11,7 +11,8 @@ const apk='docs/android/'+m.artifact.name;
 const digest=b=>createHash('sha256').update(b).digest('hex');
 if(m.project!=='boknex-android-release'||m.artifact.name!=='Boknex-'+m.version+'.apk'||digest(fs.readFileSync(apk))!==m.artifact.sha256)throw Error('Wrong Android release');
 const portableVersion='1.0.26';
-const output=resolve(process.argv[2]||'Boknex-Portable-'+portableVersion+'.zip');
+const buildVersion=portableVersion.replace(/\d+$/,patch=>String(Number(patch)+1))+'-preview';
+const output=resolve(process.argv[2]||'Boknex-Portable-'+buildVersion+'.zip');
 if(fs.existsSync(output))throw Error('Archive already exists');
 const tmp=fs.mkdtempSync(join(tmpdir(),'boknex-'));
 try{
@@ -29,19 +30,21 @@ try{
  }
  if(digest(fs.readFileSync(join(tmp,apk)))!==m.artifact.sha256)throw Error('Missing APK');
  fs.writeFileSync(join(tmp,'START.txt'),[
-  'Boknex Portable '+portableVersion,'','Windows with Node.js 24: double-click Start Boknex.cmd.',
+  'Boknex Portable '+buildVersion,'','Windows with Node.js 24: double-click Start Boknex.cmd.',
   'Other systems: run node src/local-studio.mjs in the extracted folder.',
   'Open http://127.0.0.1:4176/boknex/catalogo/ or http://127.0.0.1:4176/boknex/portal/publish.html.',
   'Keep the terminal open. Stop with Ctrl+C. Internet is required for new files from Sia.',
-  'Studio: paste #package= or #sia= in Open a download or catalog code.',
+  'Paste a Boknex link into the catalog search box and select Open. Use Publish.cmd to publish.',
   'Android: '+apk+' (SHA-256 '+m.artifact.sha256+')','',
   'Windows con Node.js 24: abre Start Boknex.cmd en la carpeta extraída.',
   'Otros sistemas: ejecuta node src/local-studio.mjs y abre una de las direcciones anteriores.',
-  'Mantén la terminal abierta. Para salir pulsa Ctrl+C. Necesitas conexión para descargar archivos nuevos de Sia.'
+  'Pega el enlace de Boknex en el buscador y pulsa Abrir. Para publicar, abre Publish.cmd.',
+ 'Mantén la terminal abierta. Para salir pulsa Ctrl+C. Necesitas conexión para descargar archivos nuevos de Sia.'
  ].join('\r\n'));
  fs.writeFileSync(join(tmp,'Start Boknex.cmd'),['@echo off','cd /d "%~dp0"','where node >nul 2>nul || (echo Node.js 24 required. See START.txt & pause & exit /b 1)','node src/local-studio.mjs --open','if errorlevel 1 pause',''].join('\r\n'));
+ fs.writeFileSync(join(tmp,'Publish.cmd'),fs.readFileSync(join(tmp,'Start Boknex.cmd'),'utf8').replace('--open','--open --publish'));
  const jar=process.env.JAVA_HOME?join(process.env.JAVA_HOME,'bin','jar'):'jar';
  execFileSync(jar,['--create','--file',output,'--no-manifest','--date=2026-01-01T00:00:00Z','-C',tmp,'.']);
  const zip=fs.readFileSync(output);
- console.log(portableVersion,zip.length,digest(zip));
+ console.log(buildVersion,zip.length,digest(zip));
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

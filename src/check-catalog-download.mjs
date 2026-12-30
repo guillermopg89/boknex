@@ -89,4 +89,22 @@ const narrow=await check('catalogo/',`(async()=>{
  return 'Spanish 320px, accessible shortcut and expanded action verified';
 })()`);
 console.log(narrow);
+if(!process.argv[2]){
+ const opened=await rpc('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+  const input=document.querySelector('#findApp'),button=document.querySelector('#openLocalCode');
+  const paste=value=>{input.value=value;input.dispatchEvent(new Event('input'))};
+  paste('https://github.com/#sia=invalid');
+  if(!button.hidden)throw Error('Invalid link accepted');
+  const {release}=await import('../android/release.mjs');
+  const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(release)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+  paste('https://guillermopg89.github.io/boknex/portal/receive.html#package='+code);
+  if(button.hidden||document.documentElement.scrollWidth>320)throw Error('Open action');
+  setTimeout(()=>button.click(),30);return true;
+ })()`});
+ if(!opened.result.value)throw Error('Portable link '+opened.result.description);
+ await new Promise(r=>setTimeout(r,2200));
+ const ok=await rpc('Runtime.evaluate',{expression:"location.hostname==='127.0.0.1'&&location.pathname.endsWith('/portal/receive.html')&&!location.hash&&!document.getElementById('valid').hidden"});
+ if(!ok.result.value)throw Error('Local signature check failed');
+ console.log('Verified signed link locally with GitHub blocked');
+}
 }finally{server.close();clearTimeout(timer);await rpc('Browser.close').catch(()=>b.kill());await exit;await new Promise(r=>setTimeout(r,700));fs.rmSync(profile,{recursive:true,force:true,maxRetries:5})}

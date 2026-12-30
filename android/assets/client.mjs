@@ -9,6 +9,22 @@ function history(){
 }
 const counts=document.createElement('details');
 $('about').before(counts);
+const query=$('filterLibrary');
+query.placeholder=spanish?'Buscar en mis apps':'Search my apps';
+query.setAttribute('aria-label',query.placeholder);
+const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+function filterLibrary(){
+ const term=fold(query.value);
+ let found=false;
+ for(const row of document.querySelectorAll('#mine .recent,#recent .recent')){
+  row.hidden=!fold(row.textContent).includes(term);
+  if(!row.hidden)found=true;
+ }
+ $('recent').previousElementSibling.hidden=!$('recent').querySelector('.recent:not([hidden])');
+ $('libraryNone').hidden=!term||found;
+ $('libraryNone').textContent=spanish?'Sin resultados':'No results';
+}
+query.oninput=filterLibrary;
 function render(){
  const a=activity(localStorage);
  counts.hidden=!a.verified;
@@ -32,7 +48,10 @@ function render(){
    icon.src='./icon/'+encodeURIComponent(app.id);
   }
   title.textContent=app.name;title.className='appLabel';button.append(mark,title);
-  status.textContent=app.installed?(spanish?'Abrir · ':'Open · ')+app.installed:(spanish?'Favorita':'Favorite');
+  if(app.installed){
+   const version=document.createElement('small');version.textContent='v'+app.installed;title.append(version);
+   status.textContent=spanish?'Abrir':'Open';status.className='openApp';
+  }else status.textContent=spanish?'Favorita':'Favorite';
   button.append(status);
   button.onclick=()=>{
    if(app.installed){if(!PrivateStage.openApp(app.id))render();return}
@@ -54,8 +73,12 @@ function render(){
   };
   $('recent').append(p);
  }
+ $('librarySearch').hidden=rows.length+mine.length<4;
+ if($('librarySearch').hidden)query.value='';
+ filterLibrary();
 }
 function show(page){
+ if(page==='home')query.value='';
  for(const p of ['home','lib']){
   $(p+'Page').hidden=page!==p;$(p+'Tab').setAttribute('aria-selected',String(page===p));
  }
@@ -101,7 +124,7 @@ registerReceiver(async(item,base,progress,siaId)=>{
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }finally{finish=null;notify=null;active=false}
 });
-$('about').textContent='Boknex 1.0.17';
+$('about').textContent='Boknex 1.0.18';
 
 import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';

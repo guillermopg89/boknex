@@ -122,7 +122,7 @@ Choose **Save offline** while connected. Wait for the verified count before disc
 
 ## Reproduce the portable release
 
-With Node 24, Git and JDK 17 installed, run `node src/build-portable.mjs` from the repository root. The builder reads the signed Android manifest, checks the APK digest and excludes historical APKs. Run `node --test` for the JavaScript suite.
+With Node 24, Git and JDK 17 installed, run `node src/build-portable.mjs` from the repository root. This builds a preview of the next patch with the current signed APK. In the extracted preview, open `Publish.cmd` to go straight to Studio or `Start Boknex.cmd` for the catalog. Paste a Boknex download or update link in the local catalog search field and choose Open. The browser checks the signed package locally without visiting the original host. Fresh Sia downloads still need a working indexer. The builder reads the signed Android manifest, checks the APK digest and excludes historical APKs. Run `node --test` for the JavaScript suite.
 
 To exercise the native save code without a phone, compile and run:
 
