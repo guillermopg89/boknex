@@ -1,3 +1,4 @@
+import {extraData} from './extra.mjs';
 import {blockSize,assemble,browserBlocks} from '../catalogo/blocks.mjs';
 import {sha} from '../catalogo/download.js';
 import {loadSia} from './sdk.mjs';
@@ -10,7 +11,7 @@ export async function makeMap(file,digest,signer){
  return utf.encode(JSON.stringify({hashes,sig:btoa(String.fromCharCode(...new Uint8Array(sig)))}));
 }
 async function verifiedMap(data,pem,a){
- if(!data?.length||data.length>12000)return;
+ if(!data?.length||data.length>16384)return;
  try{
   const {hashes,sig}=JSON.parse(new TextDecoder().decode(data));
   const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
@@ -26,7 +27,7 @@ export async function differential(pkg,{load=loadSia,cache,progress=()=>{}}={}){
   client=await (await load()).SharedSdk.connect(a.indexer,a.sharingSeed);
   obj=await client.object(a.objectId);
   if(obj.id()!==a.objectId||Number(obj.size())!==a.bytes)throw Error('Incorrect object');
-  const hashes=await verifiedMap(obj.metadata?.(),pkg.publicPem,a);
+  const hashes=await verifiedMap(await extraData(client,obj),pkg.publicPem,a);
   if(!hashes)return;
   cache??=await browserBlocks().catch(()=>null);
   if(!cache)return;

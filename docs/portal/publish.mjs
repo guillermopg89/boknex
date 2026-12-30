@@ -1,3 +1,4 @@
+import {preview,paint} from './card.mjs';
 import {actions,saveChannel,clearChannels} from './dashboard.mjs';
 import {releaseTrack,releaseTrackProject} from './manifest-schema.mjs';
 import {publishSia,channelParts} from './sia-channel.mjs';
@@ -148,7 +149,7 @@ $('file').onchange=()=>{
  $('cost').hidden=false;
  $('releaseEdit').hidden=false;
  if(!$('project').value)$('releaseEdit').open=true;
- try{$('plan').textContent=plan(chosen)+($('shareMode').value==='catalog'?t(' · 40 MiB extra for the public listing',' · 40 MiB adicionales por la ficha pública'):'');$('audience').hidden=false;$('continueFile').disabled=false}
+ try{$('plan').textContent=plan(chosen)+($('shareMode').value==='catalog'?' · '+amount(requiredStorage(chosen.size,true)-requiredStorage(chosen.size))+t(' extra for catalog and updates',' adicionales para catálogo y actualizaciones'):'');$('audience').hidden=false;$('continueFile').disabled=false}
  catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
 };
 $('shareMode').onchange=()=>{if(metadata)changeMode();else $('file').onchange()};
@@ -273,9 +274,27 @@ $('finish').onclick=async()=>{
   else say('Check approval in Sia and try again.','Comprueba la autorización en Sia y vuelve a intentarlo.');
  }
 };
+let draftCard,previewId=0;
+$('cardText').oninput=()=>changeMode();
+$('shots').onchange=async()=>{
+ const id=++previewId;
+ draftCard=null;
+ $('preview').replaceChildren();
+ $('consent').checked=false;$('publish').disabled=true;
+ try{
+  const result=await preview([...$('shots').files],'');
+  if(id!==previewId)return;
+  draftCard=result;paint($('preview'),result);changeMode();
+ }catch{
+  if(id!==previewId)return;
+  $('shots').value='';changeMode();
+  say('Choose up to two PNG, JPEG or WebP files, 8 MiB each.','Elige hasta dos PNG, JPEG o WebP de 8 MiB cada uno.');
+ }
+};
 function changeMode(){
+ $('appCard').hidden=!isPublic();
  say('','');
- const required=requiredStorage(file.size,isPublic());
+ const required=requiredStorage(file.size,isPublic(),$('cardText').value.trim()||draftCard?.images.length);
  const left=quota-BigInt(required);
  $('summary').textContent=[amount(required)+t(' of Sia storage',' de espacio en Sia'),left<0n?t('Insufficient space','Falta espacio'):amount(Number(left))+t(' left after upload',' libres tras la subida')].join(' · ');
  $('consent').checked=false;$('consent').disabled=left<0n;$('publish').disabled=true;
@@ -297,6 +316,10 @@ $('consent').onchange=()=>{$('publish').disabled=started||!$('consent').checked}
 $('publish').onclick=async()=>{
  if(started||!account||$('review').hidden||!$('consent').checked)return;
  const publicMode=isPublic();
+ if(publicMode&&$('shots').files.length&&!draftCard){say('Wait for the preview.','Espera a la vista previa.');return}
+ const description=$('cardText').value.trim();
+ const card=publicMode&&(description||draftCard?.images.length)?{description,images:draftCard?.images||[]}:undefined;
+ $('shots').disabled=$('cardText').disabled=true;
  $('shareMode').disabled=true;
  started=true;$('consent').disabled=$('publish').disabled=true;
  const warn=e=>{e.preventDefault();e.returnValue=true};
@@ -311,7 +334,7 @@ $('publish').onclick=async()=>{
    }
   }
   const confirmResume=n=>confirm(es?'¿Reanudar desde '+n/1048576+' MiB?':'Resume from '+n/1048576+' MiB?');
-  const {envelope,publicPem}=await publishArtifact({includeListing:publicMode,store,confirmResume,lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
+  const {envelope,publicPem}=await publishArtifact({card,includeListing:publicMode,store,confirmResume,lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
    if(m.startsWith('Saved '))say(m,'Guardado '+m.slice(6));
    else if(m.startsWith('Hash'))say('Checking file '+m.slice(5),'Comprobando archivo '+m.slice(5));
    else if(m.startsWith('Uploading'))say(m,'Subiendo a Sia · '+(m.match(/\d+/)?.[0]||0)+' fragmentos');
@@ -370,8 +393,11 @@ $('publish').onclick=async()=>{
    }catch{$('copyPrivate').hidden=code.length>8183;out.textContent=t('File uploaded. Catalog not confirmed. Check your Sia storage before retrying.','Archivo subido. Catálogo sin confirmar. Revisa el almacenamiento en Sia antes de reintentar.')}
   }else if(location.hostname!=='127.0.0.1')offerListing(envelope,identity.signer);
  }catch(error){
+  if(error?.code==='LISTING_SIZE'){
+   say('Public listing too long. Restart with shorter notes or file name. Nothing uploaded.','Ficha demasiado larga. Reinicia con un nombre o notas más cortos. No se subió nada.');return;
+  }
   if(error?.code==='CAPACITY'&&typeof error.available==='bigint'){
-   quota=error.available;started=false;$('shareMode').disabled=false;changeMode();
+   quota=error.available;started=false;$('shots').disabled=$('cardText').disabled=false;$('shareMode').disabled=false;changeMode();
    return;
   }
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');
@@ -480,7 +506,7 @@ function trialText(){
 }
 async function tryFile(input){
  const current=++run;clearTrialFile();
- trialResult=null;$('trialHash').textContent='';$('trialInfo').hidden=true;$('trialInfo').open=false;
+ trialResult=null;$('trialHash').textContent='';$('pilotLink').hidden=$('trialInfo').hidden=true;$('trialInfo').open=false;
  const out=$('trialStatus');
  out.textContent='';
  if(!input)return;
@@ -493,7 +519,7 @@ async function tryFile(input){
   if(input===$('trialFile').files[0]){
    checkedFile=input;$('useTrial').hidden=false;
   }
-  trialResult=result;trialText();$('trialInfo').hidden=false;
+  trialResult=result;trialText();$('pilotLink').hidden=$('trialInfo').hidden=false;
  }catch{
   if(current===run)out.textContent=t('Check the file name and size (1 byte to 20 GiB), or try a recent browser.','Revisa el nombre y tamaño (1 byte a 20 GiB) o usa un navegador reciente.');
  }
@@ -506,7 +532,7 @@ $('trialFile').onchange=()=>tryFile($('trialFile').files[0]);
 $('trial').ontoggle=()=>{
  const trial=$('trial').open;
  $('choose').hidden=trial||!!metadata;
- if(!trial){clearTrialFile();run++;trialResult=null;$('trialFile').value='';$('trialHash').textContent='';$('trialStatus').textContent='';$('trialInfo').hidden=true}
+ if(!trial){clearTrialFile();run++;trialResult=null;$('trialFile').value='';$('trialHash').textContent='';$('trialStatus').textContent='';$('pilotLink').hidden=$('trialInfo').hidden=true}
 };
 $('useTrial').onclick=()=>{
  if(!checkedFile||checkedFile!==$('trialFile').files[0]||metadata||!$('trial').open)return;

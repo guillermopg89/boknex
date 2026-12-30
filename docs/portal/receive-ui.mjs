@@ -1,3 +1,5 @@
+import {showCard} from './card.mjs';
+import {receipt} from './feedback.mjs';
 import {downloadUpdate} from './updates.mjs';
 import {resolveSia,channelParts} from './sia-channel.mjs';
 import {resolveChannel} from './channel.mjs';
@@ -16,6 +18,9 @@ function display(){
  document.documentElement.lang=es?'es':'en';
  $('lang').textContent=t('Español','English');
  $('status').textContent=t(...message);
+ $('reportTitle').textContent=t('Share download report','Compartir informe de descarga');
+ $('privacy').textContent=t('Optional. Send this code to the developer. It contains the public release, bytes, reuse and a random receipt. Nothing is sent automatically.','Opcional. Envía este código al desarrollador. Incluye versión pública, bytes, ahorro y un recibo aleatorio. No se envía automáticamente.');
+ $('copyReport').textContent=t('Copy report','Copiar informe');
  if(!checked)return;
  const m=checked.manifest,a=m.artifact,large=a.bytes>memoryLimit;
  $('name').textContent=a.name;
@@ -46,12 +51,20 @@ $('get').onclick=async()=>{
    $('progress').hidden=false;$('progress').value=100*n/total;
    message=[Math.floor(100*n/total)+'%',Math.floor(100*n/total)+'%'];display();
   }};
-  const {blob,reused}=sia?await downloadUpdate(pkg,{...options,pin:checked.fingerprint,store:localStorage}):{blob:await receivePackage(pkg,options),reused:0};
+  const {blob,reused}=(sia||portable)?await downloadUpdate(pkg,{...options,pin:checked.fingerprint,store:localStorage}):{blob:await receivePackage(pkg,options),reused:0};
   if(blob){
    const el=document.createElement('a');el.download=a.name;el.href=URL.createObjectURL(blob);
    el.click();setTimeout(()=>URL.revokeObjectURL(el.href),60000);
   }
   message=blob?['File verified. Check your downloads.','Archivo verificado. Revisa tus descargas.']:['Verified and saved.','Verificado y guardado.'];
+  if(sia||portable){
+   $('reportCode').textContent=receipt(checked.fingerprint,checked.manifest,reused);
+   $('feedback').hidden=false;
+   $('copyReport').onclick=async()=>{
+    try{await navigator.clipboard.writeText($('reportCode').textContent);$('copyReport').textContent=t('Copied','Copiado')}
+    catch{window.getSelection().selectAllChildren($('reportCode'))}
+   };
+  }
   if(reused)message=message.map((s,i)=>s+' '+(reused/1048576).toFixed(2)+(i?' MiB reutilizados.':' MiB reused.'));
  }catch(e){message=e.name==='AbortError'?['Cancelled.','Cancelado.']:['Could not verify the file. Retry or request a new link.','No se pudo verificar el archivo. Reintenta o pide otro enlace.']}
  finally{busy=false;$('progress').hidden=true;display()}
@@ -75,7 +88,9 @@ try{
    }
   }
  }else if(channel)({pkg,checked}=await resolveChannel(channel,localStorage));
- else{pkg=decodePackage(portable?'eyJzY2hlbWEiOjEsImVudmVsb3BlIjp7Im1hbmlmZXN0Ijp7InNjaGVtYSI6MSwicHJvamVjdCI6ImJva25leC1wb3J0YWJsZSIsInZlcnNpb24iOiIxLjAuMjQiLCJzZXF1ZW5jZSI6MTUsImV4cGlyZXNBdCI6IjIwMjctMDYtMjRUMTI6MDA6MDAuMDAwWiIsImFydGlmYWN0Ijp7Im5hbWUiOiJCb2tuZXgtUG9ydGFibGUtMS4wLjI0LnppcCIsImJ5dGVzIjoxOTkxMDI5LCJzaGEyNTYiOiIwZWIxYTNhYjAyYzM3ZDgyYWJlOWEzYzE3MzhmZTlmMzI0NGIwYjgzZjg3N2I5OWY5NWI1ZGQ5NGY5YzVjMDExIiwiaW5kZXhlciI6Imh0dHBzOi8vc2lhLnN0b3JhZ2UiLCJvYmplY3RJZCI6IjgzZTk3NWZjOGQ0NWQwNzY5N2U5ZjQ0ZGU5MmFmNWJiZjI3NTAwYWZiNTNjYjg4NDVhODVkYTYxNTM3YTQ5MGQiLCJzaGFyaW5nU2VlZCI6IjEzMTMyYmJiMjU5MjE1ZWY4M2NkYzdlZjM0MzMzNmQ0NzI2YWZhMTllNjU3YWI0M2Y1NGE1NWU2YWM3ZTUyYzgifX0sInNpZ25hdHVyZSI6ImI4ZDc5YTM0YTJkODFkOWI0YTZmMWZkZTVmMTk2ZDVlZDMxNTQwYjEyMTYwNmI5YmM1MjA4MjBkMWQ2OTBhMjc0Y2QxZGE1ZDE1MjI2MzllMjQzM2YxZjg2MDc1NGJjYWJmYjQxOGFkOWNjNGUyZDBkZmQ5YjI3Y2Q1ZWMwOTAwIn0sInB1YmxpY1BlbSI6Ii0tLS0tQkVHSU4gUFVCTElDIEtFWS0tLS0tXG5NQ293QlFZREsyVndBeUVBM2NMcTk1WHZBL2V1TDFzeXorMGthdXFWK0w0Z214MGpiVkxCQjhGdGxGVT1cbi0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLVxuIn0':code);checked=await inspectPackage(pkg)}
+ else{pkg=decodePackage(portable?'eyJzY2hlbWEiOjEsImVudmVsb3BlIjp7Im1hbmlmZXN0Ijp7InNjaGVtYSI6MSwicHJvamVjdCI6ImJva25leC1wb3J0YWJsZSIsInZlcnNpb24iOiIxLjAuMjUiLCJzZXF1ZW5jZSI6MTYsImV4cGlyZXNBdCI6IjIwMjctMDYtMjRUMTI6MDA6MDAuMDAwWiIsImFydGlmYWN0Ijp7Im5hbWUiOiJCb2tuZXgtUG9ydGFibGUtMS4wLjI1LnppcCIsImJ5dGVzIjoxOTk2NDQ0LCJzaGEyNTYiOiI1ZDJiYzEzYzEwNzEwYjdkMGQwNGEwN2VhMGRjNTkzYmMyMTNlODg3YzJmZDNmZmU4ZTM1NWE0OTI5ZTUwZWUwIiwiaW5kZXhlciI6Imh0dHBzOi8vc2lhLnN0b3JhZ2UiLCJvYmplY3RJZCI6IjJjMjkwYWJiYzJkMWNiMDc3NjJiM2Y5Y2Y1ZTQ0ZGQxZWFjZWVhNjE0YzQyZjIyYTA2ODZmZWU0NGQyMDJiM2UiLCJzaGFyaW5nU2VlZCI6Ijg5MDUzMzcwNGE1ZjY5MWI4ZDZhYTZjY2Q2MzM1Mjk1ZDFiNzQ0ZTQ5NWJjZTVmZGFmOWU3NDA5OWViMjhjNzgifX0sInNpZ25hdHVyZSI6Ijc2ZGZlYTM1MTAyN2E5MDM5MzhjNTA2OGE1NjU4Njc3MjExNGQzYTk5MDQ2OGVmMGI3OTZhMmUzM2UyNjRjOWEzNzZlY2VlODMzYzQyY2NiODhlNjAwYTIwNGY3NTVjNjg1NzQ2OTJlZWRkYjgxZjFhYTU4YzkwYTBjMjFiNDBhIn0sInB1YmxpY1BlbSI6Ii0tLS0tQkVHSU4gUFVCTElDIEtFWS0tLS0tXG5NQ293QlFZREsyVndBeUVBM2NMcTk1WHZBL2V1TDFzeXorMGthdXFWK0w0Z214MGpiVkxCQjhGdGxGVT1cbi0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLVxuIn0':code);checked=await inspectPackage(pkg)}
  message=['',''];
 }catch{message=(channel||sia)?['No verified release available. Retry or contact the publisher.','No hay una versión verificable. Reintenta o contacta con el autor.']:['Invalid or expired link. Ask the sender for a new one.','Enlace inválido o caducado. Pide otro al remitente.']}
 display();
+
+if((sia||portable)&&checked)showCard($('preview'),pkg).catch(()=>{});

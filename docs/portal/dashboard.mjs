@@ -1,3 +1,4 @@
+import {reportPanel} from './feedback.mjs';
 import {localStats} from './updates.mjs';
 import {channelParts} from './sia-channel.mjs';
 const prefix='boknex-public:';
@@ -9,7 +10,7 @@ export function saveChannel(store,m,publisher,path){
 export function clearChannels(store){
  for(let i=store.length-1;i>=0;i--){
   const k=store.key(i);
-  if(k.startsWith(prefix)||k.startsWith('boknex-stats:'))store.removeItem(k);
+  if(k.startsWith('boknex-reports:')||k.startsWith(prefix)||k.startsWith('boknex-stats:'))store.removeItem(k);
  }
 }
 export async function actions(box,row,t){
@@ -30,14 +31,16 @@ export async function actions(box,row,t){
   update.textContent=(expiry<=Date.now()?t('Renew public link · ','Renovar enlace público · '):t('Update public app · ','Actualizar app pública · '))+project;
   const stats=localStats(localStorage,pin,project);
   const details=document.createElement('details'),head=document.createElement('summary');
-  head.textContent=t('Stats on this device','Datos de este dispositivo');
+  head.textContent=t('Download stats','Estadísticas de descarga');
   details.append(head);
+  if(stats.length)details.append(t('On this device','En este dispositivo'));
   for(const r of stats){
    const line=document.createElement('p');
    line.textContent='v'+r.version+' · '+r.count+t(' verified downloads · ',' descargas verificadas · ')+(r.saved/1048576).toFixed(2)+t(' MiB reused',' MiB reutilizados');
    details.append(line);
   }
   if(!stats.length)details.append(t('No verified downloads here yet.','Aún sin descargas verificadas aquí.'));
+  reportPanel(details,localStorage,pin,row,t);
   box.append(details);
   if(expiry<=Date.now())return;
   const portable=location.hostname==='127.0.0.1';

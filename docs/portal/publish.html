@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' https: wss:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Boknex · Sia</title>
 <style>
 *{box-sizing:border-box}body{color-scheme:dark;background:#0d141a;color:#ecf2f5;font:16px/1.45 system-ui;margin:auto;max-width:580px;padding:24px 18px 72px}
@@ -42,7 +42,7 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <button type="button" id="sample" data-i="Run sample|Probar ejemplo"></button>
 <label><span data-i="Or choose a test file|O elige un archivo de prueba"></span><input id="trialFile" type="file"></label>
 <output id="trialStatus" role="status"></output>
-<details id="trialInfo" hidden><summary data-i="File details|Detalles del archivo"></summary><output id="trialHash"></output></details>
+<details id="trialInfo" hidden><summary data-i="File details|Detalles del archivo"></summary><output id="trialHash"></output></details><a id="pilotLink" hidden style="color:#a3edcf;font-size:14px" href="https://github.com/guillermopg89/boknex/issues/new?template=pilot.yml" target="_blank" rel="noopener noreferrer" data-i="Give feedback on GitHub|Comentar en GitHub"></a>
 <button id="useTrial" type="button" hidden data-i="Continue with this file|Continuar con este archivo"></button>
 <button id="leaveTrial" type="button" data-i="Back to publishing|Volver a publicar"></button></details>
 <details id="openCodes"><summary data-i="Open a download or catalog code|Abrir código de descarga o catálogo"></summary><form id="openSia"><input id="siaCode" maxlength="9000" placeholder="#package=… / #sia=…" required autocomplete="off"><button data-i="Open|Abrir"></button></form></details>
@@ -67,7 +67,9 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <section id="review" hidden><h2 data-i="Review and publish|Revisar y publicar"></h2>
 <output id="summary"></output>
 <button type="button" id="recheck" hidden data-i="Check space again|Volver a consultar espacio"></button>
-<div id="reviewAudience"></div>
+<div id="reviewAudience"></div><details id="appCard" hidden><summary data-i="App preview (+40 MiB)|Ficha de la app (+40 MiB)"></summary>
+<label><span data-i="Short description|Descripción breve"></span><input id="cardText" maxlength="140"></label>
+<label><span data-i="Up to 2 screenshots · 8 MiB each|Hasta 2 capturas · 8 MiB cada una"></span><input type="file" id="shots" multiple accept="image/png,image/jpeg,image/webp"></label><div id="preview"></div></details>
 <p id="repoFields" hidden data-i="Your catalog shows all public versions. Listings use 40 MiB each until removed.|Tu catálogo muestra todas las versiones públicas. Cada ficha ocupa 40 MiB hasta que la elimines."></p>
 
 <p id="resumeHint" data-i="Over 40 MiB? After an interruption, reopen this page in the same browser with the same account, project and file to resume saved parts. Check your Sia storage first.|¿Más de 40 MiB? Si se corta la subida, vuelve a esta página con el mismo navegador, cuenta, proyecto y archivo para recuperar los tramos guardados. Revisa antes el espacio en Sia."></p>

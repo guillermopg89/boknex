@@ -75,6 +75,19 @@ const flow=await check('portal/publish.html',`(async()=>{
  if(g('review').hidden||!g('publish').disabled)throw Error('Missing review');
  g('consent').click();
  g('shareMode').value='catalog';g('shareMode').onchange();
+ if(g('appCard').hidden)throw Error('Missing app card');
+ g('appCard').open=true;g('cardText').value='Sample app';
+ const canvas=document.createElement('canvas');canvas.width=360;canvas.height=720;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#17554a';ctx.fillRect(0,0,360,720);
+ const screenshot=await new Promise(r=>canvas.toBlob(r));
+ const transfer=new DataTransfer();
+ for(let i=0;i<2;i++)transfer.items.add(new File([screenshot],'shot'+i+'.png',{type:'image/png'}));
+ g('shots').files=transfer.files;await g('shots').onchange();
+ if(g('preview').children.length!==2||document.documentElement.scrollWidth>360)throw Error('Screenshot preview');
+ await Promise.all([...g('preview').children].map(img=>img.decode()));
+ if(!g('summary').textContent.includes('120 MiB'))throw Error('Preview quota');
+ g('cardText').value='';g('shots').value='';await g('shots').onchange();
+ result.preview=true;
  if(g('consent').checked||!g('publish').disabled||!g('summary').textContent.includes('80 MiB'))throw Error('Consent');
  window.testQuota=41943040;g('consent').click();await g('publish').onclick();
  if(window.writes||!g('publish').disabled||!g('consent').disabled||g('shareMode').disabled)throw Error('Quota');
@@ -82,7 +95,7 @@ const flow=await check('portal/publish.html',`(async()=>{
  window.testQuota=83886080;await g('recheck').onclick();
  if(!g('recheck').hidden||g('consent').disabled||g('consent').checked||!g('publish').disabled||window.writes)throw Error('Unsafe recheck');
  g('shareMode').value='link';g('shareMode').onchange();
- if(g('consent').disabled||g('consent').checked||!g('publish').disabled)throw Error('Retry');
+ if(!g('appCard').hidden||g('consent').disabled||g('consent').checked||!g('publish').disabled)throw Error('Retry');
  g('consent').click();await g('publish').onclick();
  if(g('done').hidden||window.writes!==1||g('copyPrivate').hidden)throw Error('Receipt '+g('notice').textContent);
  Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('blocked')}}});

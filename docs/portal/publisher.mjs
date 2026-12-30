@@ -83,10 +83,13 @@ export async function importSigner(pem){
   const b64=btoa(String.fromCharCode(...spki));
   return {privateKey,publicPem:'-----BEGIN PUBLIC KEY-----\n'+b64.match(/.{1,64}/g).join('\n')+'\n-----END PUBLIC KEY-----\n'};
 }
-export function requiredStorage(bytes,includeListing=false){
- return storagePlan(bytes).logicalBytes+(includeListing?LOGICAL_SLAB_BYTES:0);
+function needsExtra(bytes,card){
+ return !!card||(bytes>13*1048576&&bytes<=MAX_BYTES);
 }
-export async function publishArtifact({includeListing=false,lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default',store,confirmResume=()=>false}){
+export function requiredStorage(bytes,includeListing=false,card=false){
+ return storagePlan(bytes).logicalBytes+(includeListing?LOGICAL_SLAB_BYTES*(needsExtra(bytes,card)?2:1):0);
+}
+export async function publishArtifact({card,includeListing=false,lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default',store,confirmResume=()=>false}){
   if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>MAX_PUBLISH_BYTES)throw Error('Browser publication limit: 20 GiB');
   const selectedProfile=uploadProfile(profile,{deviceMemory:globalThis.navigator?.deviceMemory});
   const started=clock();
@@ -96,12 +99,17 @@ export async function publishArtifact({includeListing=false,lib,account,file,met
   const m=normalizeManifest({...metadata,artifact:{name:file.name,bytes:file.size,sha256:digest,indexer:INDEXER,objectId:'pending',sharingSeed:'0'.repeat(64)}});
   if(Date.parse(m.expiresAt)<=Date.now())throw Error('Release already expired');
   if(!signer?.privateKey||signer.privateKey.algorithm.name!=='Ed25519'||!signer.privateKey.usages.includes('sign'))throw Error('Signing key required');
+  if(includeListing){
+    const manifest={...m,artifact:{...m.artifact,objectId:'0'.repeat(64)}};
+    const listing={schema:1,envelope:{manifest,signature:'0'.repeat(128)},publicPem:signer.publicPem};
+    if(new TextEncoder().encode(JSON.stringify(listing)).length>1024)throw Object.assign(Error('Shorten public release notes'),{code:'LISTING_SIZE'});
+  }
   const capacity=accountCapacity(await account.account());
-  if(!capacity||capacity.usableBytes<BigInt(requiredStorage(file.size,includeListing))){
+  if(!capacity||capacity.usableBytes<BigInt(requiredStorage(file.size,includeListing,card))){
     throw Object.assign(Error('Account not ready or insufficient estimated storage quota'),{code:'CAPACITY',available:capacity?.usableBytes??0n});
   }
   const checkpoint=store&&file.size>LOGICAL_SLAB_BYTES?JSON.stringify([signer.publicPem,m.project,digest,file.size]):null;
-  let object,key,complete=false,pinned=false;
+  let object,key,extra,extraPinned=false,complete=false,pinned=false;
   try{
     onProgress('Uploading to Sia hosts...');
     const uploadStart=clock();
@@ -110,15 +118,33 @@ export async function publishArtifact({includeListing=false,lib,account,file,met
     object=checkpoint?await uploadParts({lib,account,file,options,store,id:checkpoint,step:LOGICAL_SLAB_BYTES,progress:onProgress,confirmResume}):await account.upload(new lib.PinnedObject(),file.stream(),options);
     const uploadMs=Math.round(clock()-uploadStart);
     if(Number(object.size())!==file.size)throw Error('Uploaded size mismatch');
-    if(includeListing&&file.size>1048576&&file.size<=MAX_BYTES&&object.updateMetadata){
-      const {makeMap}=await import('./delta.mjs');
-      object.updateMetadata(await makeMap(file,digest,signer));
+    if(includeListing&&object.updateMetadata){
+      let data={};
+      if(file.size>1048576&&file.size<=MAX_BYTES){
+        const {makeMap}=await import('./delta.mjs');
+        data=JSON.parse(new TextDecoder().decode(await makeMap(file,digest,signer)));
+      }
+      if(card){
+        const {signCard}=await import('./card.mjs');
+        Object.assign(data,await signCard(m,card,signer));
+      }
+      if(card||data.hashes){
+        const bytes=new TextEncoder().encode(JSON.stringify(data));
+        if(bytes.length>16384)throw Error('Preview too large');
+        if(needsExtra(file.size,card)){
+          extra=await account.upload(new lib.PinnedObject(),new Blob([bytes]).stream(),{maxBufferedSlabs:1});
+          if(Number(extra.size())!==bytes.length||!/^[a-f0-9]{64}$/.test(extra.id()))throw Error('Invalid attachment');
+          await account.pinObject(extra);extraPinned=true;
+          object.updateMetadata(new TextEncoder().encode(JSON.stringify({extra:extra.id()})));
+        }else object.updateMetadata(bytes);
+      }
     }
     const pinStart=clock();
     await account.pinObject(object);pinned=true;
     if(checkpoint)await store.remove(checkpoint).catch(()=>{});
     const pinMs=Math.round(clock()-pinStart);
     key=await account.createSharingKey('Release '+m.project+' '+m.version,new Date(m.expiresAt));
+    if(extra)await account.shareObject(key,extra);
     await account.shareObject(key,object);
     m.artifact.objectId=object.id();m.artifact.sharingSeed=key.seed();
     const manifest=normalizeManifest(m);
@@ -134,6 +160,8 @@ export async function publishArtifact({includeListing=false,lib,account,file,met
     return {envelope:{manifest,signature},publicPem:signer.publicPem,metrics:{profile:selectedProfile.name,estimatedEncodedBufferMiB:selectedProfile.estimatedEncodedBufferMiB,hashMs,uploadMs,pinMs,readbackMs,uploadProgress:uploadProgress.summary(),totalMs:Math.round(clock()-started)}};
   }finally{
     if(!complete&&key){try{await account.revokeSharingKey(key);}catch{}}
+    if(!complete&&extraPinned)try{await account.deleteObject(extra.id())}catch{}
+    extra?.free?.();
     if(!complete&&pinned)onProgress('Publication incomplete; uploaded object may remain pinned. Review account before retrying.');
     key?.free?.();object?.free?.();
   }
