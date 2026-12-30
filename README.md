@@ -94,7 +94,7 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-Download [Boknex Portable 1.0.22 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 aaaab31c3e89f897186c2cfc2468d9deda309640dc4f99285b7e337fee421489). The ZIP includes Studio, catalog, licenses and the signed 1.0.15 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
+Download [Boknex Portable 1.0.23 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 26e32a5e5629dd9d6adedb31ecbc1b58a6eeaa0e88fb66a509b70732498ae153). The ZIP includes Studio, catalog, licenses and the signed 1.0.15 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
 ```sh
 node src/local-studio.mjs
@@ -116,7 +116,7 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 In Android 1.0.15, open My apps. In the web catalog, select My apps. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
-Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.22 portable archive includes offline saving.
+Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.23 portable archive includes offline saving.
 
 ## Reproduce the portable release
 

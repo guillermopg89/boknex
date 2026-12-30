@@ -66,6 +66,7 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <button style="background:transparent;color:#a3edcf" id="finish" data-i="Check available space|Consultar espacio"></button></section>
 <section id="review" hidden><h2 data-i="Review and publish|Revisar y publicar"></h2>
 <output id="summary"></output>
+<button type="button" id="recheck" hidden data-i="Check space again|Volver a consultar espacio"></button>
 <div id="reviewAudience"></div>
 <p id="repoFields" hidden data-i="Your catalog shows all public versions. Listings use 40 MiB each until removed.|Tu catálogo muestra todas las versiones públicas. Cada ficha ocupa 40 MiB hasta que la elimines."></p>
 
@@ -73,12 +74,14 @@ section{padding:20px;background:#15232b;border:1px solid #2e444e;border-radius:1
 <label><input id="consent" type="checkbox" autocomplete="off"> <span data-i="Use my Sia quota to upload, share and verify this file. Charges may apply.|Usar mi cuota de Sia para subir, compartir y verificar el archivo. Puede haber cargos."></span></label>
 <button id="publish" disabled data-i="Publish on Sia|Publicar en Sia"></button></section>
 <output id="notice" role="status"></output>
-<section id="done" hidden><h2 data-i="Verified and signed|Verificado y firmado"></h2>
-<p data-i="Anyone with the link can download until it expires. Keep your .boknex file private.|Quien tenga el enlace podrá descargar hasta que caduque. No compartas tu archivo .boknex."></p>
+<section id="done" hidden><h2 data-i="Verified on Sia|Verificado en Sia"></h2>
+<strong id="publishedFile" style="overflow-wrap:anywhere"></strong>
+<div><span data-i="Download until|Descarga hasta"></span> <time id="publishedUntil"></time></div>
+<p data-i="Anyone with the link can download. Keep your .boknex file private.|Quien tenga el enlace puede descargar. No compartas tu archivo .boknex."></p>
 <div id="channelSteps" hidden><button id="copySia" data-i="Copy update link|Copiar enlace de actualización"></button> <button id="copyCatalog" data-i="Copy my catalog|Copiar mi catálogo"></button><output id="channelStatus"></output></div>
 <input id="manualCopy" readonly hidden autocomplete="off" aria-label="Download code"><button id="copyPrivate" hidden data-i="Copy download link|Copiar enlace de descarga"></button>
 <details style="margin-top:14px"><summary data-i="QR and backup|QR y copia de seguridad"></summary>
-<a class="go" style="margin-top:10px" id="share" href="./#share" data-i="Share or show QR|Compartir o mostrar QR"></a>
+<a hidden class="go" style="margin-top:10px" id="share" href="./#share" data-i="Share or show QR|Compartir o mostrar QR"></a>
 <button id="save" style="margin-top:10px;background:transparent;color:#a3edcf" data-i="Save signed package|Guardar paquete firmado"></button></details></section>
 <details id="pilot" hidden><summary data-i="Share pilot results|Compartir resultados del piloto"></summary>
 <textarea id="pilotText" readonly rows="3" style="display:block;width:100%;margin:12px 0;background:#102030;color:#b8efda;font:inherit" aria-label="Pilot summary"></textarea>
