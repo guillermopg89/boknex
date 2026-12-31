@@ -33,6 +33,14 @@ const result=await check('catalogo/',`(async()=>{
  const q=s=>document.querySelector(s),tap=id=>q('[data-filter='+id+']').click();
  for(let i=0;i<300&&q('#reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
  if(q('#apps [data-app="guillermopg89/boknex"]'))throw Error('Sample listed as app');
+ const searchFor=value=>{q('#findApp').value=value;q('#findApp').oninput()};
+ searchFor('caderzo');
+ if(!q('.suggestion')?.textContent.includes('Caderazo'))throw Error('Missing spelling suggestion');
+ q('.suggestion').click();
+ if(!q('#apps [data-app="com.caderazo.app"]'))throw Error('Missing confirmed result');
+ searchFor('iptv');
+ if(!q('#apps').textContent.includes('Bobak'))throw Error('Missing IPTV result');
+ searchFor('');
  const historyKey='saved-release:boknex-reader-web';
  const before=localStorage.getItem(historyKey);
  const bytes=await q('#sampleCheck').onclick();

@@ -51,12 +51,12 @@ const trial=await check('portal/publish.html?try',`(async()=>{
  for(let i=0;i<60&&g('trialInfo').hidden;i++)await new Promise(r=>setTimeout(r,50));
  if(!g('trialStatus').textContent.includes('Firma verificada')||g('sample').getClientRects().length||!g('useTrial').hidden)throw Error('One-click rehearsal');
  const second=new DataTransfer();second.items.add(new File(['abc'],'Example-1.2.3.apk'));
- g('shareMode').value='catalog';g('trialFile').files=second.files;
+ g('byCatalog').checked=true;g('trialFile').files=second.files;
  const selected=g('trialFile').files[0];
  await g('trialFile').onchange();
  if(g('useTrial').hidden)throw Error('no handoff');
  g('useTrial').click();await new Promise(r=>setTimeout(r,150));
- if(g('file').files[0]!==selected||g('version').value!=='1.2.3'||g('continueFile').disabled||g('shareMode').value!=='link'||!g('identity').hidden||g('trialFile').files.length||g('trial').open)throw Error('handoff '+[g('file').files.length,g('version').value,g('continueFile').disabled,g('shareMode').value,g('identity').hidden,g('trialFile').files.length,g('trial').open,g('trialStatus').textContent]);
+ if(g('file').files[0]!==selected||g('version').value!=='1.2.3'||g('continueFile').disabled||g('shareMode').querySelector(':checked').value!=='link'||!g('identity').hidden||g('trialFile').files.length||g('trial').open)throw Error('handoff '+[g('file').files.length,g('version').value,g('continueFile').disabled,g('shareMode').querySelector(':checked').value,g('identity').hidden,g('trialFile').files.length,g('trial').open,g('trialStatus').textContent]);
  if(!g('continueFile').getClientRects().length||!g('pilot').hidden||document.documentElement.scrollWidth>360)throw Error('unexpected report or overflow');
  return 'Trial, sample, file, EN/ES, reset and unpublished handoff verified';
 })()`);

@@ -74,7 +74,7 @@ const flow=await check('portal/publish.html',`(async()=>{
  await g('finish').onclick();
  if(g('review').hidden||!g('publish').disabled)throw Error('Missing review');
  g('consent').click();
- g('shareMode').value='catalog';g('shareMode').onchange();
+ g('byCatalog').click();
  if(g('appCard').hidden)throw Error('Missing app card');
  g('appCard').open=true;g('cardText').value='Sample app';
  const canvas=document.createElement('canvas');canvas.width=360;canvas.height=720;
@@ -94,7 +94,7 @@ const flow=await check('portal/publish.html',`(async()=>{
  if(g('recheck').hidden)throw Error('Missing quota retry');
  window.testQuota=83886080;await g('recheck').onclick();
  if(!g('recheck').hidden||g('consent').disabled||g('consent').checked||!g('publish').disabled||window.writes)throw Error('Unsafe recheck');
- g('shareMode').value='link';g('shareMode').onchange();
+ g('byLink').click();
  if(!g('appCard').hidden||g('consent').disabled||g('consent').checked||!g('publish').disabled)throw Error('Retry');
  g('consent').click();await g('publish').onclick();
  if(g('done').hidden||window.writes!==1||g('copyPrivate').hidden)throw Error('Receipt '+g('notice').textContent);

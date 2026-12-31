@@ -1,5 +1,5 @@
 const version='boknex-shell-v2';
-const paths=['following.mjs','index.html','reader-sia.html','reader-sia.mjs','store.js','offline.mjs','sources.mjs','reader-route.mjs','blocks.mjs','transfer.mjs','activity.mjs','reports.mjs','download.js','pending.js','language.js','listings.js','manifest.js','sia-index.mjs','../portal/sdk.mjs','../built-on-sia.png','../licenses.txt'];
+const paths=['discover.mjs','following.mjs','index.html','reader-sia.html','reader-sia.mjs','store.js','offline.mjs','sources.mjs','reader-route.mjs','blocks.mjs','transfer.mjs','activity.mjs','reports.mjs','download.js','pending.js','language.js','listings.js','manifest.js','sia-index.mjs','../portal/sdk.mjs','../built-on-sia.png','../licenses.txt'];
 const urls=new Set(paths.map(p=>new URL(p,self.location.href).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const bin=await caches.open(version);

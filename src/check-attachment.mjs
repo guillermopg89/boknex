@@ -43,10 +43,10 @@ const result=await check('portal/publish.html',`(async()=>{
  g('releaseEdit').open=true;edit('project','manual');edit('version','bad');
  g('releaseEdit').open=false;g('continueFile').click();
  if(!g('releaseEdit').open||document.activeElement!==g('version'))throw Error('Version error');
- edit('version','2.1.1');g('shareMode').value='catalog';g('shareMode').onchange();g('lang').click();
- if(g('releaseSummary').textContent!=='manual · v2.1.1'||g('shareMode').value!=='catalog'||!g('space').textContent.includes('80 MiB'))throw Error('Lost edit');
+ edit('version','2.1.1');g('byCatalog').click();g('lang').click();
+ if(g('releaseSummary').textContent!=='manual · v2.1.1'||g('shareMode').querySelector(':checked').value!=='catalog'||!g('space').textContent.includes('80 MiB'))throw Error('Lost edit '+[g('releaseSummary').textContent,g('byCatalog').checked,g('byCatalog').disabled,g('shareMode').querySelector(':checked').value,g('space').textContent]);
  attach('Another-3.0.0.zip');
- if(g('releaseSummary').textContent!=='another · v3.0.0'||g('shareMode').value!=='link'||g('releaseEdit').open||!g('space').textContent.includes('40 MiB'))throw Error('Stale settings');
+ if(g('releaseSummary').textContent!=='another · v3.0.0'||g('shareMode').querySelector(':checked').value!=='link'||g('releaseEdit').open||!g('space').textContent.includes('40 MiB'))throw Error('Stale settings');
  g('continueFile').click();g('editRelease').click();
  if(!g('releaseEdit').open||g('file').files[0].name!=='Another-3.0.0.zip')throw Error('Back');
  g('removeFile').click();

@@ -1,3 +1,4 @@
+import {discover,topic} from './discover.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('./sdk.mjs')).loadSia());
 import {offlineButton} from './offline.mjs';
@@ -149,10 +150,11 @@ export function openRecent(filename,id){
 }
 function display(){
  const q=clean(el('findApp').value.trim());
- const words=q.split(/\s+/).filter(Boolean);
+
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
- const items=data.apps.filter(a=>a.id!==demoId&&(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
+ const eligible=data.apps.filter(a=>a.id!==demoId&&(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
+ const {items,suggestion}=discover(eligible,q,translate,android,demoId);
  el('apps').replaceChildren();el('heading').textContent=filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
  el('count').textContent=items.length+' '+(items.length===1?translate('ficha'):translate('fichas'));
  el('appInfo').textContent=items.length?'':filter==='updates'&&!q?translate('No quedan actualizaciones pendientes.'):filter==='stars'&&!q?(spanish?'Toca la estrella de una app para guardarla aquí.':'Tap the star beside an app to save it here.'):translate('No se han encontrado aplicaciones.');
@@ -160,12 +162,19 @@ function display(){
   const reset=create('button',document.documentElement.lang.startsWith('es')?'Ver todas las apps':'Show all apps');
   reset.type='button';reset.style.cssText='display:block;margin:12px auto;min-height:44px';
   reset.onclick=()=>{el('findApp').value='';opened='';document.querySelector('[data-filter=all]').click();el('findApp').focus()};
-  el('appInfo').append(reset);
+  if(suggestion){
+   const fix=create('button',spanish?'¿Buscabas '+suggestion+'?':'Did you mean '+suggestion+'?');
+   fix.type='button';fix.className='suggestion';fix.style.cssText='display:block;margin:12px auto;min-height:44px;overflow-wrap:anywhere';
+   fix.onclick=()=>{el('findApp').value=suggestion;opened='';display()};
+   el('appInfo').append(fix);
+  }else el('appInfo').append(reset);
  }
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',a.name),play=a.source==='play';
   const icon=artwork(a);
   const version=window.PrivateStage?.localVersion?.(a.id);
+  const subject=topic(a,spanish);
+  if(subject)name.append(create('small',subject));
   if(version){
    const real=new Image(44,44);real.alt='';real.onload=()=>icon.replaceChildren(real);real.src='./icon/'+encodeURIComponent(a.id);
    name.append(create('small',(spanish?'Instalada · ':'Installed · ')+version));

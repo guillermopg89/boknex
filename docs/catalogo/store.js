@@ -1,3 +1,4 @@
+import {discover,topic} from './discover.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('../portal/sdk.mjs')).loadSia());
 import {showFollowing} from './following.mjs';
@@ -200,7 +201,7 @@ function libraryFilters(mine,downloaded){
 }
 function display(){
  const q=clean(el('findApp').value.trim());
- const words=q.split(/\s+/).filter(Boolean);
+
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
  const mine=filter==='mine';
@@ -209,7 +210,8 @@ function display(){
  document.querySelector('.filters').hidden=mine;libraryFilters(mine,downloaded);
  const sampleQuery=['reader','boknex reader','sample','sample download','ejemplo','ejemplo de descarga','demo'].includes(q);
  const appTitle=a=>a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name;
- const items=data.apps.filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id))&&words.every(word=>clean([a.id===demoId?'sample download ejemplo de descarga demo':'',a.name,a.author,a.category,translate(a.category),a.description,translate(a.description)].join(' ')).includes(word)));
+ const eligible=data.apps.filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
+ const {items,suggestion}=discover(eligible,q,translate,android,demoId);
  if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('heading').parentElement.hidden=!q&&filter!=='updates';
  el('apps').replaceChildren();el('heading').textContent=mine?translate('Resultados'):filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
@@ -219,13 +221,18 @@ function display(){
   const reset=create('button',q?(spanish?'Borrar búsqueda':'Clear search'):(spanish?'Ver todas las apps':'Show all apps'));
   reset.type='button';reset.style.cssText='display:block;margin:12px auto;min-height:44px';
   reset.onclick=()=>{el('findApp').value='';opened='';if(q)display();else document.querySelector('[data-filter=all]').click();el('findApp').focus()};
-  el('appInfo').append(reset);
+  if(suggestion){
+   const fix=create('button',spanish?'¿Buscabas '+suggestion+'?':'Did you mean '+suggestion+'?');
+   fix.type='button';fix.className='suggestion';fix.style.cssText='display:block;margin:12px auto;min-height:44px;overflow-wrap:anywhere';
+   fix.onclick=()=>{el('findApp').value=suggestion;opened='';display()};
+   el('appInfo').append(fix);
+  }else el('appInfo').append(reset);
  }
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',appTitle(a)),play=a.source==='play';
   const icon=artwork(a);
   const platform=android(a)?'Android':item?.manifest.details?.platform==='any'?'Web':translate('Ordenador');
-  name.append(create('small',a.author+' · '+platform));
+  name.append(create('small',[topic(a,spanish),a.author,platform].filter(Boolean).join(' · ')));
   if(item){
    const {artifact,version}=item.manifest;
    const size=artifact.bytes>=1048576?(artifact.bytes/1048576).toFixed(1)+' MiB':Math.ceil(artifact.bytes/1024)+' KiB';

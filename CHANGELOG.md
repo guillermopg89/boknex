@@ -1,5 +1,9 @@
 # Release notes
 
+## Android 1.0.21 and Portable 1.0.30 · 2026-12-31
+
+Search by purpose or platform in English and Spanish. Confirm a spelling suggestion to see the matching app. Studio shows both sharing options and their durations before sign-in.
+
 ## Android 1.0.20 and Portable 1.0.29 · 2026-12-31
 
 Check for updates in My apps now includes Boknex itself, even with an empty library. Save a verified APK from Sia under Options or share the installed version using Android. Opening the APK to install it remains your choice.

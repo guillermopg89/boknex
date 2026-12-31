@@ -52,6 +52,15 @@ body:has(#trial[open]) #steps,body:has(#history[open]) #release{display:none}
 #trial:has(#trialInfo:not([hidden])) #sample{display:none}
 #trial[open] #leaveTrial{background:transparent;color:#a3edcf}
 body:has(#trial[open]) #openCodes{display:none}
+#shareMode{margin:10px 0 0;padding:0;border:0;min-width:0}
+#shareMode legend{padding:0 0 6px;font-size:14px;color:#c5d6dd}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#shareMode label{display:flex;align-items:center;gap:7px;cursor:pointer;margin:0;padding:10px 8px;border:1px solid #354c58;border-radius:12px;background:#111f2a;font-size:14px;line-height:1.25;color:#cad9df}
+#shareMode input{appearance:auto;width:16px;height:16px;padding:0;flex:none;margin:0;accent-color:#91e7c7}
+#shareMode label:has(:checked){border-color:#80dfbb;background:#16332f;color:#b5f7df}
+#shareMode small{display:block;color:inherit;margin-top:4px;font-size:13px}
+#shareMode strong{font-weight:600}
+#shareMode:disabled label{cursor:default}
 </style>
 <header><a href="../catalogo/"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</a><button id="lang"></button></header>
 <h1 data-i="Publish an app|Publicar una app"></h1><ol id="steps" aria-label="Boknex Studio"><li aria-current="step" data-i="File|Archivo"></li><li data-i="Access|Acceso"></li><li data-i="Review|Revisión"></li><li data-i="Done|Listo"></li></ol>
@@ -66,7 +75,9 @@ body:has(#trial[open]) #openCodes{display:none}
 <div id="releaseFields"><label><span data-i="Project|Proyecto"></span><input id="project" autocapitalize="none" spellcheck="false" placeholder="my-app" pattern="[a-z0-9][a-z0-9\-]{0,62}" required></label><label><span data-i="Version|Versión"></span><input id="version" autocapitalize="none" spellcheck="false" value="1.0.0" placeholder="1.0.0" required maxlength="64"></label><details id="moreRelease"><summary data-i="Advanced|Avanzado"></summary><label><span data-i="Channel|Canal"></span><select id="track"><option value="stable" data-i="Stable|Estable"></option><option value="beta">Beta</option></select></label><label><span data-i="Release notes|Novedades"></span><textarea rows="2" id="notes" maxlength="1024"></textarea></label><label><span data-i="Release number|N.º de publicación"></span><input id="seq" type="number" value="1" min="1" required></label></details></div></details>
 
 <div id="estimate" hidden><output id="publicName" hidden></output>
-<label id="audience"><span data-i="Access|Acceso"></span><select id="shareMode" style="width:100%;padding:12px;border-radius:12px;background:#101b25;color:#eff9ff;border:1px solid #405461;font:inherit"><option value="link" data-i="Anyone with the link · 24 h|Quien tenga el enlace · 24 h"></option><option value="catalog" data-i="My public catalog · 30 days|Mi catálogo público · 30 días"></option></select></label><details id="cost"><summary id="space"></summary><output id="plan"></output>
+<div id="audience"><fieldset id="shareMode"><legend data-i="Who can download it?|¿Quién puede descargarla?"></legend>
+<div class="choices"><label><input id="byLink" type="radio" name="visibility" value="link" checked autocomplete="off"><span><strong data-i="Anyone with the link|Quien tenga el enlace"></strong><small data-i="24 hours|24 horas"></small></span></label>
+<label><input id="byCatalog" type="radio" name="visibility" value="catalog" autocomplete="off"><span><strong data-i="My public catalog|Mi catálogo público"></strong><small data-i="30 days|30 días"></small></span></label></div></fieldset></div><details id="cost"><summary id="space"></summary><output id="plan"></output>
 <p data-i="Check your plan. Retries and later downloads are extra. Storage may remain in use after expiry. Keep this tab open.|Comprueba tu tarifa. Reintentos y descargas posteriores aparte. El archivo puede ocupar espacio al caducar. Mantén esta pestaña abierta."></p></details></div>
 <button id="continueFile" disabled data-i="Continue to signing|Continuar a la firma"></button></form></section>
 <details id="trial"><summary data-i="Try a sample without an account|Probar un ejemplo sin cuenta"></summary>

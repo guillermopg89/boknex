@@ -1,4 +1,6 @@
-# Boknex for Android 1.0.20
+# Boknex for Android 1.0.21
+
+Explore supports bilingual topic searches and suggests a unique close app name after a typo.
 
 In My apps, Check for updates checks the signed Android channel independently of catalog downloads. A newer release can be saved using the document picker and installed manually. Options also lets a new user save a verified copy of the latest installer.
 
