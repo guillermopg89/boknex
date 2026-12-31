@@ -24,7 +24,7 @@ async function check(path,expression){
  await rpc('Page.navigate',{url:origin+path});
  await new Promise(r=>setTimeout(r,2700));
  const response=await rpc('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
- if(response.exceptionDetails)throw Error(path+' '+response.result.description);return response.result.value;
+ if(response.exceptionDetails)throw Error(path+' '+(response.exceptionDetails.exception?.description??response.result.description??response.exceptionDetails.text));return response.result.value;
 }
 await rpc('Network.enable');
 await rpc('Network.setCacheDisabled',{cacheDisabled:true});
@@ -32,8 +32,13 @@ await rpc('Network.setBlockedURLs',{urls:['*github*','*jsdelivr*']});
 const catalog=await check('catalogo/',`(async()=>{
  const net=await import('./network.mjs');
  const totals=await net.snapshot();
- if(document.querySelectorAll('#apps summary[data-app]').length!==totals.apps)throw Error('Missing apps');
- return totals;
+ const {demoId}=await import('./reader-route.mjs');
+ const {listings}=await (await import('./sia-index.mjs')).siaIndex();
+ const expected=listings.data.apps.map(app=>app.id).filter(id=>id!==demoId).sort();
+ for(let i=0;i<300&&document.querySelector('#reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
+ const shown=[...document.querySelectorAll('#apps summary[data-app]')].map(row=>row.dataset.app).sort();
+ if(!expected.length||JSON.stringify(shown)!==JSON.stringify(expected))throw Error('Catalog mismatch '+JSON.stringify({shown,expected}));
+ return {...totals,visibleApps:shown.length};
 })()`);
 const studio=await check('portal/publish.html',`!!document.getElementById('dropZone')`);
 if(!studio||!catalog.objects)throw Error('Missing catalog or Studio');
