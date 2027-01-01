@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>TriNab · Boknex</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;background:#0d141a;color:#ecf2f5;font:16px/1.5 system-ui;max-width:480px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center}a{color:#a3edcf}header a{text-decoration:none;font-weight:700}main{background:#15232b;border:1px solid #2e444e;padding:22px;border-radius:20px;margin-top:8vh}h1{font-size:30px;margin:6px 0}p,small,summary{color:#bed0d8;font-size:14px}button{font:inherit;color:inherit;background:transparent;border:1px solid #405461;border-radius:12px;padding:9px 14px;cursor:pointer}#get{background:#a3edcf;color:#10271e;font-weight:700;width:100%;padding:14px}button:disabled{opacity:.6}output{display:block;margin:12px 0}code{overflow-wrap:anywhere}summary{cursor:pointer;padding:9px 0}svg{display:block;margin-bottom:18px}#report{border-top:1px solid #405461;padding-top:12px}
+</style>
+<header><a href="./catalogo/">‹ Boknex</a><button id="lang">Español</button></header>
+<main><svg width="62" height="62" viewBox="0 0 62 62" aria-hidden="true"><rect width="62" height="62" rx="18" fill="#a3edcf"/><g stroke="#10271e" fill="none" stroke-width="2.5"><circle cx="31" cy="31" r="19"/><ellipse cx="31" cy="31" rx="9" ry="19"/><path d="M12 31h38M16 20q15 7 30 0M16 42q15-7 30 0"/></g></svg>
+<small>Android · Beta 0.1.94 · 5.4 MiB</small><h1>TriNab</h1>
+<p id="intro"></p><button id="get" disabled>Download via Sia</button><output id="state" role="status"></output>
+<details><summary>SHA-256</summary><code>73f3d036aefb86a13640b69f8cb1b901245a5a4b531cac570aecd5f32f6c1e9d</code></details>
+<details id="report" hidden><summary id="opt"></summary><p id="privacy"></p><a id="draft" target="_blank" rel="noopener noreferrer"></a></details></main>
+<script type="module">
+import {inspectPackage,receivePackage} from './portal/receive.mjs';
+import {activity,record} from './catalogo/activity.mjs';
+import {draft} from './catalogo/reports.mjs';
+const pkg={"schema":1,"envelope":{"manifest":{"schema":1,"project":"trinab-android-beta","version":"0.1.94","sequence":95,"expiresAt":"2027-02-01T12:00:00.000Z","artifact":{"name":"TriNab-0.1.94.apk","bytes":5631501,"sha256":"73f3d036aefb86a13640b69f8cb1b901245a5a4b531cac570aecd5f32f6c1e9d","indexer":"https://sia.storage","objectId":"ee9f6efe736ac3bff0765208358c77c33a09275e625a810d3129b19cb7d5c3df","sharingSeed":"0f7b3e83ad4ac73fcb8a43c1de9cc39b4158192f25f48e99190507d8977c5ec0"}},"signature":"9c1683dc61c3321c907a3a58bf22627045ec30c83e5157565b3da1084b4a7665c684da76212b6622af37376e7f41e61f3df4586ba2ce2f2ae1a2210c058cb702"},"publicPem":"-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAlSI2xIxwTOkKUqDse/3EZeJZWBCTF1+YR+YSCmeGyfU=\n-----END PUBLIC KEY-----\n"};
+const $=id=>document.getElementById(id);
+let es=new URLSearchParams(location.search).has('es'),busy=false,status=['',''];
+const t=(a,b)=>es?b:a;
+function render(){
+ document.documentElement.lang=es?'es':'en';
+ $('lang').textContent=t('Español','English');
+ $('intro').textContent=t('Guess where each photo was taken. Open the APK from Downloads to install.','Adivina dónde se hizo cada foto. Abre el APK desde Descargas para instalarlo.');
+ $('get').textContent=busy?t('Downloading…','Descargando…'):t('Download via Sia','Descargar por Sia');
+ $('state').textContent=t(...status);
+ $('opt').textContent=t('Share usage · optional','Compartir uso · opcional');
+ $('draft').textContent=t('Review GitHub draft','Revisar borrador en GitHub');
+ try{
+  const a=activity(localStorage);
+  $('privacy').textContent=t('Browser totals (files / bytes received / reused): ','Totales del navegador (archivos / bytes recibidos / reutilizados): ')+[a.verified,a.received,a.reused].join(' / ')+t('. Opening sends these totals and platform to GitHub. Posting makes them and your username public. Exclude tests.','. Abrir envía estos totales y la plataforma a GitHub. Publicar los hace públicos junto a tu usuario. Excluye pruebas.');
+  if(a.verified)$('draft').href=draft(a);
+ }catch{$('report').hidden=true}
+}
+$('lang').onclick=()=>{es=!es;render()};
+render();
+try{
+ const {manifest:m}=await inspectPackage(pkg);
+ if(m.artifact.sha256!==document.querySelector('code').textContent||m.artifact.name!=='TriNab-0.1.94.apk')throw Error();
+ $('get').disabled=false;
+ $('get').onclick=async()=>{
+  if(busy)return;
+  busy=$('get').disabled=true;status=['Connecting…','Conectando…'];render();
+  try{
+   const blob=await receivePackage(pkg,{progress:(n,total)=>{const p=Math.floor(n*100/total)+'%';status=[p,p];$('state').textContent=p}});
+   const a=document.createElement('a');a.download=m.artifact.name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+   status=['Verified. Check Downloads.','Verificada. Revisa Descargas.'];
+   try{record(localStorage,blob.size,0);$('report').hidden=!activity(localStorage).verified}catch{}
+  }catch{status=['Could not verify the APK. Retry.','No se pudo verificar el APK. Reintenta.']}
+  finally{busy=$('get').disabled=false;render()}
+ };
+}catch{status=['Beta unavailable.','Beta no disponible.'];render()}
+</script></html>
