@@ -1,5 +1,9 @@
 # Release notes
 
+## Android 1.0.24, Portable 1.0.33 and web · 2027-01-02
+
+Download progress stays visible when navigating. Android checks the actual app version and matching signer before showing an update. Studio can generate a smaller signed differential update for supported files, with exact-base verification and full-file fallback; the bilingual pilot guide explains the two-release workflow.
+
 ## Android 1.0.23, Portable 1.0.32 and web · 2027-01-02
 
 Explore lists apps distributed on Sia. Removed store-only shortcuts and withdrawn listings.

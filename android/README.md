@@ -1,6 +1,6 @@
-# Boknex for Android 1.0.24 (release candidate)
+# Boknex for Android 1.0.24
 
-The recipient keeps download progress when switching tabs or searching. An update is offered only for an older installed TriNab with the exact expected signing certificate. A saved APK still requires manual installation. The public download remains 1.0.23 until the release is verified and published.
+The recipient keeps download progress when switching tabs or searching. An update is offered only for an older installed TriNab with the exact expected signing certificate. A saved APK still requires manual installation.
 
 Explore supports bilingual topic searches and suggests a unique close app name after a typo.
 
