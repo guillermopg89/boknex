@@ -1,4 +1,4 @@
-# Boknex for Android 1.0.21
+# Boknex for Android 1.0.22
 
 Explore supports bilingual topic searches and suggests a unique close app name after a typo.
 

@@ -1,3 +1,4 @@
+import {beta,betaPackage,withBeta} from './beta.mjs';
 import {discover,topic} from './discover.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('../portal/sdk.mjs')).loadSia());
@@ -205,12 +206,12 @@ function display(){
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
  const mine=filter==='mine';
- const downloaded=a=>{const m=available.get(a.id)?.manifest;return !!m&&!!savedSequence(localStorage,m.project)};
+ const downloaded=a=>{if(a===beta)return !!savedSequence(localStorage,betaPackage.envelope.manifest.project);const m=available.get(a.id)?.manifest;return !!m&&!!savedSequence(localStorage,m.project)};
  el('following').hidden=!mine;
  document.querySelector('.filters').hidden=mine;libraryFilters(mine,downloaded);
  const sampleQuery=['reader','boknex reader','sample','sample download','ejemplo','ejemplo de descarga','demo'].includes(q);
  const appTitle=a=>a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name;
- const eligible=data.apps.filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
+ const eligible=withBeta(data.apps).filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
  const {items,suggestion}=discover(eligible,q,translate,android,demoId);
  if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('heading').parentElement.hidden=!q&&filter!=='updates';
@@ -252,7 +253,25 @@ function display(){
   star.className='star';star.setAttribute('aria-label',(favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'))+' · '+appTitle(a));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}display()};
   controls.className='links';controls.append(btn);
-  detail.append(summary);if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);card.prepend(detail);card.append(star);el('apps').append(card);
+  detail.append(summary);if(a===beta){
+   card.dataset.source='Sia';
+   const status=create('p','');status.setAttribute('role','status');
+   btn.textContent=spanish?'Descargar por Sia':'Download via Sia';
+   btn.onclick=async()=>{
+    if(downloading)return;
+    downloading=btn.disabled=true;status.textContent=spanish?'Conectando…':'Connecting…';
+    try{
+     const {receivePackage}=await import('../portal/receive.mjs');
+     const blob=await receivePackage(betaPackage,{progress:(n,total)=>status.textContent=Math.floor(n*100/total)+'%'});
+     const m=betaPackage.envelope.manifest,link=document.createElement('a');
+     link.href=URL.createObjectURL(blob);link.download=m.artifact.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+     status.textContent=spanish?'APK verificada. Confirma la descarga si el navegador te lo pide.':'APK verified. Confirm the download if prompted.';
+     try{localStorage.setItem('saved-release:'+m.project,String(m.sequence));(await import('./activity.mjs')).record(localStorage,blob.size,0)}catch{}
+    }catch{status.textContent=spanish?'No se pudo verificar. Reintenta.':'Verification failed. Retry.'}
+    finally{downloading=btn.disabled=false}
+   };
+   detail.append(create('p','0.1.94 · 5.4 MiB · Sia'),status);
+  }else if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);card.prepend(detail);card.append(star);el('apps').append(card);
  }
 }
 async function refresh(quiet=false){

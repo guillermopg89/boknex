@@ -42,7 +42,7 @@ try{
   try{
    const blob=await receivePackage(pkg,{progress:(n,total)=>{const p=Math.floor(n*100/total)+'%';status=[p,p];$('state').textContent=p}});
    const a=document.createElement('a');a.download=m.artifact.name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-   status=['Verified. Check Downloads.','Verificada. Revisa Descargas.'];
+   status=['APK verified. Confirm the download if prompted.','APK verificada. Confirma la descarga si el navegador te lo pide.'];
    try{record(localStorage,blob.size,0);$('report').hidden=!activity(localStorage).verified}catch{}
   }catch{status=['Could not verify the APK. Retry.','No se pudo verificar el APK. Reintenta.']}
   finally{busy=$('get').disabled=false;render()}

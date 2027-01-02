@@ -17,7 +17,7 @@ for(const [path,pkg] of sources){
  const [,pin,project]=channelParts(path);
  if(pin!==fingerprint||m.project!==project)throw Error('Channel mismatch');
  // The Portable ZIP includes this launcher. Pin the prior signed baseline to avoid a circular build.
- const baseline=project==='boknex-portable'?{min:20,signature:'d7362a4b46271659b0542d24ff120525bfc93d717f75bb0f48e2a8e38e71a4b7175ec4a4535e74531390f9ba93045c8e7f26eb0c544d9c9111c1a28ad76d9304'}:{min:m.sequence,signature:pkg.envelope.signature};
+ const baseline=project==='boknex-portable'?{min:21,signature:'bb8962060a15150ddcc67961ebdb57764600f0d244fc18f5b696490ff5953611d39ea3366d9ca9baf93509c555d416488be037bcb4eb9eab85d7096973938108'}:{min:m.sequence,signature:pkg.envelope.signature};
  channels.push({path,...baseline});
 }
 const sdk=portal('sdk.mjs');

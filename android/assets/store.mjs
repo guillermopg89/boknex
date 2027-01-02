@@ -1,3 +1,4 @@
+import {beta,betaPackage,withBeta} from './beta.mjs';
 import {discover,topic} from './discover.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('./sdk.mjs')).loadSia());
@@ -24,6 +25,8 @@ function openURL(url){
 const create=(name,text)=>{const e=document.createElement(name);e.textContent=text;return e};
 let sources=new Map();
 let refreshing=false,available=new Map(),receiver=null,downloading=false;
+let saveBeta;
+export function registerBeta(fn){saveBeta=fn}
 export function registerReceiver(cb){receiver=cb}
 const base='https://guillermopg89.github.io/boknex/catalogo/';
 async function loadDownloads(bundle){
@@ -133,15 +136,17 @@ export function myApps(){
   }
  }catch{}
  rows.sort((a,b)=>a.name.localeCompare(b.name));
- for(const a of data.apps)if(a.id!==demoId&&favorites.has(a.id)&&!rows.some(r=>r.id===a.id))rows.push({name:a.name,id:a.id});
+ for(const a of withBeta(data.apps))if(a.id!==demoId&&favorites.has(a.id)&&!rows.some(r=>r.id===a.id))rows.push({name:a.name,id:a.id});
  return rows;
 }
 export function displayName(filename){
+ if(filename===betaPackage.envelope.manifest.artifact.name)return beta.name;
  const entry=Array.from(available).find(([,x])=>x.manifest.artifact.name===filename);
  return data.apps.find(a=>a.id===entry?.[0])?.name??filename;
 }
 export function openRecent(filename,id){
- if(id&&!data.apps.some(a=>a.id===id))return false;
+ if(filename===betaPackage.envelope.manifest.artifact.name)id=beta.id;
+ if(id&&!withBeta(data.apps).some(a=>a.id===id))return false;
  const entry=Array.from(available).find(([,x])=>x.manifest.artifact.name===filename);
  if(!entry&&!id)return false;
  opened=id||entry[0];filter='all';el('findApp').value='';
@@ -153,7 +158,7 @@ function display(){
 
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
- const eligible=data.apps.filter(a=>a.id!==demoId&&(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
+ const eligible=withBeta(data.apps).filter(a=>a.id!==demoId&&(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
  const {items,suggestion}=discover(eligible,q,translate,android,demoId);
  el('apps').replaceChildren();el('heading').textContent=filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
  el('count').textContent=items.length+' '+(items.length===1?translate('ficha'):translate('fichas'));
@@ -198,7 +203,15 @@ function display(){
   star.className='star';star.setAttribute('aria-label',favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}if(filter==='stars'){display();return}const on=favorites.has(a.id);star.setAttribute('aria-pressed',String(on));star.setAttribute('aria-label',translate(on?'Quitar de favoritas':'Añadir a favoritas'));star.firstChild.setAttribute('fill',on?'currentColor':'none')};
   controls.className='links';controls.append(btn);
-  detail.append(summary);if(version){
+  detail.append(summary);if(a===beta){
+   const status=create('p','');status.setAttribute('role','status');
+   if(!version){
+    btn.textContent=spanish?'Descargar por Sia':'Download via Sia';
+    btn.onclick=async()=>{if(!saveBeta||downloading)return;btn.disabled=downloading=true;
+     try{await saveBeta(async()=>betaPackage,status)}finally{btn.disabled=downloading=false}};
+   }
+   detail.append(create('p',version?(spanish?'Ya instalada':'Already installed'):'0.1.94 · 5.4 MiB · Sia'),controls,status);
+  }else if(version){
    detail.append(controls);
    const more=create('details','');more.className='more';
    more.append(create('summary',spanish?'Más opciones':'More options'));

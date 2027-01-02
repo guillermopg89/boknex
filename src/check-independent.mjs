@@ -34,7 +34,7 @@ const catalog=await check('catalogo/',`(async()=>{
  const totals=await net.snapshot();
  const {demoId}=await import('./reader-route.mjs');
  const {listings}=await (await import('./sia-index.mjs')).siaIndex();
- const expected=listings.data.apps.map(app=>app.id).filter(id=>id!==demoId).sort();
+ const expected=(await import('./beta.mjs')).withBeta(listings.data.apps).map(app=>app.id).filter(id=>id!==demoId).sort();
  for(let i=0;i<300&&document.querySelector('#reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
  const shown=[...document.querySelectorAll('#apps summary[data-app]')].map(row=>row.dataset.app).sort();
  if(!expected.length||JSON.stringify(shown)!==JSON.stringify(expected))throw Error('Catalog mismatch '+JSON.stringify({shown,expected}));

@@ -57,6 +57,20 @@ return {sha,ms:Math.round(performance.now()-start)};
 })()`);
 if(beta.sha!=='73f3d036aefb86a13640b69f8cb1b901245a5a4b531cac570aecd5f32f6c1e9d')throw Error('Wrong file');
 console.log(beta);await snap('tri-download');
+const fromCatalog=await check('catalogo/',`(async()=>{
+ const q=s=>document.querySelector(s);
+ for(let i=0;i<300&&q('#reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
+ const search=q('#findApp');search.value='geografia';search.oninput();
+ const row=q('[data-app="com.guillermo.trinab"]');
+ if(!row||!row.closest('details').open)throw Error('Missing searchable beta');
+ let saved,blob;const original=URL.createObjectURL;URL.createObjectURL=b=>{blob=b;return original(b)};HTMLAnchorElement.prototype.click=function(){saved=this.href};
+ const btn=row.closest('details').querySelector('.links button');
+ await btn.onclick();
+ if(!saved)throw Error('Missing verified beta download');
+ return (await import('./download.js')).sha(await blob.arrayBuffer());
+})()`);
+if(fromCatalog!==beta.sha)throw Error('Different APK from catalog');
+console.log('Catalog APK matches direct link');
 await rpc('Network.setBlockedURLs',{urls:['*sia.storage*','*sia.host*']});
 const fail=await check('trinab.html?es',`(async()=>{
 let saved=false;HTMLAnchorElement.prototype.click=function(){saved=true};

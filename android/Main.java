@@ -58,7 +58,7 @@ public final class Main extends Activity {
       return new WebResourceResponse("image/png",null,200,"OK",Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(bytes.toByteArray()));
      }catch(Exception e){return deny();}
     }
-    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|discover|self-update|build-info|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|beta|discover|self-update|build-info|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
     headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' https://sia.storage https://*.sia.host:* wss://*.sia.host:* wss://sia.storage; frame-src 'none'; form-action 'none'; base-uri 'none'");
     headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");

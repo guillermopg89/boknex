@@ -1,5 +1,9 @@
 # Release notes
 
+## Android 1.0.22, Portable 1.0.31 and web · 2027-01-02
+
+Find TriNab in Explore and download the signed Android beta from Sia until 1 February at 12:00 UTC. Android opens an installed copy directly.
+
 ## Android 1.0.21 and Portable 1.0.30 · 2026-12-31
 
 Search by purpose or platform in English and Spanish. Confirm a spelling suggestion to see the matching app. Studio shows both sharing options and their durations before sign-in.

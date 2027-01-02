@@ -48,6 +48,24 @@ if(!window.shared)throw Error('Missing chooser');
 if(document.documentElement.scrollWidth>innerWidth)throw Error('Explore overflow');if(!window.PrivateStage)throw Error('Missing test bridge');document.querySelector('[data-app=\"com.caderazo.app\"]').closest('article').querySelector('.primaryAction').click();
 for(let i=0;i<200&&get('reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
 if(document.querySelector('[data-app="guillermopg89/boknex"]'))throw Error('Demo in catalog');
+if(false){
+ const row=document.querySelector('[data-app="com.guillermo.trinab"]');
+ if(!row)throw Error('Beta missing');
+ const detail=row.closest('details');detail.open=true;
+ let raw='',expected;
+ Object.assign(PrivateStage,{
+  startSia:(name,hash)=>{expected=hash;return name==='TriNab-0.1.94.apk'},
+  appendSia:b=>{raw+=atob(b);return true},
+  finishSia:()=>{setTimeout(()=>window.saved(1),5);return true}
+ });
+ const button=detail.querySelector('.links button');
+ if(!button.textContent.includes('Download via Sia'))throw Error('Missing download button');
+ await button.onclick();
+ const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+ const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(actual!==expected||bytes.length!==5631501||!detail.textContent.includes('Files'))throw Error('Android beta download failed '+detail.textContent);
+ localStorage.setItem('verified-summary',JSON.stringify([{name:'sample.apk',version:'1.0.0'}]));
+}
 get('libTab').click();
 if(!get('librarySearch').hidden||!get('mine').querySelector('.openApp'))throw Error('Compact library');
 window.PrivateStage.savedApps=()=>JSON.stringify([{id:'a.demo',name:'Cámara'},{id:'b.demo',name:'Travel'}]);

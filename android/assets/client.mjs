@@ -1,6 +1,6 @@
 import {prepareSia} from './sia.mjs';
 import {record,activity,reset} from './activity.mjs';
-import {refresh,registerReceiver,openRecent,myApps,displayName} from './store.mjs';
+import {refresh,registerBeta,registerReceiver,openRecent,myApps,displayName} from './store.mjs';
 import {translate,spanish} from './language.mjs';
 const $=id=>document.getElementById(id);
 function history(){
@@ -134,6 +134,7 @@ $('clearRecent').onclick=()=>{if(confirm(translate('¿Borrar solo el historial d
 let finish=null,notify=null;
 window.verifying=()=>{if(notify)notify(spanish?'Comprobando la copia guardada…':'Checking the saved copy…')};
 window.saved=code=>{if(finish)finish(code)};
+registerBeta(saveRelease);
 registerReceiver(async(item,base,progress,siaId)=>{
  const m=item.manifest,a=m.artifact;
  if(active||finish||item.transport!=='https'||item.deadline<=Date.now())throw Error('Unavailable');
@@ -204,7 +205,7 @@ async function saveRelease(getPackage,status,self=false){
   started=false;
   if(result===-1){status.textContent='';return}
   if(result!==1)throw Error('Verification failed');
-  status.textContent=t('Verified and saved','Verificado y guardado');
+  status.textContent=a.name.endsWith('.apk')?t('Open the saved APK in Files to install.','Abre el APK guardado en Archivos para instalarlo.'):t('Verified and saved','Verificado y guardado');
   if(self){status.textContent=t('Verified. Open the APK in Files to install.','Verificado. Abre el APK en Archivos para instalarlo.');return}
   try{record(localStorage,n,0);localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
  }catch{status.textContent=t('Could not verify or save this file.','No se pudo verificar o guardar el archivo.')}

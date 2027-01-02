@@ -456,7 +456,7 @@ async function resolveSia(path,store,load=loadSia){
  }finally{obj?.free?.();client.free?.()}
 }
 
-const channels=[{"path":"c8c12bca0dd5bc39831a4f5442397820230932d72b0d58ca514fd446ac61b8cb/57ab9503ebea6c810daf8d0f9cf83d6a223644860cdb52a48fb5da768b1a80bc/boknex-android-release","min":22,"signature":"2f0c7c604f9b4137405b948cf94a31f465f9d1846d7ecb9274a88eaf9a1d0f6ea42f73d43436a67821e54ee8fc4de9c19ff11739d0dd754243b7d2d6aebe4607"},{"path":"ffbcb2fb29914f4018c7c393435a6f3f4f73297ce297390d70b7414d12834cd5/2dd498c22853bbdb06b9f651aa3e9446964070209af1e89dc118731f1cbe8a4c/boknex-portable","min":20,"signature":"d7362a4b46271659b0542d24ff120525bfc93d717f75bb0f48e2a8e38e71a4b7175ec4a4535e74531390f9ba93045c8e7f26eb0c544d9c9111c1a28ad76d9304"}];
+const channels=[{"path":"c8c12bca0dd5bc39831a4f5442397820230932d72b0d58ca514fd446ac61b8cb/57ab9503ebea6c810daf8d0f9cf83d6a223644860cdb52a48fb5da768b1a80bc/boknex-android-release","min":23,"signature":"0aeada0cf34cbcaad7ca7a92308c9b86b4af165bd153d6d9762f5222c4fdd03401a7f649987e851a36ea239bc636afb5ccf6ccf7ae60b4eb087785ad2e330502"},{"path":"ffbcb2fb29914f4018c7c393435a6f3f4f73297ce297390d70b7414d12834cd5/2dd498c22853bbdb06b9f651aa3e9446964070209af1e89dc118731f1cbe8a4c/boknex-portable","min":21,"signature":"bb8962060a15150ddcc67961ebdb57764600f0d244fc18f5b696490ff5953611d39ea3366d9ca9baf93509c555d416488be037bcb4eb9eab85d7096973938108"}];
 const by=id=>document.getElementById(id);
 let spanish=false;
 function localize(){

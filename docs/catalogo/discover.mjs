@@ -1,4 +1,5 @@
 const topics=new Map([
+ ['com.guillermo.trinab',['Geography · Beta','Geografía · Beta','game juego viajes travel lugares locations']],
  ['com.caderazo.app',['Handball','Balonmano','games juego juegos sport deportes simulation simulador']],
  ['guillermopg89/bobak-pro-releases',['IPTV player','Reproductor IPTV','tv video streaming multimedia player reproductor archive archivo']]
 ]);
