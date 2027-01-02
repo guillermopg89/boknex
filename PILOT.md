@@ -4,6 +4,8 @@
 
 [Browser guide and local checklist](https://guillermopg89.github.io/boknex/portal/pilot.html).
 
+Start with **Run local demo** in the browser guide: two synthetic signed files, exact reconstruction, payload savings and rejected corruption. No account or Sia connection; this is not adoption evidence. Then use your own files for the real pilot.
+
 1. [Try Studio](https://guillermopg89.github.io/boknex/portal/publish.html?try). Choose your own non-sensitive test build, then **Continue with this file**. The check runs locally. The built-in example stays in the demo.
 2. Select **By link** (24 hours), then **Continue**. Check your Sia quota and any charges before publishing. Two files up to 40 MiB each require approximately 80 MiB of pinned storage by link. Stop if charges appear. Save your original access file and password separately and privately.
 3. Choose **Copy download link**; share privately with a tester who confirms your signing fingerprint independently. In the same browser, select your recent app or **All projects** and publish a changed build with a newer version and release number, using the original access file. Ask the tester to verify both downloads before the links expire. Expiry does not automatically delete files.
