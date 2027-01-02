@@ -1,4 +1,4 @@
-# Boknex for Android 1.0.24
+# Boknex for Android 1.0.25
 
 The recipient keeps download progress when switching tabs or searching. An update is offered only for an older installed TriNab with the exact expected signing certificate. A saved APK still requires manual installation.
 
@@ -31,3 +31,9 @@ My apps checks seven built-in packages and up to 100 locally remembered APK iden
 The isolated instrumentation fixture in android/test uses SavedApps.java and a separately packaged asset named signed.apk (the public 1.0.13 APK). Install a newer Boknex build with the same signer first. Run adb shell am instrument -w app.boknex.savedtest/app.boknex.android.SavedAppsProbe after building the fixture with a test key. The probe checks only its own preferences. It does not automate the Android document picker.
 
 Run `node src/check-android-library.mjs android/out` from the repository root to exercise the compiled web assets in Chrome with a simulated Android bridge and live catalog. Set CHROME_PATH if needed. This is separate from testing on a physical device.
+
+### Smaller APK updates (candidate)
+
+When a publisher supplies a signed binary offer, Android requests the patch only if the existing base exactly matches the offered size and SHA-256. Boknex can use an earlier APK saved and verified through the Android document picker. For the built-in TriNab beta and Boknex itself, it can also use the exact installed, non-split APK at the signed earlier sequence. Different Play-generated/split APKs are not suitable. A missing or unsuitable base falls back to the full signed download. Invalid signatures, hashes, patch ranges or expired offers fail closed; an invalid patch never silently triggers a full download.
+
+The native reconstruction uses bounded 64 KiB buffers and validates the exact target hash before opening the normal Save dialog, then verifies the saved document again. No automatic installation, additional permissions, or app enumeration is introduced. Verified local cache is limited to four APKs up to 32 MiB each, in Android's private cache; use Android's Clear cache or Boknex's clear-history action (when not transferring) to clear it. It keeps no signing keys or sharing capabilities. Cache eviction or a newer/different base safely selects full delivery. The current public TriNab listing may not include a patch; the feature requires the publisher to offer one.

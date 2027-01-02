@@ -50,11 +50,25 @@
 #extras:not([open]),footer details:not([open]){background:none;border:0;padding:0 6px;margin:6px 0}
 #extras summary,footer summary{color:#abd0c8;padding:12px 0}
 #transferPanel{margin:8px 0 12px;padding:12px 14px;border:1px solid #326556;background:#142b2c;color:#b5eddb;border-radius:14px}#transferPanel strong{display:block;color:#edf4f4;font-size:14px;overflow-wrap:anywhere}#transferPanel p{margin:4px 0;font-size:13px;color:#b5eddb}#transferPanel progress{display:block;width:100%;height:6px;accent-color:#83e3c2}#transferPanel progress[hidden]{display:none}#transferPanel[data-kind=error]{border-color:#9c695a;background:#342823}#transferPanel[data-kind=error] p{color:#ffd2bd}
+
+/* Compact verified-release metadata, update badge and local version history. */
+#apps summary .releaseMeta{color:#a7d6c9;font-size:12px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+#apps summary .updateLabel{display:inline-block;background:#285c48;color:#d0f9e1;border:1px solid #407d61;border-radius:20px;padding:2px 7px;font-size:11px;font-weight:700;line-height:1.4;margin-top:5px}
+#apps article[data-update=true]{border-color:#528d75}
+#apps article[data-update=true]>.primaryAction,#apps article[data-update=true]>.quick{background:#a3edcf;color:#0c2921}
+#apps article .versionHistory{background:#101a24;border:1px solid #293d47;border-radius:10px;padding:0!important;margin:6px 12px 12px!important}
+#apps article .versionHistory>summary{display:flex;justify-content:space-between;color:#b8d7ce;padding:9px 10px!important;min-height:40px!important;font-size:13px;font-weight:650;gap:4px;margin:0!important;border:0!important}
+#apps article .versionHistory>summary::after{content:'+';display:block;position:static;color:#92e0c3;font:600 16px system-ui;transform:none!important}
+#apps article .versionHistory[open]>summary::after{content:'−'}
+#apps article .historyRows{padding:0 10px}
+#apps article .historyRow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid #25343e;font-size:12px;overflow-wrap:anywhere}
+#apps article .historyRow small{text-align:right;font-size:11px;color:#a8c9c0;font-weight:500;max-width:65%}
+#apps article .historyNote{display:block;color:#a9bac4;padding:0 10px 10px;font-size:11px}
 </style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><a href="../portal/publish.html">Publicar</a><button type="button" id="language">Español</button></header>
 <section id="transferPanel" hidden aria-label="Download status"><strong data-transfer-label></strong><p data-transfer-text role="status" aria-live="polite"></p><progress max="100" aria-label="Download progress"></progress></section>
 <section id="homePage">
 <div class="line"><div class="switch"><button data-filter="all" aria-pressed="true">Explorar</button><button data-filter="mine" aria-pressed="false">Mis apps</button></div></div>
-<div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="findApp" type="search" placeholder="Buscar app o desarrollador" aria-label="Buscar app o desarrollador"></div>
+<div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="findApp" type="search" maxlength="160" placeholder="Buscar app o desarrollador" aria-label="Buscar app o desarrollador"></div>
 <div class="filters"><button data-filter="play">Android</button><button data-filter="github">Ordenador</button><button data-filter="stars">Favoritas</button></div>
 
 <div id="libraryFilters" class="filters" hidden><button data-collection="all"></button><button data-collection="saved"></button><button data-collection="stars"></button></div>

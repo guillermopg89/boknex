@@ -167,7 +167,7 @@ import {showFollowing} from './following.mjs';
 import {resolveSia} from './sia-channel.mjs';
 import {inspectPackage} from './package-check.mjs';
 const portableChannel='ffbcb2fb29914f4018c7c393435a6f3f4f73297ce297390d70b7414d12834cd5/2dd498c22853bbdb06b9f651aa3e9446964070209af1e89dc118731f1cbe8a4c/boknex-portable';
-import {loadSia} from './sdk.mjs';
+import {stageNativeRelease} from './native-delta.mjs';
 const t=(en,es)=>spanish?es:en;
 copy.textContent=t('Save Boknex installer · APK','Guardar instalador de Boknex · APK');
 const share=$('shareApp');
@@ -183,32 +183,17 @@ async function saveRelease(getPackage,status,self=false,label='Boknex'){
  const token=transfer.begin(label,t('Checking signature…','Comprobando firma…'));
  $('language').disabled=$('shareApp').disabled=true;
  const report=(text,name)=>{status.textContent=text;transfer.update(token,text,name)};
- let client,obj,started=false;
+ let started=false;
  try{
   report(t('Checking signature…','Comprobando firma…'));
-  const {manifest:m}=await inspectPackage(await getPackage());
-  const a=m.artifact,expires=Date.parse(m.expiresAt);
+  const pkg=await getPackage(),{manifest:m}=await inspectPackage(pkg);
+  const a=m.artifact;
   report(t('Connecting…','Conectando…'),a.name);
   if(a.bytes>134217728||!/[.](zip|tar[.]gz|apk)$/i.test(a.name)){
    status.textContent=t('Use Studio for this file.','Usa Studio para este archivo.');transfer.finish(token,status.textContent,'error');return false;
   }
-  const sdk=await loadSia();
-  client=await sdk.SharedSdk.connect(a.indexer,a.sharingSeed);
-  obj=await client.object(a.objectId);
-  if(obj.id()!==a.objectId||Number(obj.size())!==a.bytes||!PrivateStage.startSia(a.name,a.sha256,a.bytes,expires))throw Error('Unavailable');
+  const {reused}=await stageNativeRelease(pkg,{bridge:PrivateStage,progress:(n,total)=>report((total<a.bytes?t('Smaller update · ','Actualización reducida · '):'')+Math.floor(100*n/total)+'%')});
   started=true;
-  let n=0;
-  for await(const part of client.download(obj,{maxBufferedChunks:1})){
-   if(!part.length||n+part.length>a.bytes||Date.now()>=expires)throw Error('Invalid data');
-   for(let i=0;i<part.length;i+=32768){
-    const chunk=part.subarray(i,i+32768);
-    if(!PrivateStage.appendSia(btoa(String.fromCharCode(...chunk))))throw Error('Write failed');
-    n+=chunk.length;
-    if(i%1048576===0)await new Promise(r=>setTimeout(r,0));
-   }
-   report(Math.floor(100*n/a.bytes)+'%');
-  }
-  if(n!==a.bytes)throw Error('Incomplete');
   const result=await new Promise(resolve=>{
    finish=resolve;notify=report;
    if(!PrivateStage.finishSia())resolve(0);
@@ -217,13 +202,13 @@ async function saveRelease(getPackage,status,self=false,label='Boknex'){
   if(result===-1){status.textContent=translate('Guardado cancelado.');transfer.finish(token,status.textContent,'canceled');return false}
   if(result!==1)throw Error('Verification failed');
   status.textContent=a.name.endsWith('.apk')?t('Open the saved APK in Files to install.','Abre el APK guardado en Archivos para instalarlo.'):t('Verified and saved','Verificado y guardado');
-  if(self){status.textContent=t('Verified. Open the APK in Files to install.','Verificado. Abre el APK en Archivos para instalarlo.');transfer.finish(token,status.textContent);return true}
-  try{record(localStorage,n,0);localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
+  if(self){try{record(localStorage,a.bytes,reused);render()}catch{}status.textContent=t('Verified. Open the APK in Files to install.','Verificado. Abre el APK en Archivos para instalarlo.');transfer.finish(token,status.textContent);return true}
+  try{record(localStorage,a.bytes,reused);localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
   transfer.finish(token,status.textContent);return true;
  }catch{status.textContent=t('Could not verify or save this file.','No se pudo verificar o guardar el archivo.');transfer.finish(token,status.textContent,'error');return false;}
  finally{
   if(started)PrivateStage.cancelSia();
-  obj?.free?.();client?.free?.();finish=null;notify=null;active=false;
+  finish=null;notify=null;active=false;
  $('language').disabled=$('shareApp').disabled=false;
  }
 }

@@ -1,6 +1,7 @@
 import {beta,betaPackage,withBeta} from './beta.mjs';
 import {mountTransferStatus} from './download-progress.mjs';
 import {discover,topic} from './discover.mjs';
+import {betaReleasePin,formatReleaseSize,recordReleaseReceipt,renderReleaseHistory} from './release-info.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('../portal/sdk.mjs')).loadSia());
 import {showFollowing} from './following.mjs';
@@ -98,6 +99,7 @@ function attachDownload(detail,item,id,card,appName){
    state.textContent=window.PrivateStage?translate('Archivo verificado y guardado.'):translate('Archivo verificado. Revisa las descargas del navegador.');
    transfer.finish(token,state.textContent);
    try{localStorage.setItem('saved-release:'+m.project,String(m.sequence))}catch{}
+   if(id!==demoId){recordReleaseReceipt(localStorage,m,item.identity?.fingerprint);renderReleaseHistory(detail,localStorage,m,item.identity?.fingerprint,spanish)}
    btn.textContent=translate('Descargar otra vez');syncLabel();
    const remaining=refreshUpdates();
    if(filter==='updates'&&!remaining.length){
@@ -107,7 +109,7 @@ function attachDownload(detail,item,id,card,appName){
     const active=Array.from(el('apps').querySelectorAll('details')).find(d=>d.open);
     const status=active?.closest('article').querySelector('[role=status]');if(status)status.textContent=state.textContent;
    }
-   const tag=detail.querySelector('.updateLabel');if(tag)tag.remove();
+   const tag=detail.querySelector('.updateLabel');if(tag)tag.remove();delete card.dataset.update;
   }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.');transfer.finish(token,state.textContent,e.name==='AbortError'?'canceled':'error')}
   finally{window.removeEventListener('beforeunload',warnLeaving);meter.hidden=true;downloading=false;el('language').disabled=false;btn.disabled=false}
  };
@@ -217,7 +219,7 @@ function display(){
  const sampleQuery=['reader','boknex reader','sample','sample download','ejemplo','ejemplo de descarga','demo'].includes(q);
  const appTitle=a=>a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name;
  const eligible=catalog.filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
- const {items,suggestion}=discover(eligible,q,translate,android,demoId);
+ const {items,suggestion}=discover(eligible,q,translate,android,demoId,a=>a===beta?betaPackage.envelope.manifest:available.get(a.id)?.manifest);
  if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('heading').parentElement.hidden=!q&&filter!=='updates';
  el('apps').replaceChildren();el('heading').textContent=mine?translate('Resultados'):filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
@@ -243,17 +245,16 @@ function display(){
   }
   const platform=android(a)?'Android':item?.manifest.details?.platform==='any'?'Web':translate('Ordenador');
   if(a===beta)name.append(create('small',spanish?'Geografía · Android':'Geography · Android'));else name.append(create('small',[topic(a,spanish),a.author,platform].filter(Boolean).join(' · ')));
-  if(item){
-   const {artifact,version}=item.manifest;
-   const size=artifact.bytes>=1048576?(artifact.bytes/1048576).toFixed(1)+' MiB':Math.ceil(artifact.bytes/1024)+' KiB';
-   const source=matchesSource(routes.get(a.id),item)||item.transport==='sia'?'Sia':'HTTPS';card.dataset.source=source;
-   const label=create('small','v'+version+' · '+size);
-   label.style.color='#87e3bf';name.append(label);
+  const release=a===beta?betaPackage.envelope.manifest:item?.manifest;
+  if(release){
+   const source=a===beta||matchesSource(routes.get(a.id),item)||item?.transport==='sia'?'Sia':'HTTPS';card.dataset.source=source;
+   const label=create('small','v'+release.version+' · '+formatReleaseSize(release.artifact.bytes)+' · '+source);
+   label.className='releaseMeta';name.append(label);
   }
   if(mine&&collection!=='saved'&&downloaded(a))name.append(create('small',spanish?'Descargada':'Downloaded'));
   if(pending.includes(a.id)){
    const tag=create('small',translate('Actualización disponible'));
-   tag.className='updateLabel';tag.style.color='#87e3bf';name.append(tag);
+   tag.className='updateLabel';card.dataset.update='true';name.append(tag);
   }
   summary.dataset.app=a.id;summary.append(icon,name);detail.open=a===beta&&!mine&&items.length===1||a.id===opened||!!q&&items.length===1&&a.id!==demoId;
   detail.ontoggle=()=>{if(detail.open)opened=a.id;else if(opened===a.id)opened=''};
@@ -280,13 +281,15 @@ function display(){
      transfer.finish(token,status.textContent);
      btn.textContent=spanish?'Volver a descargar':'Download again';
      try{localStorage.setItem('saved-release:'+m.project,String(m.sequence));(await import('./activity.mjs')).record(localStorage,blob.size,0)}catch{}
+     recordReleaseReceipt(localStorage,m,betaReleasePin);renderReleaseHistory(detail,localStorage,m,betaReleasePin,spanish);
+     detail.querySelector('.updateLabel')?.remove();delete card.dataset.update;
      const remaining=refreshUpdates();if(filter==='updates'&&!remaining.length){filter='all';document.querySelector('[data-filter=all]').setAttribute('aria-pressed','true');opened=a.id;display()}
     }catch{status.textContent=spanish?'No se pudo verificar. Reintenta.':'Verification failed. Retry.';transfer.finish(token,status.textContent,'error')}
     finally{window.removeEventListener('beforeunload',warnLeaving);el('language').disabled=false;downloading=btn.disabled=false}
    };
-   detail.append(create('p',spanish?'Adivina dónde se hizo cada foto.':'Guess where each photo was taken.'),create('small','Beta '+betaPackage.envelope.manifest.version+' · '+(betaPackage.envelope.manifest.artifact.bytes/1048576).toFixed(1)+' MiB'),status);
+   detail.append(create('p',spanish?'Adivina dónde se hizo cada foto.':'Guess where each photo was taken.'),status);
    if(downloaded(a)&&!update)btn.textContent=spanish?'Volver a descargar':'Download again';
-  }else if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);card.prepend(detail);card.append(star);el('apps').append(card);
+  }else if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);if(release&&a.id!==demoId)renderReleaseHistory(detail,localStorage,release,a===beta?betaReleasePin:item.identity?.fingerprint,spanish);card.prepend(detail);card.append(star);el('apps').append(card);
  }
 }
 async function refresh(quiet=false){

@@ -13,13 +13,14 @@ function oneEdit(a,b){
  if(a.length!==b.length)return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
  return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
 }
-export function discover(rows,query,translate,android,demoId){
+export function discover(rows,query,translate,android,demoId,releaseFor=()=>null){
  const q=fold(query),words=q.split(' ');
  if(!q)return {items:rows};
  const matches=[];
  for(const a of rows){
   const name=fold(a.name),author=fold(a.author);
-  const fields=fold([name,author,a.category,translate(a.category),a.description,translate(a.description),
+  const release=releaseFor(a);
+  const fields=fold([name,author,a.id,release?.version,release?.version?'v'+release.version:'',a.category,translate(a.category),a.description,translate(a.description),
    android(a)?'android':'desktop ordenador',a.source==='play'?'google play':'',
    a.id===demoId?'sample download ejemplo de descarga demo':'',...(topics.get(a.id)||[])].join(' '));
   if(!words.every(w=>fields.includes(w)))continue;

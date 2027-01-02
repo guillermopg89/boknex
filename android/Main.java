@@ -21,6 +21,7 @@ public final class Main extends Activity {
   super.onCreate(bundle);
   File[] old=getCacheDir().listFiles((dir,n)->n.startsWith("download-")&&n.endsWith(".part"));
   if(old!=null)for(File f:old)f.delete();
+  NativeDelta.prunePartial(new File(getCacheDir(),"delta-bases"));
   WebView.setWebContentsDebuggingEnabled(false);
   page=new WebView(this);
   page.setBackgroundColor(0xff0b1118);
@@ -58,7 +59,7 @@ public final class Main extends Activity {
       return new WebResourceResponse("image/png",null,200,"OK",Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(bytes.toByteArray()));
      }catch(Exception e){return deny();}
     }
-    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|beta|discover|self-update|build-info|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|download-progress|sia)[.]mjs"))return deny();
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.equals("trinab.png")&&!f.matches("(client|beta|discover|self-update|build-info|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|download-progress|sia|native-delta|binary-offer-verify|extra|release-info)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
     headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' https://sia.storage https://*.sia.host:* wss://*.sia.host:* wss://sia.storage; frame-src 'none'; form-action 'none'; base-uri 'none'");
     headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");
@@ -76,6 +77,14 @@ public final class Main extends Activity {
   private volatile String expectedDigest;
   private boolean waitingForDestination;
   private boolean savingApk;
+  private String basePin,baseProject;private long baseSequence;
+  private DeltaRequest delta;
+  private final class DeltaRequest {
+   File base;long baseSize,targetSize;String baseHash,targetHash;
+   DeltaRequest(File file,long bs,String bh,long ts,String th){base=file;baseSize=bs;baseHash=bh;targetSize=ts;targetHash=th;}
+  }
+  private File baseDir(){return new File(getCacheDir(),"delta-bases");}
+  private void resetDelta(){basePin=baseProject=null;baseSequence=0;delta=null;}
   @JavascriptInterface public void shareInstaller(){
    runOnUiThread(()->{
     if(closed||isFinishing()||!hasWindowFocus()||! (LOCAL+"index.html").equals(page.getUrl()))return;
@@ -88,7 +97,7 @@ public final class Main extends Activity {
    });
   }
   @JavascriptInterface public String savedApps(){return SavedApps.entries(Main.this);}
-  @JavascriptInterface public void clearSavedApps(){SavedApps.clear(Main.this);}
+  @JavascriptInterface public synchronized void clearSavedApps(){SavedApps.clear(Main.this);if(!active)NativeDelta.clear(baseDir());}
   private boolean isSiaPage(String url){
    String prefix=BASE+"reader-sia.html?app=";
    if(!url.startsWith(prefix))return false;
@@ -162,9 +171,50 @@ public final class Main extends Activity {
     expiry=until;expectedLength=size;expectedDigest=hash;received=0;incomingName=name;active=true;return true;
    }catch(Exception e){return false;}
   }
+  // Read only an explicitly scoped installed base (our own app or bundled TriNab beta).
+  // Any split APK, mismatching sequence, or differing bytes is ineligible.
+  private android.content.pm.PackageInfo installedBase(String pin,String project){
+   String id=null;
+   if("57ab9503ebea6c810daf8d0f9cf83d6a223644860cdb52a48fb5da768b1a80bc".equals(pin)&&"boknex-android-release".equals(project))id=getPackageName();
+   if("db52525aeefa7e4119475422fa45503d9772486ce7471c36b0470784c8229ee7".equals(pin)&&"trinab-android-beta".equals(project))id="com.guillermo.trinab";
+   if(id==null)return null;
+   try{
+    android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(id,0);
+    if(info.applicationInfo==null||info.applicationInfo.sourceDir==null||info.applicationInfo.splitSourceDirs!=null&&info.applicationInfo.splitSourceDirs.length!=0)return null;
+    return info;
+   }catch(Exception e){return null;}
+  }
+  @JavascriptInterface public synchronized boolean hasDeltaBase(String pin,String project,long target){
+   if(active||closed||!NativeDelta.identity(pin,project,target))return false;
+   if(NativeDelta.hasOlder(baseDir(),pin,project,target))return true;
+   android.content.pm.PackageInfo info=installedBase(pin,project);
+   return info!=null&&info.getLongVersionCode()<target;
+  }
+  @JavascriptInterface public synchronized void retainSiaBase(String pin,String project,long seq){
+   if(active&&incomingName!=null&&incomingName.toLowerCase(Locale.ROOT).endsWith(".apk")&&NativeDelta.size(expectedLength)&&NativeDelta.identity(pin,project,seq)){
+    basePin=pin;baseProject=project;baseSequence=seq;
+   }
+  }
+  @JavascriptInterface public synchronized boolean startSiaDelta(String pin,String project,long seq,String name,String targetHash,long targetSize,long until,long prior,String baseHash,long baseSize,String patchHash,long patchSize){
+   if(active||closed||!NativeDelta.identity(pin,project,seq)||!NativeDelta.identity(pin,project,prior)||prior>=seq||name==null||!name.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}")||!name.toLowerCase(Locale.ROOT).endsWith(".apk")||targetHash==null||!targetHash.matches("[a-f0-9]{64}")||patchHash==null||!patchHash.matches("[a-f0-9]{64}")||baseHash==null||!baseHash.matches("[a-f0-9]{64}")||!NativeDelta.size(baseSize)||!NativeDelta.size(targetSize)||patchSize<88||patchSize>=targetSize||until<=System.currentTimeMillis())return false;
+   if(getCacheDir().getUsableSpace()<patchSize+targetSize+16777216)return false;
+   File base=NativeDelta.find(baseDir(),pin,project,prior,baseSize,baseHash);
+   if(base==null){
+    android.content.pm.PackageInfo info=installedBase(pin,project);
+    if(info==null||info.getLongVersionCode()!=prior)return false;
+    File candidate=new File(info.applicationInfo.sourceDir);
+    try{if(!NativeDelta.matches(candidate,baseSize,baseHash,()->!closed&&System.currentTimeMillis()<until))return false;}catch(IOException e){return false;}
+    base=candidate;
+   }
+   try{
+    digest=MessageDigest.getInstance("SHA-256");staged=File.createTempFile("download-",".part",getCacheDir());
+    expiry=until;expectedLength=patchSize;expectedDigest=patchHash;received=0;incomingName=name;active=true;
+    basePin=pin;baseProject=project;baseSequence=seq;delta=new DeltaRequest(base,baseSize,baseHash,targetSize,targetHash);return true;
+   }catch(Exception e){if(staged!=null)staged.delete();staged=null;resetDelta();return false;}
+  }
   @JavascriptInterface public synchronized void cancelSia(){
    if(incomingName==null)return;
-   incomingName=null;digest=null;active=false;
+   incomingName=null;digest=null;active=false;resetDelta();expectedDigest=null;expectedLength=0;
    if(staged!=null)staged.delete();staged=null;
   }
   @JavascriptInterface public synchronized boolean appendSia(String part){
@@ -181,6 +231,14 @@ public final class Main extends Activity {
    if(incomingName==null)return false;
    StringBuilder actual=new StringBuilder();for(byte b:digest.digest())actual.append(String.format(Locale.ROOT,"%02x",b&255));
    if(!fresh()||received!=expectedLength||!expectedDigest.equals(actual.toString())){cancelSia();return false;}
+   if(delta!=null){
+    File target=null;
+    try{
+     target=File.createTempFile("download-",".part",getCacheDir());
+     NativeDelta.reconstruct(delta.base,staged,target,delta.baseSize,delta.baseHash,expectedLength,expectedDigest,delta.targetSize,delta.targetHash,this::fresh);
+     staged.delete();staged=target;expectedLength=delta.targetSize;expectedDigest=delta.targetHash;delta=null;
+    }catch(Exception e){if(target!=null)target.delete();cancelSia();return false;}
+   }
    String name=incomingName;incomingName=null;digest=null;
    chooseDestination(name);return true;
   }
@@ -221,7 +279,7 @@ public final class Main extends Activity {
    }catch(Exception e){complete(0);}finally{if(c!=null)c.disconnect();}
   }
   private synchronized void complete(int code){
-   if(staged!=null)staged.delete();staged=null;waitingForDestination=false;expectedDigest=null;expectedLength=0;active=false;
+   if(staged!=null)staged.delete();staged=null;waitingForDestination=false;expectedDigest=null;expectedLength=0;active=false;resetDelta();
    runOnUiThread(()->{if(!closed)page.evaluateJavascript("window.saved("+code+")",null);});
   }
   synchronized void save(Uri uri){
@@ -238,7 +296,7 @@ public final class Main extends Activity {
        public InputStream openRead() throws IOException{return getContentResolver().openInputStream(uri);}
       },expectedLength,expectedDigest,Gateway.this::fresh);
      }
-     if(savingApk)SavedApps.remember(Main.this,staged);
+     if(savingApk){SavedApps.remember(Main.this,staged);if(basePin!=null)NativeDelta.remember(baseDir(),basePin,baseProject,baseSequence,staged,expectedLength,expectedDigest,Gateway.this::fresh);}
      complete(1);
     }catch(Exception e){complete(-2);}
    }).start();

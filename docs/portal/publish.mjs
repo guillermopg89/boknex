@@ -1,3 +1,4 @@
+import {inspectApk,apkReleaseHint} from './apk-info.mjs';
 import {preview,paint} from './card.mjs';
 import {actions,saveChannel,clearChannels} from './dashboard.mjs';
 import {releaseTrack,releaseTrackProject} from './manifest-schema.mjs';
@@ -71,7 +72,16 @@ function plan(file){
 }
 $('seq').oninvalid=()=>{$('moreRelease').open=true};
 const edited=new Set();
-let attachment,publicUpdate;
+let attachment,publicUpdate,apkInfo=null;
+const isApk=file=>!!file&&/\.apk$/i.test(file.name);
+function showApk(chosen){
+ $('apkMeta').hidden=!isApk(chosen);
+ $('apkName').textContent=apkInfo?.label||apkInfo?.packageName||'';
+ $('apkVersion').textContent=apkInfo?[apkInfo.versionName,apkInfo.versionCode!==null?t('Build ','Compilación ')+apkInfo.versionCode:''].filter(Boolean).join(' · '):'';
+ $('apkIcon').hidden=!apkInfo?.icon;
+ if(apkInfo?.icon)$('apkIcon').src=apkInfo.icon;else $('apkIcon').removeAttribute('src');
+ $('apkStatus').textContent=apkInfo===undefined?t('Reading APK on this device…','Leyendo APK en este dispositivo…'):apkInfo===null?t('Could not read APK details. Review project and version.','No se pudieron leer los datos. Revisa proyecto y versión.'):apkInfo.signature==='present-unverified'?t('APK signing data found, not verified. Boknex signs the release separately.','Datos de firma APK presentes, sin verificar. Boknex firma la publicación por separado.'):t('APK signature not verified. Boknex signs the release separately.','Firma APK sin verificar. Boknex firma la publicación por separado.');
+}
 $('track').onchange=()=>{
  const id=$('project');
  try{id.value=releaseTrackProject(id.value.replace(/--beta$/,''),$('track').value)}
@@ -110,7 +120,7 @@ drop.ondrop=e=>{
 $('project').addEventListener('change',()=>{
  const file=$('file').files[0];
  if(!file)return;
- const hint=suggestRelease(releaseFilename(file.name),recent(),$('project').value);
+ const hint=apkReleaseHint(releaseFilename(file.name),recent(),$('project').value,apkInfo);
  for(const id of ['version','seq'])if(!edited.has(id))$(id).value=hint[id];
  summarize();
 });
@@ -122,7 +132,8 @@ $('file').onchange=()=>{
  const chosen=$('file').files[0];
  if(chosen!==attachment){
   if(attachment){edited.clear();file=null}
-  attachment=chosen;$('notes').value='';
+  attachment=chosen;apkInfo=isApk(chosen)?undefined:null;$('notes').value='';
+  if(isApk(chosen))inspectApk(chosen).then(info=>{if(attachment===chosen&&$('file').files[0]===chosen&&!metadata){apkInfo=info;$('file').onchange()}});
   $(chosen&&publicUpdate&&publicUpdate===$('project').value?'byCatalog':'byLink').checked=true;
   publicUpdate=null;
   $('releaseEdit').open=$('moreRelease').open=false;
@@ -132,6 +143,7 @@ $('file').onchange=()=>{
  if(!chosen)$('history').hidden=!recent().length;
  $('removeFile').hidden=!chosen;
  $('releaseEdit').hidden=true;
+ showApk(chosen);
  const title=drop.querySelector('span');
  title.textContent=chosen?.name||t(...title.dataset.i.split('|'));
  drop.querySelector('small').textContent=chosen?amount(chosen.size):t(...drop.querySelector('small').dataset.i.split('|'));
@@ -153,13 +165,13 @@ $('file').onchange=()=>{
   $('plan').textContent='';return
  }
  say('','');
- const hint=suggestRelease(target,recent(),edited.has('project')?$('project').value:'');
+ const hint=apkReleaseHint(target,recent(),edited.has('project')?$('project').value:'',apkInfo);
  for(const id of ['project','version','seq'])if(!edited.has(id))$(id).value=hint[id];
  summarize();
  $('cost').hidden=false;
  $('releaseEdit').hidden=false;
- if(!$('project').value)$('releaseEdit').open=true;
- try{$('plan').textContent=plan(chosen)+($('byCatalog').checked?' · '+amount(requiredStorage(chosen.size,true)-requiredStorage(chosen.size))+t(' extra for catalog and updates',' adicionales para catálogo y actualizaciones'):'');$('audience').hidden=false;$('continueFile').disabled=false}
+ if(!$('project').value||(isApk(chosen)&&apkInfo===null)||(apkInfo&& !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(apkInfo.versionName||'')))$('releaseEdit').open=true;
+ try{$('plan').textContent=plan(chosen)+($('byCatalog').checked?' · '+amount(requiredStorage(chosen.size,true)-requiredStorage(chosen.size))+t(' extra for catalog and updates',' adicionales para catálogo y actualizaciones'):'');$('audience').hidden=false;$('continueFile').disabled=isApk(chosen)&&apkInfo===undefined}
  catch{$('plan').textContent=t('Choose a nonempty file up to 20 GiB.','Elige un archivo de 1 byte a 20 GiB.')}
 };
 $('shareMode').onchange=()=>{if(metadata)changeMode();else $('file').onchange()};

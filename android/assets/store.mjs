@@ -1,5 +1,6 @@
 import {beta,betaPackage,withBeta,betaUpdateAvailable} from './beta.mjs';
 import {discover,topic} from './discover.mjs';
+import {betaReleasePin,formatReleaseSize,recordReleaseReceipt,renderReleaseHistory} from './release-info.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('./sdk.mjs')).loadSia());
 import {offlineButton} from './offline.mjs';
@@ -81,6 +82,7 @@ function attachDownload(detail,item,id){
    }
    state.textContent=window.PrivateStage?translate('Archivo verificado y guardado.'):translate('Archivo verificado. Revisa las descargas del navegador.');
    try{localStorage.setItem('saved-release:'+m.project,String(m.sequence))}catch{}
+   if(id!==demoId){recordReleaseReceipt(localStorage,m,item.identity?.fingerprint);renderReleaseHistory(detail.closest('article>details')||detail,localStorage,m,item.identity?.fingerprint,spanish)}
    btn.textContent=translate('Descargar otra vez');
    const remaining=refreshUpdates();
    if(filter==='updates'&&!remaining.length){
@@ -90,7 +92,7 @@ function attachDownload(detail,item,id){
     const active=Array.from(el('apps').querySelectorAll('details')).find(d=>d.open);
     const status=active?.querySelector('[role=status]');if(status)status.textContent=state.textContent;
    }
-   const tag=detail.querySelector('.updateLabel');if(tag)tag.remove();
+   const tag=detail.querySelector('.updateLabel');if(tag)tag.remove();const card=detail.closest('article');if(card)delete card.dataset.update;
   }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.')}
   finally{meter.hidden=true;downloading=false;el('language').disabled=false;btn.disabled=false}
  };
@@ -159,7 +161,7 @@ function display(){
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
  const eligible=withBeta(data.apps).filter(a=>a===beta||a.id===demoId||available.has(a.id)&&sources.has(a.id)&&Date.parse(sources.get(a.id))>Date.now()).filter(a=>a.id!==demoId&&(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
- const {items,suggestion}=discover(eligible,q,translate,android,demoId);
+ const {items,suggestion}=discover(eligible,q,translate,android,demoId,a=>a===beta?betaPackage.envelope.manifest:available.get(a.id)?.manifest);
  el('apps').replaceChildren();el('heading').textContent=filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
  el('count').textContent=items.length+' '+(items.length===1?translate('ficha'):translate('fichas'));
  el('appInfo').textContent=items.length?'':filter==='updates'&&!q?translate('No quedan actualizaciones pendientes.'):filter==='stars'&&!q?(spanish?'Toca la estrella de una app para guardarla aquí.':'Tap the star beside an app to save it here.'):translate('No se han encontrado aplicaciones.');
@@ -177,6 +179,7 @@ function display(){
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',a.name),play=a.source==='play';
   const icon=artwork(a);
+  if(a===beta){const img=new Image(44,44);img.alt='';img.src='./trinab.png';icon.replaceChildren(img)}
   const version=window.PrivateStage?.localVersion?.(a.id);
   const subject=topic(a,spanish);
   if(subject)name.append(create('small',subject));
@@ -185,11 +188,12 @@ function display(){
    name.append(create('small',(spanish?'Instalada · ':'Installed · ')+version));
   }
   const label=play?'Google Play':item?.manifest.details?.platform==='any'?'Web':android(a)?'Android':translate('Ordenador');
-  const bytes=item?.manifest.artifact.bytes;
-  if(!version)name.append(create('small',bytes?label+' · '+(bytes>=1048576?(bytes/1048576).toFixed(1)+' MiB':Math.ceil(bytes/1024)+' KiB'):a.author+' · '+label));
+  const release=a===beta?betaPackage.envelope.manifest:item?.manifest;
+  if(release){const meta=create('small','v'+release.version+' · '+formatReleaseSize(release.artifact.bytes)+' · '+(a===beta||sources.has(a.id)?'Sia':'HTTPS'));meta.className='releaseMeta';name.append(meta)}
+  else if(!version)name.append(create('small',a.author+' · '+label));
   if(pending.includes(a.id)){
    const tag=create('small',translate('Actualización disponible'));
-   tag.className='updateLabel';tag.style.color='#87e3bf';name.append(tag);
+   tag.className='updateLabel';card.dataset.update='true';name.append(tag);
   }
   detail.name='catalog-app';summary.dataset.app=a.id;summary.append(icon,name);detail.open=a.id===opened||!!q&&items.length===1;
   detail.ontoggle=()=>{if(detail.open)opened=a.id;else if(opened===a.id)opened=''};
@@ -209,11 +213,11 @@ function display(){
    if(!version||betaUpdate){
     btn.textContent=betaUpdate?(spanish?'Actualizar por Sia':'Update via Sia'):(spanish?'Descargar por Sia':'Download via Sia');
     btn.onclick=async()=>{if(!saveBeta||downloading)return;btn.disabled=downloading=true;
-     try{if(await saveBeta(async()=>betaPackage,status,false,a.name)){try{localStorage.setItem('saved-release:'+betaPackage.envelope.manifest.project,String(betaPackage.envelope.manifest.sequence))}catch{}}}finally{btn.disabled=downloading=false}};
+     try{if(await saveBeta(async()=>betaPackage,status,false,a.name)){try{localStorage.setItem('saved-release:'+betaPackage.envelope.manifest.project,String(betaPackage.envelope.manifest.sequence))}catch{}recordReleaseReceipt(localStorage,betaPackage.envelope.manifest,betaReleasePin);renderReleaseHistory(detail,localStorage,betaPackage.envelope.manifest,betaReleasePin,spanish)}}finally{btn.disabled=downloading=false}};
    }
    if(betaUpdate){const open=create('button',spanish?'Abrir':'Open');open.className='secondary';open.onclick=()=>PrivateStage.openApp(a.id);controls.append(open)}
    const m=betaPackage.envelope.manifest;
-   detail.append(create('p',version&&!betaUpdate?(spanish?'Ya instalada':'Already installed'):(betaUpdate?(spanish?'Nueva versión · ':'New version · '):'')+m.version+' · '+(m.artifact.bytes/1048576).toFixed(1)+' MiB · Sia'),controls,status);
+   detail.append(create('p',version&&!betaUpdate?(spanish?'Ya instalada':'Already installed'):(betaUpdate?(spanish?'Nueva versión · ':'New version · '):'')+m.version+' · '+formatReleaseSize(m.artifact.bytes)+' · Sia'),controls,status);
   }else if(version){
    detail.append(controls);
    const more=create('details','');more.className='more';
@@ -225,7 +229,7 @@ function display(){
   }else{
    if(item)attachDownload(detail,item,a.id);else detail.append(create('p',translate(a.description)));
    (detail.querySelector('.more')||detail).append(controls);
-  }card.append(detail,star);
+  }if(release)renderReleaseHistory(detail,localStorage,release,a===beta?betaReleasePin:item.identity?.fingerprint,spanish);card.append(detail,star);
   const action=create('button',betaUpdate?(spanish?'Actualizar':'Update'):version?(spanish?'Abrir':'Open'):a===beta?(spanish?'Descargar':'Download'):(spanish?'Ver':'View'));
   action.className='primaryAction';action.type='button';
   action.setAttribute('aria-label',action.textContent+' '+a.name);

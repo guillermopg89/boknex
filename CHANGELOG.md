@@ -1,5 +1,12 @@
 # Release notes
 
+## Android 1.0.25, Portable 1.0.34 and web (2027-01-02)
+
+- Verified native differential downloads with full-file fallback when no eligible base exists.
+- Local APK metadata and icon extraction in Studio, with editable fields.
+- More informative catalog search, version history and app cards.
+- Portable recovery guide and independent Sia recovery check.
+
 ## Android 1.0.24, Portable 1.0.33 and web · 2027-01-02
 
 Download progress stays visible when navigating. Android checks the actual app version and matching signer before showing an update. Studio can generate a smaller signed differential update for supported files, with exact-base verification and full-file fallback; the bilingual pilot guide explains the two-release workflow.

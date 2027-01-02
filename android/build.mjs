@@ -25,12 +25,13 @@ for(const [path,digest] of pins){
  fs.writeFileSync(f('payload/assets/vendor/'+path),body);
 }
 fs.copyFileSync('docs/licenses.txt',f('payload/assets/licenses.txt'));
-for(const name of ['beta','discover','blocks','reader-route','activity','download-progress','transfer','sdk','sia-index','following','offline','sia-channel','package-check']){
- const path=['sdk','sia-channel','package-check'].includes(name)?'docs/portal/':'docs/catalogo/';
+for(const name of ['release-info.mjs','trinab.png'])fs.copyFileSync('docs/catalogo/'+name,f('payload/assets/'+name));
+for(const name of ['beta','discover','blocks','reader-route','activity','download-progress','transfer','sdk','sia-index','following','offline','sia-channel','package-check','native-delta','binary-offer-verify','extra']){
+ const path=['sdk','sia-channel','package-check','native-delta','binary-offer-verify','extra'].includes(name)?'docs/portal/':'docs/catalogo/';
  const body=fs.readFileSync(path+name+'.mjs','utf8').replaceAll('../portal/','./').replaceAll('./manifest-schema.mjs','./manifest.mjs').replaceAll('./download.js','./download.mjs').replaceAll('./listings.js','./listings.mjs').replaceAll('./manifest.js','./manifest.mjs');
  fs.writeFileSync(f('payload/assets/'+name+'.mjs'),body);
 }
-run(bin('javac'),'--release','8','-encoding','UTF-8','-classpath',platform,'-d',f('classes'),src+'/Main.java',src+'/InstallerProvider.java',src+'/VerifiedExport.java',src+'/SavedApps.java');
+run(bin('javac'),'--release','8','-encoding','UTF-8','-classpath',platform,'-d',f('classes'),src+'/Main.java',src+'/InstallerProvider.java',src+'/VerifiedExport.java',src+'/SavedApps.java',src+'/NativeDelta.java');
 run(bin('jar'),'cf',f('classes.jar'),'-C',f('classes'),'.');
 run(bin('java'),'-cp',join(tools,'lib','d8.jar'),'com.android.tools.r8.D8','--min-api','28','--lib',platform,'--output',f('dex'),f('classes.jar'));
 run(tool('aapt2'),'compile','--dir',src+'/res','-o',f('res.zip'));
