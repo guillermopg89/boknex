@@ -57,6 +57,7 @@ g('track').value='stable';g('track').onchange();
 if(g('recentApp').getClientRects().length)throw Error('Stale shortcut');
 const state=[clicks,g('project').value,g('version').value,g('seq').value,g('shareMode').querySelector(':checked').value,g('space').textContent];
 g('byCatalog').click();state.push(g('space').textContent);
+for(let i=0;i<100&&g('continueFile').disabled;i++)await new Promise(r=>setTimeout(r,20));
 g('continueFile').click();state.push(g('returning').open,g('identity').hidden,document.documentElement.scrollWidth);
 if(!g('first').hidden||getComputedStyle(g('returning').querySelector('summary')).display!=='none')throw Error('New identity offered for update');
 const dropKey=(name,size)=>{

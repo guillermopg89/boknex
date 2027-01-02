@@ -9,6 +9,8 @@ import {beginPublisher,finishPublisher,accountCapacity,storagePlan,requiredStora
 import {loadSia} from './sdk.mjs';
 import {publishBinaryUpgrade,rememberPublisherBase,previousPublisherBase,clearPublisherBases} from './binary-publish.mjs';
 import {binaryDeltaLimit} from './binary-delta.mjs';
+import {compareVersions} from './estimate.mjs';
+import {binaryReviewPlan} from './binary-review.mjs';
 import {createVault,unlock} from './vault.mjs';
 import {normalizeManifest} from './manifest-schema.mjs';
 const $=id=>document.getElementById(id);
@@ -58,7 +60,7 @@ const show=id=>{
 function save(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
-let quota=0n,metadata,file,session,identity,account,started=false,binaryBase=null;
+let quota=0n,metadata,file,session,identity,account,started=false,binaryBase=null,binaryEstimate=null;
 function amount(n){
  const unit=n>=2**30?'GiB':n>=2**20?'MiB':n>=1024?'KiB':'B';
  const scale={GiB:2**30,MiB:2**20,KiB:1024,B:1}[unit];
@@ -312,7 +314,12 @@ $('finish').onclick=async()=>{
   }
   quota=capacity.usableBytes;
   binaryBase=file.size<=binaryDeltaLimit?await previousPublisherBase(metadata,identity.signer):null;
-  $('binaryOpt').checked=!!binaryBase;
+  binaryEstimate=null;
+  if(binaryBase){
+   say('Comparing versions on this device…','Comparando versiones en este dispositivo…');
+   try{binaryEstimate=await compareVersions(binaryBase.baseFile,file)}catch{}
+  }
+  $('binaryOpt').checked=binaryEstimate?.mode==='delta';
   $('reviewAudience').append($('audience'));$('shareMode').disabled=false;changeMode();
   $('consent').checked=false;$('publish').disabled=true;
   $('approval').hidden=true;show('review');say('','');
@@ -344,18 +351,27 @@ function changeMode(){
  $('appCard').hidden=!isPublic();
  say('','');
  const card=$('cardText').value.trim()||draftCard?.images.length;
- const normal=requiredStorage(file.size,isPublic(),card);
- const eligible=isPublic()&&binaryBase&&file.size<=binaryDeltaLimit;
- const maximum=eligible?requiredStorage(file.size,true,card,true)+storagePlan(file.size).logicalBytes:normal;
- $('binaryOption').hidden=!eligible;
- $('binaryOpt').disabled=!eligible||quota<BigInt(maximum);
- if($('binaryOpt').disabled)$('binaryOpt').checked=false;
- const required=eligible&&$('binaryOpt').checked?maximum:normal;
- const left=quota-BigInt(required);
+ const review=binaryReviewPlan({fileBytes:file.size,publicMode:isPublic(),card,estimate:binaryBase?binaryEstimate:null,quota,checked:$('binaryOpt').checked});
+ $('binaryOption').hidden=!review.eligible;
+ $('binaryOpt').disabled=!review.available;
+ $('binaryOpt').checked=review.selected;
+ const estimate=$('binaryEstimate');
+ estimate.hidden=!(isPublic()&&binaryBase);
+ estimate.textContent='';
+ if(!estimate.hidden){
+  if(review.eligible){
+   const percent=(binaryEstimate.savedBytes/binaryEstimate.fullBytes).toLocaleString(es?'es-ES':'en-US',{style:'percent',maximumFractionDigits:1});
+   estimate.textContent=t('Exact previous file: ','Archivo anterior exacto: ')+amount(binaryEstimate.transferBytes)+' / '+amount(binaryEstimate.fullBytes)+' · '+percent+t(' less download',' menos descarga')+' · '+t('Extra Sia storage: ','Espacio extra en Sia: ')+amount(review.extra);
+   if(!review.available)estimate.textContent+=' · '+t('Not enough space for patch','No hay espacio para el parche');
+  }else if(binaryEstimate?.mode==='identical')estimate.textContent=t('Same file. No smaller update needed.','Mismo archivo. No hace falta un parche.');
+  else if(binaryEstimate?.mode==='full')estimate.textContent=t('Full file is preferable. No extra storage for a patch.','Conviene el archivo completo. Sin espacio extra para parche.');
+  else estimate.textContent=t('Could not compare locally. Full file only.','No se pudo comparar en local. Solo archivo completo.');
+ }
+ const {required,left}=review;
  $('summary').textContent=[amount(required)+t(' of Sia storage',' de espacio en Sia'),left<0n?t('Insufficient space','Falta espacio'):amount(Number(left))+t(' left after upload',' libres tras la subida')].join(' · ');
  $('consent').checked=false;$('consent').disabled=left<0n;$('publish').disabled=true;
  $('repoFields').hidden=!isPublic();
- $('recheck').hidden=left>=0n;
+ $('recheck').hidden=left>=0n&&!(review.eligible&&!review.available);
 }
 
 $('recheck').onclick=async()=>{

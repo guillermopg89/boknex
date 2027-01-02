@@ -56,6 +56,7 @@ const flow=await check('portal/publish.html',`(async()=>{
  const g=id=>document.getElementById(id), d=new DataTransfer();
  d.items.add(new File(['hello'],'Mi Aplicación 1.2.3.apk'));
  g('dropZone').dispatchEvent(new DragEvent('drop',{dataTransfer:d}));
+ for(let i=0;i<100&&g('continueFile').disabled;i++)await new Promise(r=>setTimeout(r,20));
  g('notes').value='Fix offline mode';g('continueFile').click();
  if(!g('first').open||g('returning').open||g('identity').hidden)throw Error('first step');
  HTMLAnchorElement.prototype.click=function(){window.lastName=this.download};
