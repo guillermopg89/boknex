@@ -62,7 +62,7 @@ const fromCatalog=await check('catalogo/',`(async()=>{
  for(let i=0;i<300&&q('#reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
  const search=q('#findApp');search.value='geografia';search.oninput();
  const row=q('[data-app="com.guillermo.trinab"]');
- if(!row||!row.closest('details').open)throw Error('Missing searchable beta');
+ if(!row||!row.closest('details').open||document.documentElement.scrollWidth>innerWidth)throw Error('Missing searchable beta');
  let saved,blob;const original=URL.createObjectURL;URL.createObjectURL=b=>{blob=b;return original(b)};HTMLAnchorElement.prototype.click=function(){saved=this.href};
  const btn=row.closest('details').querySelector('.links button');
  await btn.onclick();

@@ -1,12 +1,12 @@
-const version='boknex-shell-v3';
-const paths=['beta.mjs','discover.mjs','following.mjs','index.html','reader-sia.html','reader-sia.mjs','store.js','offline.mjs','sources.mjs','reader-route.mjs','blocks.mjs','transfer.mjs','activity.mjs','reports.mjs','download.js','pending.js','language.js','listings.js','manifest.js','sia-index.mjs','../portal/sdk.mjs','../built-on-sia.png','../licenses.txt'];
+const version='boknex-shell-v4';
+const paths=['trinab.png','beta.mjs','discover.mjs','following.mjs','index.html','reader-sia.html','reader-sia.mjs','store.js','offline.mjs','sources.mjs','reader-route.mjs','blocks.mjs','transfer.mjs','activity.mjs','reports.mjs','download.js','pending.js','language.js','listings.js','manifest.js','sia-index.mjs','../portal/sdk.mjs','../built-on-sia.png','../licenses.txt'];
 const urls=new Set(paths.map(p=>new URL(p,self.location.href).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const bin=await caches.open(version);
  await bin.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('boknex-shell-v1'),caches.delete('boknex-shell-v2')])));
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('boknex-shell-v1'),caches.delete('boknex-shell-v2'),caches.delete('boknex-shell-v3')])));
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return;
  const url=new URL(event.request.url);

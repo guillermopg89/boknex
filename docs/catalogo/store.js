@@ -177,7 +177,7 @@ function libraryFilters(mine,downloaded){
  search.setAttribute('aria-label',search.placeholder);
  if(!mine){group.hidden=true;collection='all';return}
  const counts={saved:0,stars:0,all:0};
- for(const app of data.apps){
+ for(const app of withBeta(data.apps)){
   const saved=downloaded(app),star=favorites.has(app.id);
   if(saved)counts.saved++;
   if(star)counts.stars++;
@@ -200,12 +200,16 @@ function display(){
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
  const mine=filter==='mine';
- const downloaded=a=>{if(a===beta)return !!savedSequence(localStorage,betaPackage.envelope.manifest.project);const m=available.get(a.id)?.manifest;return !!m&&!!savedSequence(localStorage,m.project)};
+ const downloaded=a=>{if(a===beta){try{return !!savedSequence(localStorage,betaPackage.envelope.manifest.project)}catch{return false}}const m=available.get(a.id)?.manifest;return !!m&&!!savedSequence(localStorage,m.project)};
  el('following').hidden=!mine;
- document.querySelector('.filters').hidden=mine;libraryFilters(mine,downloaded);
+ const catalog=withBeta(data.apps).filter(a=>a===beta||a.id===demoId||available.has(a.id)&&matchesSource(routes.get(a.id),available.get(a.id)));
+ const publicApps=catalog.filter(a=>a.id!==demoId);
+ const both=publicApps.some(android)&&publicApps.some(a=>!android(a));
+ document.querySelector('.filters').hidden=mine||(!both&&!['play','github','stars'].includes(filter));
+ libraryFilters(mine,downloaded);
  const sampleQuery=['reader','boknex reader','sample','sample download','ejemplo','ejemplo de descarga','demo'].includes(q);
  const appTitle=a=>a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name;
- const eligible=withBeta(data.apps).filter(a=>a===beta||a.id===demoId||available.has(a.id)&&matchesSource(routes.get(a.id),available.get(a.id))).filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
+ const eligible=catalog.filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
  const {items,suggestion}=discover(eligible,q,translate,android,demoId);
  if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('heading').parentElement.hidden=!q&&filter!=='updates';
@@ -226,8 +230,12 @@ function display(){
  for(const a of items){
   const item=available.get(a.id);const card=create('article',''),detail=create('details',''),summary=create('summary',''),name=create('span',appTitle(a)),play=a.source==='play';
   const icon=artwork(a);
+  if(a===beta){
+   const img=new Image(56,56);img.alt='';img.src='./trinab.png';
+   icon.replaceChildren(img);card.classList.add('betaApp');
+  }
   const platform=android(a)?'Android':item?.manifest.details?.platform==='any'?'Web':translate('Ordenador');
-  name.append(create('small',[topic(a,spanish),a.author,platform].filter(Boolean).join(' · ')));
+  if(a===beta)name.append(create('small',spanish?'Geografía · Android':'Geography · Android'));else name.append(create('small',[topic(a,spanish),a.author,platform].filter(Boolean).join(' · ')));
   if(item){
    const {artifact,version}=item.manifest;
    const size=artifact.bytes>=1048576?(artifact.bytes/1048576).toFixed(1)+' MiB':Math.ceil(artifact.bytes/1024)+' KiB';
@@ -240,7 +248,7 @@ function display(){
    const tag=create('small',translate('Actualización disponible'));
    tag.className='updateLabel';tag.style.color='#87e3bf';name.append(tag);
   }
-  summary.dataset.app=a.id;summary.append(icon,name);detail.open=a.id===opened||!!q&&items.length===1&&a.id!==demoId;
+  summary.dataset.app=a.id;summary.append(icon,name);detail.open=a===beta&&!mine&&items.length===1||a.id===opened||!!q&&items.length===1&&a.id!==demoId;
   detail.ontoggle=()=>{if(detail.open)opened=a.id;else if(opened===a.id)opened=''};
   const controls=create('div',''),btn=create('button',play?translate('Ver en Google Play ↗'):translate(a.category==='Android'?'Ver proyecto en GitHub ↗':'Ver código en GitHub ↗')),star=create('button',favorites.has(a.id)?'★':'☆');
   btn.onclick=()=>visit(a);
@@ -260,11 +268,13 @@ function display(){
      const m=betaPackage.envelope.manifest,link=document.createElement('a');
      link.href=URL.createObjectURL(blob);link.download=m.artifact.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
      status.textContent=spanish?'APK verificada. Confirma la descarga si el navegador te lo pide.':'APK verified. Confirm the download if prompted.';
+     btn.textContent=spanish?'Volver a descargar':'Download again';
      try{localStorage.setItem('saved-release:'+m.project,String(m.sequence));(await import('./activity.mjs')).record(localStorage,blob.size,0)}catch{}
     }catch{status.textContent=spanish?'No se pudo verificar. Reintenta.':'Verification failed. Retry.'}
     finally{downloading=btn.disabled=false}
    };
-   detail.append(create('p','0.1.94 · 5.4 MiB · Sia'),status);
+   detail.append(create('p',spanish?'Adivina dónde se hizo cada foto.':'Guess where each photo was taken.'),create('small','Beta 0.1.94 · 5.4 MiB'),status);
+   if(downloaded(a))btn.textContent=spanish?'Volver a descargar':'Download again';
   }else if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);card.prepend(detail);card.append(star);el('apps').append(card);
  }
 }

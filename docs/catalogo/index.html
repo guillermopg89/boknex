@@ -38,7 +38,18 @@
 #homePage .switch button{flex:1;background:transparent;border:none;border-radius:11px;font-size:15px}
 #homePage .switch button[aria-pressed=true]{background:#24433f;color:#b1f5dc}
 #homePage .switch button:focus-visible,#homePage .filters button:focus-visible{outline:2px solid #a3edcf}
-#sampleCheck{background:none;color:#a3edcf;padding:10px 0;text-align:left;min-height:44px;font-weight:550;margin:0}#sampleResult:not(:empty){padding:0 0 10px}</style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><a href="../portal/publish.html">Publicar</a><button type="button" id="language">Español</button></header>
+#sampleCheck{background:none;color:#a3edcf;padding:10px 0;text-align:left;min-height:44px;font-weight:550;margin:0}#sampleResult:not(:empty){padding:0 0 10px}
+#apps .betaApp{padding:5px 6px 7px;background:linear-gradient(130deg,#173331,#121e29 74%);border-color:#30534e;border-radius:20px}
+#apps .betaApp .glyph,#apps .betaApp .glyph img{width:56px;height:56px;border-radius:15px;overflow:hidden}
+#apps .betaApp summary span{font-size:20px}
+#apps .betaApp summary small{font-size:13px;font-weight:450}
+#apps .betaApp p{margin:5px 0;color:#e3efef;font-size:15px}
+#apps .betaApp .links{display:block;margin:14px 0 0}
+#apps .betaApp .links button{width:100%;background:#a3edcf;color:#0c2723;font-weight:700;font-size:15px;border-radius:12px;min-height:48px}
+#apps .betaApp [role=status]:empty{display:none}
+#extras:not([open]),footer details:not([open]){background:none;border:0;padding:0 6px;margin:6px 0}
+#extras summary,footer summary{color:#abd0c8;padding:12px 0}
+</style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><a href="../portal/publish.html">Publicar</a><button type="button" id="language">Español</button></header>
 <section id="homePage">
 <div class="line"><div class="switch"><button data-filter="all" aria-pressed="true">Explorar</button><button data-filter="mine" aria-pressed="false">Mis apps</button></div></div>
 <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="findApp" type="search" placeholder="Buscar app o desarrollador" aria-label="Buscar app o desarrollador"></div>

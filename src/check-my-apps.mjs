@@ -34,7 +34,10 @@ const result=await check('catalogo/',`(async()=>{
  for(let i=0;i<300&&q('#reload').disabled;i++)await new Promise(r=>setTimeout(r,150));
  const item=()=>q('#apps article summary')?.dataset.app;
  const first=item();
+ if(first!=='com.guillermo.trinab'||!q('#apps details').open||!q('#apps .links button').getClientRects().length||!q('.filters').hidden)throw Error('First visit');
+ if(!q('#apps img').naturalWidth)throw Error('Missing icon');
  q('#apps .star').click();tap('mine');
+ if(q('#libraryFilters').hidden||!q('[data-collection=stars]').textContent.endsWith('1'))throw Error('Count');
  if(item()!==first||q('#following').hidden||q('#apps details').open)throw Error('favorite');
  const field=q('#findApp');
  field.value='not-in-catalog-773919';field.oninput();
@@ -42,11 +45,10 @@ const result=await check('catalogo/',`(async()=>{
  q('#appInfo button').click();
  if(field.value||item()!==first||q('#following').hidden||!q('#results').hidden)throw Error('Reset left My apps');
  q('#apps .star').click();if(item())throw Error('remove');
- const {downloads}=await (await import('./sia-index.mjs')).siaIndex();
- const m=downloads.data.entries[0].envelope.manifest;
+ const m=(await import('./beta.mjs')).betaPackage.envelope.manifest;
  localStorage.setItem('saved-release:'+m.project,String(m.sequence));
  tap('all');tap('mine');
- if(!item()||!q('#apps').textContent.includes('Downloaded'))throw Error('download history');
+ if(item()!==first||!q('[data-collection=saved]').textContent.endsWith('1')||!q('#apps').textContent.includes('Downloaded'))throw Error('download history');
  tap('all');tap('play');tap('play');
  if(q('#following').hidden===false||q('[data-filter=play]').getAttribute('aria-pressed')!=='false')throw Error('filters');
  return 'Favorite, removal, saved release and filters verified';
