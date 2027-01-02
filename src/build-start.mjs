@@ -6,6 +6,8 @@ import {portablePackage} from '../docs/portal/portable.mjs';
 import {channelParts} from '../docs/portal/sia-channel.mjs';
 const read=p=>fs.readFileSync(p,'utf8');
 const portal=p=>read('docs/portal/'+p);
+// Normalize source templates only; signed and vendored files remain byte-exact.
+const source=p=>read(p).replace(/\r\n/g,'\n');
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const sources=[
  [read('docs/android/index.html').match(/#sia=([^"]+\/boknex-android-release)"/)[1],release],
@@ -38,11 +40,11 @@ const modules=[
 async function initialize`)),
  inline(portal('sia-channel.mjs').split('async function ownerKey')[0]),
  'const channels='+JSON.stringify(channels)+';',
- read('src/start-client.js')
+ source('src/start-client.js')
 ].join('\n');
 if(/<\/script/i.test(modules))throw Error('Invalid script');
 const license=read('docs/licenses.txt').replaceAll('&','&amp;').replaceAll('<','&lt;');
-const html=read('src/start-template.html').replace('LICENSE_TEXT',()=>license).replace('START_SCRIPT',()=>modules);
+const html=source('src/start-template.html').replace('LICENSE_TEXT',()=>license).replace('START_SCRIPT',()=>modules);
 const dest=process.argv[2]||'docs/Boknex-Start.html';
 fs.writeFileSync(dest,html);
 console.log(dest,Buffer.byteLength(html),sha(html));

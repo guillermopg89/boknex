@@ -4,3 +4,10 @@ export function withBeta(apps,now=Date.now()){
  if(now>=Date.parse(betaPackage.envelope.manifest.expiresAt)||apps.some(a=>a.id.toLowerCase()===beta.id))return apps;
  return [...apps,beta];
 }
+
+// Verified against the Android signing certificate of the exact 0.1.94 APK.
+export const betaSignerSha256='518bf3f8413e3aed06554a79022e0bf721e33597ce16edcc2f079a2bb3c3b256';
+export function betaUpdateAvailable(bridge,now=Date.now()){
+ const m=betaPackage.envelope.manifest;if(now>=Date.parse(m.expiresAt))return false;
+ try{return bridge?.localUpdateEligible?.(beta.id,m.sequence,betaSignerSha256)===true}catch{return false}
+}

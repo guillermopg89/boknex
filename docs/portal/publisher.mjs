@@ -83,13 +83,13 @@ export async function importSigner(pem){
   const b64=btoa(String.fromCharCode(...spki));
   return {privateKey,publicPem:'-----BEGIN PUBLIC KEY-----\n'+b64.match(/.{1,64}/g).join('\n')+'\n-----END PUBLIC KEY-----\n'};
 }
-function needsExtra(bytes,card){
- return !!card||(bytes>13*1048576&&bytes<=MAX_BYTES);
+function needsExtra(bytes,card,binary=false){
+ return !!binary||!!card||(bytes>13*1048576&&bytes<=MAX_BYTES);
 }
-export function requiredStorage(bytes,includeListing=false,card=false){
- return storagePlan(bytes).logicalBytes+(includeListing?LOGICAL_SLAB_BYTES*(needsExtra(bytes,card)?2:1):0);
+export function requiredStorage(bytes,includeListing=false,card=false,binary=false){
+ return storagePlan(bytes).logicalBytes+(includeListing?LOGICAL_SLAB_BYTES*(needsExtra(bytes,card,binary)?2:1):0);
 }
-export async function publishArtifact({card,includeListing=false,lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default',store,confirmResume=()=>false}){
+export async function publishArtifact({card,binary,includeListing=false,lib,account,file,metadata,signer,onProgress=()=>{},load=loadSia,clock=()=>performance.now(),profile='default',store,confirmResume=()=>false}){
   if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>MAX_PUBLISH_BYTES)throw Error('Browser publication limit: 20 GiB');
   const selectedProfile=uploadProfile(profile,{deviceMemory:globalThis.navigator?.deviceMemory});
   const started=clock();
@@ -104,8 +104,10 @@ export async function publishArtifact({card,includeListing=false,lib,account,fil
     const listing={schema:1,envelope:{manifest,signature:'0'.repeat(128)},publicPem:signer.publicPem};
     if(new TextEncoder().encode(JSON.stringify(listing)).length>1024)throw Object.assign(Error('Shorten public release notes'),{code:'LISTING_SIZE'});
   }
+  if(binary&&!includeListing)throw Error('Binary offer requires catalog release');
+  const binaryOffer=binary?await (await import('./binary-offer.mjs')).createBinaryOffer(m,binary.basePackage,binary.patchPackage,signer):null;
   const capacity=accountCapacity(await account.account());
-  if(!capacity||capacity.usableBytes<BigInt(requiredStorage(file.size,includeListing,card))){
+  if(!capacity||capacity.usableBytes<BigInt(requiredStorage(file.size,includeListing,card,!!binaryOffer))){
     throw Object.assign(Error('Account not ready or insufficient estimated storage quota'),{code:'CAPACITY',available:capacity?.usableBytes??0n});
   }
   const checkpoint=store&&file.size>LOGICAL_SLAB_BYTES?JSON.stringify([signer.publicPem,m.project,digest,file.size]):null;
@@ -118,6 +120,7 @@ export async function publishArtifact({card,includeListing=false,lib,account,fil
     object=checkpoint?await uploadParts({lib,account,file,options,store,id:checkpoint,step:LOGICAL_SLAB_BYTES,progress:onProgress,confirmResume}):await account.upload(new lib.PinnedObject(),file.stream(),options);
     const uploadMs=Math.round(clock()-uploadStart);
     if(Number(object.size())!==file.size)throw Error('Uploaded size mismatch');
+    if(binaryOffer&&!object.updateMetadata)throw Error('Binary offer metadata unsupported');
     if(includeListing&&object.updateMetadata){
       let data={};
       if(file.size>1048576&&file.size<=MAX_BYTES){
@@ -128,10 +131,11 @@ export async function publishArtifact({card,includeListing=false,lib,account,fil
         const {signCard}=await import('./card.mjs');
         Object.assign(data,await signCard(m,card,signer));
       }
-      if(card||data.hashes){
+      if(binaryOffer)data.binaryOffer=binaryOffer;
+      if(card||data.hashes||binaryOffer){
         const bytes=new TextEncoder().encode(JSON.stringify(data));
         if(bytes.length>16384)throw Error('Preview too large');
-        if(needsExtra(file.size,card)){
+        if(needsExtra(file.size,card,!!binaryOffer)){
           extra=await account.upload(new lib.PinnedObject(),new Blob([bytes]).stream(),{maxBufferedSlabs:1});
           if(Number(extra.size())!==bytes.length||!/^[a-f0-9]{64}$/.test(extra.id()))throw Error('Invalid attachment');
           await account.pinObject(extra);extraPinned=true;

@@ -51,7 +51,7 @@ $('get').onclick=async()=>{
    $('progress').hidden=false;$('progress').value=100*n/total;
    message=[Math.floor(100*n/total)+'%',Math.floor(100*n/total)+'%'];display();
   }};
-  const {blob,reused}=(sia||portable)?await downloadUpdate(pkg,{...options,pin:checked.fingerprint,store:localStorage}):{blob:await receivePackage(pkg,options),reused:0};
+  const {blob,reused,transfer}=(sia||portable)?await downloadUpdate(pkg,{...options,pin:checked.fingerprint,store:localStorage}):{blob:await receivePackage(pkg,options),reused:0};
   if(blob){
    const el=document.createElement('a');el.download=a.name;el.href=URL.createObjectURL(blob);
    el.click();setTimeout(()=>URL.revokeObjectURL(el.href),60000);
@@ -65,7 +65,7 @@ $('get').onclick=async()=>{
     catch{window.getSelection().selectAllChildren($('reportCode'))}
    };
   }
-  if(reused)message=message.map((s,i)=>s+' '+(reused/1048576).toFixed(2)+(i?' MiB reutilizados.':' MiB reused.'));
+  if(reused)message=message.map((s,i)=>s+' '+(reused/1048576).toFixed(2)+(transfer==='binary-delta'?(i?' MiB ahorrados.':' MiB saved.'):(i?' MiB reutilizados.':' MiB reused.')));
  }catch(e){message=e.name==='AbortError'?['Cancelled.','Cancelado.']:['Could not verify the file. Retry or request a new link.','No se pudo verificar el archivo. Reintenta o pide otro enlace.']}
  finally{busy=false;$('progress').hidden=true;display()}
 };

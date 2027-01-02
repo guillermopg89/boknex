@@ -49,7 +49,9 @@
 #apps .betaApp [role=status]:empty{display:none}
 #extras:not([open]),footer details:not([open]){background:none;border:0;padding:0 6px;margin:6px 0}
 #extras summary,footer summary{color:#abd0c8;padding:12px 0}
+#transferPanel{margin:8px 0 12px;padding:12px 14px;border:1px solid #326556;background:#142b2c;color:#b5eddb;border-radius:14px}#transferPanel strong{display:block;color:#edf4f4;font-size:14px;overflow-wrap:anywhere}#transferPanel p{margin:4px 0;font-size:13px;color:#b5eddb}#transferPanel progress{display:block;width:100%;height:6px;accent-color:#83e3c2}#transferPanel progress[hidden]{display:none}#transferPanel[data-kind=error]{border-color:#9c695a;background:#342823}#transferPanel[data-kind=error] p{color:#ffd2bd}
 </style><main><header><span class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</span><a href="../portal/publish.html">Publicar</a><button type="button" id="language">Español</button></header>
+<section id="transferPanel" hidden aria-label="Download status"><strong data-transfer-label></strong><p data-transfer-text role="status" aria-live="polite"></p><progress max="100" aria-label="Download progress"></progress></section>
 <section id="homePage">
 <div class="line"><div class="switch"><button data-filter="all" aria-pressed="true">Explorar</button><button data-filter="mine" aria-pressed="false">Mis apps</button></div></div>
 <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="findApp" type="search" placeholder="Buscar app o desarrollador" aria-label="Buscar app o desarrollador"></div>

@@ -1,4 +1,4 @@
-import {beta,betaPackage,withBeta} from './beta.mjs';
+import {beta,betaPackage,withBeta,betaUpdateAvailable} from './beta.mjs';
 import {discover,topic} from './discover.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('./sdk.mjs')).loadSia());
@@ -127,7 +127,7 @@ export function myApps(){
   const installed=window.PrivateStage?.localVersion?.(id);
   if(!installed)continue;
   const name=PrivateStage.localName(id)||data.apps.find(a=>a.id===id)?.name;
-  if(name)rows.push({name,id,installed});
+  if(name)rows.push({name,id,installed,updateAvailable:id===beta.id&&withBeta(data.apps).includes(beta)&&betaUpdateAvailable(window.PrivateStage)});
  }
  try{
   for(const entry of JSON.parse(window.PrivateStage?.savedApps?.()||'[]')){
@@ -203,14 +203,17 @@ function display(){
   star.className='star';star.setAttribute('aria-label',favorites.has(a.id)?translate('Quitar de favoritas'):translate('Añadir a favoritas'));star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   star.onclick=()=>{if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);try{localStorage.setItem('favorites-v1',JSON.stringify([...favorites]))}catch{}if(filter==='stars'){display();return}const on=favorites.has(a.id);star.setAttribute('aria-pressed',String(on));star.setAttribute('aria-label',translate(on?'Quitar de favoritas':'Añadir a favoritas'));star.firstChild.setAttribute('fill',on?'currentColor':'none')};
   controls.className='links';controls.append(btn);
+  const betaUpdate=a===beta&&pending.includes(a.id);
   detail.append(summary);if(a===beta){
    const status=create('p','');status.setAttribute('role','status');
-   if(!version){
-    btn.textContent=spanish?'Descargar por Sia':'Download via Sia';
+   if(!version||betaUpdate){
+    btn.textContent=betaUpdate?(spanish?'Actualizar por Sia':'Update via Sia'):(spanish?'Descargar por Sia':'Download via Sia');
     btn.onclick=async()=>{if(!saveBeta||downloading)return;btn.disabled=downloading=true;
-     try{await saveBeta(async()=>betaPackage,status)}finally{btn.disabled=downloading=false}};
+     try{if(await saveBeta(async()=>betaPackage,status,false,a.name)){try{localStorage.setItem('saved-release:'+betaPackage.envelope.manifest.project,String(betaPackage.envelope.manifest.sequence))}catch{}}}finally{btn.disabled=downloading=false}};
    }
-   detail.append(create('p',version?(spanish?'Ya instalada':'Already installed'):'0.1.94 · 5.4 MiB · Sia'),controls,status);
+   if(betaUpdate){const open=create('button',spanish?'Abrir':'Open');open.className='secondary';open.onclick=()=>PrivateStage.openApp(a.id);controls.append(open)}
+   const m=betaPackage.envelope.manifest;
+   detail.append(create('p',version&&!betaUpdate?(spanish?'Ya instalada':'Already installed'):(betaUpdate?(spanish?'Nueva versión · ':'New version · '):'')+m.version+' · '+(m.artifact.bytes/1048576).toFixed(1)+' MiB · Sia'),controls,status);
   }else if(version){
    detail.append(controls);
    const more=create('details','');more.className='more';
@@ -223,10 +226,10 @@ function display(){
    if(item)attachDownload(detail,item,a.id);else detail.append(create('p',translate(a.description)));
    (detail.querySelector('.more')||detail).append(controls);
   }card.append(detail,star);
-  const action=create('button',version?(spanish?'Abrir':'Open'):(spanish?'Ver':'View'));
+  const action=create('button',betaUpdate?(spanish?'Actualizar':'Update'):version?(spanish?'Abrir':'Open'):a===beta?(spanish?'Descargar':'Download'):(spanish?'Ver':'View'));
   action.className='primaryAction';action.type='button';
   action.setAttribute('aria-label',action.textContent+' '+a.name);
-  action.onclick=()=>{if(version){btn.click();return}detail.open=true;summary.focus({preventScroll:true});card.scrollIntoView({block:'nearest'})};
+  action.onclick=()=>{if(version||a===beta){btn.click();return}detail.open=true;summary.focus({preventScroll:true});card.scrollIntoView({block:'nearest'})};
   card.append(action);el('apps').append(card);
  }
 }
@@ -256,6 +259,7 @@ export async function refresh(quiet=false){
 }
 function refreshUpdates(){
  const ids=pendingUpdates(data.apps.filter(a=>a.id!==demoId),available,localStorage);
+ if(withBeta(data.apps).includes(beta)&&betaUpdateAvailable(window.PrivateStage)&&!ids.includes(beta.id))ids.push(beta.id);
  const b=el('pendingUpdates');
  b.hidden=!ids.length;
  b.textContent=ids.length+' '+translate(ids.length===1?'actualización disponible':'actualizaciones disponibles')+' →';

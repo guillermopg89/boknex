@@ -21,6 +21,8 @@ try{
   if(p.endsWith('.apk')&&p!==apk||p==='docs/portal/portable.mjs')continue;
   if(!fs.lstatSync(p).isFile())throw Error('Unexpected input');
   let bytes=fs.readFileSync(p);
+  // Match the canonical LF source bytes on Windows without touching signed assets.
+  if(['LICENSE','PUBLISH.md','src/local-studio.mjs','src/boknex.mjs'].includes(p))bytes=Buffer.from(bytes.toString('utf8').replace(/\r\n/g,'\n'));
   if(p==='docs/android/index.html')bytes=bytes.toString().replace(/<details><summary data-es="Versiones anteriores">[^]*?<\/details>/,'');
   if(p==='docs/catalogo/index.html')bytes=bytes.toString().replace(/<a [^>]+href="[^"]+\?portable">[^<]*<\/a>/,'');
   if(p==='docs/portal/receive-ui.mjs')bytes=bytes.toString().replace(/decodePackage\(portable\?[^)]+\)/,'decodePackage(code)');

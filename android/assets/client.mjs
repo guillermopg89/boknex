@@ -1,8 +1,10 @@
 import {prepareSia} from './sia.mjs';
+import {mountTransferStatus} from './download-progress.mjs';
 import {record,activity,reset} from './activity.mjs';
 import {refresh,registerBeta,registerReceiver,openRecent,myApps,displayName} from './store.mjs';
 import {translate,spanish} from './language.mjs';
 const $=id=>document.getElementById(id);
+const transfer=mountTransferStatus($('transferPanel'),spanish);
 function history(){
  try{const rows=JSON.parse(localStorage.getItem('verified-summary')||'[]');if(Array.isArray(rows))return rows.slice(0,30)}catch{}
  return [];
@@ -50,11 +52,11 @@ function render(){
   title.textContent=app.name;title.className='appLabel';button.append(mark,title);
   if(app.installed){
    const version=document.createElement('small');version.textContent='v'+app.installed;title.append(version);
-   status.textContent=spanish?'Abrir':'Open';status.className='openApp';
+   status.textContent=app.updateAvailable?(spanish?'Actualizar':'Update'):(spanish?'Abrir':'Open');status.className='openApp';
   }else status.textContent=spanish?'Favorita':'Favorite';
   button.append(status);
   button.onclick=()=>{
-   if(app.installed){if(!PrivateStage.openApp(app.id))render();return}
+   if(app.installed){if(app.updateAvailable){if(openRecent(null,app.id))show('home');return}if(!PrivateStage.openApp(app.id))render();return}
    if(openRecent(null,app.id))show('home');
   };
   $('mine').append(button);
@@ -139,12 +141,15 @@ registerReceiver(async(item,base,progress,siaId)=>{
  const m=item.manifest,a=m.artifact;
  if(active||finish||item.transport!=='https'||item.deadline<=Date.now())throw Error('Unavailable');
  active=true;
- progress(translate('Descargando y verificando…'));
+ const token=transfer.begin(a.name,translate('Descargando y verificando…'));
+ $('shareApp').disabled=true;
+ const report=text=>{progress(text);transfer.update(token,text)};
+ report(translate('Descargando y verificando…'));
  try{
 
-  const reused=siaId?await prepareSia(siaId,item,base,progress):0;
+  const reused=siaId?await prepareSia(siaId,item,base,report):0;
   const result=await new Promise(resolve=>{
-   finish=resolve;notify=progress;
+   finish=resolve;notify=report;
    if(!(siaId?PrivateStage.finishSia():PrivateStage.receive(a.name,a.sha256,a.bytes,item.deadline)))resolve(0);
   });
   if(result===-1)throw new DOMException('Canceled','AbortError');
@@ -152,7 +157,9 @@ registerReceiver(async(item,base,progress,siaId)=>{
   if(result!==1)throw Error('Save failed');
   if(siaId)try{record(localStorage,a.bytes,reused)}catch{}
   try{localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
- }finally{finish=null;notify=null;active=false}
+  transfer.finish(token,translate('Archivo verificado y guardado.'));
+ }catch(error){transfer.finish(token,error.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.'),error.name==='AbortError'?'canceled':'error');throw error}
+ finally{$('shareApp').disabled=false;finish=null;notify=null;active=false}
 });
 $('about').textContent='Boknex '+installed.version;
 
@@ -170,16 +177,20 @@ share.setAttribute('aria-label',share.title);
 window.shareUnavailable=()=>{$('shareError').textContent=t('Could not open sharing. Try again.','No se pudo abrir el menú. Inténtalo de nuevo.')};
 share.onclick=()=>{$('shareError').textContent='';PrivateStage.shareInstaller()};
 let active=false,generation=0;
-async function saveRelease(getPackage,status,self=false){
- if(active||finish)return;
+async function saveRelease(getPackage,status,self=false,label='Boknex'){
+ if(active||finish)return false;
  active=true;
+ const token=transfer.begin(label,t('Checking signature…','Comprobando firma…'));
+ $('language').disabled=$('shareApp').disabled=true;
+ const report=(text,name)=>{status.textContent=text;transfer.update(token,text,name)};
  let client,obj,started=false;
  try{
-  status.textContent=t('Checking signature…','Comprobando firma…');
+  report(t('Checking signature…','Comprobando firma…'));
   const {manifest:m}=await inspectPackage(await getPackage());
   const a=m.artifact,expires=Date.parse(m.expiresAt);
+  report(t('Connecting…','Conectando…'),a.name);
   if(a.bytes>134217728||!/[.](zip|tar[.]gz|apk)$/i.test(a.name)){
-   status.textContent=t('Use Studio for this file.','Usa Studio para este archivo.');return;
+   status.textContent=t('Use Studio for this file.','Usa Studio para este archivo.');transfer.finish(token,status.textContent,'error');return false;
   }
   const sdk=await loadSia();
   client=await sdk.SharedSdk.connect(a.indexer,a.sharingSeed);
@@ -195,23 +206,25 @@ async function saveRelease(getPackage,status,self=false){
     n+=chunk.length;
     if(i%1048576===0)await new Promise(r=>setTimeout(r,0));
    }
-   status.textContent=Math.floor(100*n/a.bytes)+'%';
+   report(Math.floor(100*n/a.bytes)+'%');
   }
   if(n!==a.bytes)throw Error('Incomplete');
   const result=await new Promise(resolve=>{
-   finish=resolve;notify=text=>status.textContent=text;
+   finish=resolve;notify=report;
    if(!PrivateStage.finishSia())resolve(0);
   });
   started=false;
-  if(result===-1){status.textContent='';return}
+  if(result===-1){status.textContent=translate('Guardado cancelado.');transfer.finish(token,status.textContent,'canceled');return false}
   if(result!==1)throw Error('Verification failed');
   status.textContent=a.name.endsWith('.apk')?t('Open the saved APK in Files to install.','Abre el APK guardado en Archivos para instalarlo.'):t('Verified and saved','Verificado y guardado');
-  if(self){status.textContent=t('Verified. Open the APK in Files to install.','Verificado. Abre el APK en Archivos para instalarlo.');return}
+  if(self){status.textContent=t('Verified. Open the APK in Files to install.','Verificado. Abre el APK en Archivos para instalarlo.');transfer.finish(token,status.textContent);return true}
   try{record(localStorage,n,0);localStorage.setItem('verified-summary',JSON.stringify([{name:a.name,version:m.version},...history().filter(x=>x.name!==a.name)].slice(0,30)));render()}catch{}
- }catch{status.textContent=t('Could not verify or save this file.','No se pudo verificar o guardar el archivo.')}
+  transfer.finish(token,status.textContent);return true;
+ }catch{status.textContent=t('Could not verify or save this file.','No se pudo verificar o guardar el archivo.');transfer.finish(token,status.textContent,'error');return false;}
  finally{
   if(started)PrivateStage.cancelSia();
   obj?.free?.();client?.free?.();finish=null;notify=null;active=false;
+ $('language').disabled=$('shareApp').disabled=false;
  }
 }
 $('portable').onclick=()=>saveRelease(async()=>(await resolveSia(portableChannel,localStorage)).pkg,$('portableStatus'));

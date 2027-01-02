@@ -58,7 +58,7 @@ public final class Main extends Activity {
       return new WebResourceResponse("image/png",null,200,"OK",Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(bytes.toByteArray()));
      }catch(Exception e){return deny();}
     }
-    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|beta|discover|self-update|build-info|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|sia)[.]mjs"))return deny();
+    if(r.isForMainFrame()?!f.equals("index.html"):!f.matches("vendor/(dist/(index|chunk-KE73LO5C)[.]js|wasm/sia_storage_wasm([.]js|_bg[.]wasm))")&&!f.equals("built-on-sia.png")&&!f.matches("(client|beta|discover|self-update|build-info|store|download|language|pending|manifest|listings|blocks|transfer|following|offline|sia-channel|package-check|sia-index|sdk|reader-route|activity|download-progress|sia)[.]mjs"))return deny();
     Map<String,String> headers=new HashMap<>();
     headers.put("Content-Security-Policy","default-src 'none'; img-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' https://sia.storage https://*.sia.host:* wss://*.sia.host:* wss://sia.storage; frame-src 'none'; form-action 'none'; base-uri 'none'");
     headers.put("X-Content-Type-Options","nosniff");headers.put("Cache-Control","no-store");headers.put("Referrer-Policy","no-referrer");
@@ -119,6 +119,18 @@ public final class Main extends Activity {
    String pkg=knownPackage(id);
    if(pkg==null)return "";
    try{return getPackageManager().getPackageInfo(pkg,0).versionName;}catch(Exception e){return "";}
+  }
+  @JavascriptInterface public boolean localUpdateEligible(String id,long targetCode,String expectedCertificate){
+   // Only the bundled beta is eligible; do not enumerate arbitrary installed apps.
+   if(!"com.guillermo.trinab".equals(id)||targetCode<=0||expectedCertificate==null||!expectedCertificate.matches("[a-f0-9]{64}"))return false;
+   try{
+    android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(id,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+    if(info.getLongVersionCode()>=targetCode||info.signingInfo==null)return false;
+    android.content.pm.Signature[] certs=info.signingInfo.getApkContentsSigners();
+    if(certs==null||certs.length!=1)return false;
+    StringBuilder digest=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(certs[0].toByteArray()))digest.append(String.format(Locale.ROOT,"%02x",b&255));
+    return expectedCertificate.equals(digest.toString());
+   }catch(Exception e){return false;}
   }
   @JavascriptInterface public String localName(String id){
    String pkg=knownPackage(id);

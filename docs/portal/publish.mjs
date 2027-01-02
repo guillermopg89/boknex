@@ -6,6 +6,8 @@ import {onApprovalReturn} from './approval.mjs';
 import {uploadStore} from './upload-checkpoint.mjs';
 import {beginPublisher,finishPublisher,accountCapacity,storagePlan,requiredStorage,publishArtifact} from './publisher.mjs';
 import {loadSia} from './sdk.mjs';
+import {publishBinaryUpgrade,rememberPublisherBase,previousPublisherBase,clearPublisherBases} from './binary-publish.mjs';
+import {binaryDeltaLimit} from './binary-delta.mjs';
 import {createVault,unlock} from './vault.mjs';
 import {normalizeManifest} from './manifest-schema.mjs';
 const $=id=>document.getElementById(id);
@@ -55,7 +57,7 @@ const show=id=>{
 function save(blob,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
-let quota=0n,metadata,file,session,identity,account,started=false;
+let quota=0n,metadata,file,session,identity,account,started=false,binaryBase=null;
 function amount(n){
  const unit=n>=2**30?'GiB':n>=2**20?'MiB':n>=1024?'KiB':'B';
  const scale={GiB:2**30,MiB:2**20,KiB:1024,B:1}[unit];
@@ -297,6 +299,8 @@ $('finish').onclick=async()=>{
    say('Insufficient space or account unavailable. No upload started.','Espacio insuficiente o cuenta no disponible. No se inició la subida.');$('finish').disabled=false;return;
   }
   quota=capacity.usableBytes;
+  binaryBase=file.size<=binaryDeltaLimit?await previousPublisherBase(metadata,identity.signer):null;
+  $('binaryOpt').checked=!!binaryBase;
   $('reviewAudience').append($('audience'));$('shareMode').disabled=false;changeMode();
   $('consent').checked=false;$('publish').disabled=true;
   $('approval').hidden=true;show('review');say('','');
@@ -308,6 +312,7 @@ $('finish').onclick=async()=>{
 };
 let draftCard,previewId=0;
 $('cardText').oninput=()=>changeMode();
+$('binaryOpt').onchange=()=>changeMode();
 $('shots').onchange=async()=>{
  const id=++previewId;
  draftCard=null;
@@ -326,7 +331,14 @@ $('shots').onchange=async()=>{
 function changeMode(){
  $('appCard').hidden=!isPublic();
  say('','');
- const required=requiredStorage(file.size,isPublic(),$('cardText').value.trim()||draftCard?.images.length);
+ const card=$('cardText').value.trim()||draftCard?.images.length;
+ const normal=requiredStorage(file.size,isPublic(),card);
+ const eligible=isPublic()&&binaryBase&&file.size<=binaryDeltaLimit;
+ const maximum=eligible?requiredStorage(file.size,true,card,true)+storagePlan(file.size).logicalBytes:normal;
+ $('binaryOption').hidden=!eligible;
+ $('binaryOpt').disabled=!eligible||quota<BigInt(maximum);
+ if($('binaryOpt').disabled)$('binaryOpt').checked=false;
+ const required=eligible&&$('binaryOpt').checked?maximum:normal;
  const left=quota-BigInt(required);
  $('summary').textContent=[amount(required)+t(' of Sia storage',' de espacio en Sia'),left<0n?t('Insufficient space','Falta espacio'):amount(Number(left))+t(' left after upload',' libres tras la subida')].join(' · ');
  $('consent').checked=false;$('consent').disabled=left<0n;$('publish').disabled=true;
@@ -366,12 +378,14 @@ $('publish').onclick=async()=>{
    }
   }
   const confirmResume=n=>confirm(es?'¿Reanudar desde '+n/1048576+' MiB?':'Resume from '+n/1048576+' MiB?');
-  const {envelope,publicPem}=await publishArtifact({card,includeListing:publicMode,store,confirmResume,lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
+  const allowBinary=publicMode&&!!binaryBase&&$('binaryOpt').checked&&!$('binaryOpt').disabled;
+  const publishOptions={card,includeListing:publicMode,store,confirmResume,lib:session.sdk,account,file,metadata,signer:identity.signer,profile:'one-slab',onProgress:m=>{
    if(m.startsWith('Saved '))say(m,'Guardado '+m.slice(6));
    else if(m.startsWith('Hash'))say('Checking file '+m.slice(5),'Comprobando archivo '+m.slice(5));
    else if(m.startsWith('Uploading'))say(m,'Subiendo a Sia · '+(m.match(/\d+/)?.[0]||0)+' fragmentos');
    else say(m,'Verificando la copia en Sia '+(m.match(/\d+%/)?.[0]||'…'));
-  }});
+  }};
+  const {envelope,publicPem,binary}=allowBinary?await publishBinaryUpgrade({...publishOptions,...binaryBase,allowBinary:true}):await publishArtifact(publishOptions);
   const blob=new Blob([JSON.stringify({schema:1,envelope,publicPem})],{type:'application/json'});
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({schema:1,envelope,publicPem})))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length<=8183){
@@ -421,7 +435,8 @@ $('publish').onclick=async()=>{
     $('copySia').onclick=link(path);
     $('copyCatalog').onclick=link(path.split('/').slice(0,2).join('/'));
     $('copySia').hidden=$('copyCatalog').hidden=false;
-    out.textContent=t('Available on Sia','Disponible en Sia');
+    out.textContent=t('Available on Sia','Disponible en Sia')+(binary?' | '+Math.round(100*binary.saved/published.artifact.bytes)+t('% smaller update','% menos descarga al actualizar'):'');
+   if(file.size<=binaryDeltaLimit)await rememberPublisherBase({schema:1,envelope,publicPem},file).catch(()=>false);
    }catch{$('copyPrivate').hidden=code.length>8183;out.textContent=t('File uploaded. Catalog not confirmed. Check your Sia storage before retrying.','Archivo subido. Catálogo sin confirmar. Revisa el almacenamiento en Sia antes de reintentar.')}
   }else if(location.hostname!=='127.0.0.1')offerListing(envelope,identity.signer);
  }catch(error){
@@ -531,7 +546,7 @@ function displayProjects(){
 displayProjects();
 $('forget').onclick=()=>{
  if(!confirm(t('Clear local project history? This does not revoke shares.','¿Borrar historial local? Los enlaces seguirán activos.')))return;
- clearChannels(localStorage);localStorage.removeItem('boknex-projects-v1');displayProjects();
+ clearChannels(localStorage);clearPublisherBases(localStorage).catch(()=>{});localStorage.removeItem('boknex-projects-v1');displayProjects();
 };
 
 import {rehearse} from './rehearse.mjs';

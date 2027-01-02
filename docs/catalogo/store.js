@@ -1,4 +1,5 @@
 import {beta,betaPackage,withBeta} from './beta.mjs';
+import {mountTransferStatus} from './download-progress.mjs';
 import {discover,topic} from './discover.mjs';
 import {demoId,setupTest} from './reader-route.mjs';
 setupTest(document.getElementById('sampleCheck'),document.getElementById('sampleResult'),spanish,siaIndex,async()=> (await import('../portal/sdk.mjs')).loadSia());
@@ -15,6 +16,8 @@ const seed={"schema":1,"revision":6,"apps":[{"id":"guillermopg89/boknex","name":
 const key='MCowBQYDK2VwAyEApbr5c1I8Z07jmdKTnT1/od3xz7/gzcoNuFjqsB/Oj7g=';
 
 const el=id=>document.getElementById(id);
+const transfer=mountTransferStatus(el('transferPanel'),spanish);
+const warnLeaving=e=>{e.preventDefault();e.returnValue=true};
 let data=seed,filter='all',opened='',favorites=new Set();
 try{favorites=new Set(JSON.parse(localStorage.getItem('favorites-v1')||'[]'))}catch{}
 const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -62,7 +65,9 @@ function attachDownload(detail,item,id,card,appName){
  const meter=create('progress','');
  meter.max=100;meter.hidden=true;meter.style.cssText='width:100%;height:6px;accent-color:#a3edcf';
  meter.setAttribute('aria-label',spanish?'Progreso de descarga':'Download progress');
+ let token;
  const report=text=>{
+  transfer.update(token,text);
   const percent=text.match(/(\d+)%/);
   if(percent)meter.value=Number(percent[1]);else meter.removeAttribute('value');
   state.textContent=text;
@@ -75,6 +80,7 @@ function attachDownload(detail,item,id,card,appName){
   if(downloading)return;
   if(refreshing){state.textContent=translate('Actualizando catálogo…');return}
   meter.hidden=false;meter.removeAttribute('value');downloading=true;el('language').disabled=true;btn.disabled=true;state.textContent=translate('Comprobando versión…');
+  token=transfer.begin(appName,state.textContent);window.addEventListener('beforeunload',warnLeaving);
   try{
    if(Date.now()>=item.deadline||!Array.from(available.values()).includes(item))throw Error();
    const progress=report;
@@ -90,6 +96,7 @@ function attachDownload(detail,item,id,card,appName){
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
    }
    state.textContent=window.PrivateStage?translate('Archivo verificado y guardado.'):translate('Archivo verificado. Revisa las descargas del navegador.');
+   transfer.finish(token,state.textContent);
    try{localStorage.setItem('saved-release:'+m.project,String(m.sequence))}catch{}
    btn.textContent=translate('Descargar otra vez');syncLabel();
    const remaining=refreshUpdates();
@@ -101,8 +108,8 @@ function attachDownload(detail,item,id,card,appName){
     const status=active?.closest('article').querySelector('[role=status]');if(status)status.textContent=state.textContent;
    }
    const tag=detail.querySelector('.updateLabel');if(tag)tag.remove();
-  }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.')}
-  finally{meter.hidden=true;downloading=false;el('language').disabled=false;btn.disabled=false}
+  }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.');transfer.finish(token,state.textContent,e.name==='AbortError'?'canceled':'error')}
+  finally{window.removeEventListener('beforeunload',warnLeaving);meter.hidden=true;downloading=false;el('language').disabled=false;btn.disabled=false}
  };
  box.append(note,btn,meter,state,info);
  if(viaSia){
@@ -258,23 +265,27 @@ function display(){
   detail.append(summary);if(a===beta){
    card.dataset.source='Sia';
    const status=create('p','');status.setAttribute('role','status');
-   btn.textContent=spanish?'Descargar por Sia':'Download via Sia';
+   const update=pending.includes(a.id);
+   btn.textContent=update?(spanish?'Actualizar por Sia':'Update via Sia'):(spanish?'Descargar por Sia':'Download via Sia');
    btn.onclick=async()=>{
     if(downloading)return;
     downloading=btn.disabled=true;status.textContent=spanish?'Conectando…':'Connecting…';
+    const token=transfer.begin(a.name,status.textContent);el('language').disabled=true;window.addEventListener('beforeunload',warnLeaving);
     try{
      const {receivePackage}=await import('../portal/receive.mjs');
-     const blob=await receivePackage(betaPackage,{progress:(n,total)=>status.textContent=Math.floor(n*100/total)+'%'});
+     const blob=await receivePackage(betaPackage,{progress:(n,total)=>{status.textContent=Math.floor(n*100/total)+'%';transfer.update(token,status.textContent)}});
      const m=betaPackage.envelope.manifest,link=document.createElement('a');
      link.href=URL.createObjectURL(blob);link.download=m.artifact.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
      status.textContent=spanish?'APK verificada. Confirma la descarga si el navegador te lo pide.':'APK verified. Confirm the download if prompted.';
+     transfer.finish(token,status.textContent);
      btn.textContent=spanish?'Volver a descargar':'Download again';
      try{localStorage.setItem('saved-release:'+m.project,String(m.sequence));(await import('./activity.mjs')).record(localStorage,blob.size,0)}catch{}
-    }catch{status.textContent=spanish?'No se pudo verificar. Reintenta.':'Verification failed. Retry.'}
-    finally{downloading=btn.disabled=false}
+     const remaining=refreshUpdates();if(filter==='updates'&&!remaining.length){filter='all';document.querySelector('[data-filter=all]').setAttribute('aria-pressed','true');opened=a.id;display()}
+    }catch{status.textContent=spanish?'No se pudo verificar. Reintenta.':'Verification failed. Retry.';transfer.finish(token,status.textContent,'error')}
+    finally{window.removeEventListener('beforeunload',warnLeaving);el('language').disabled=false;downloading=btn.disabled=false}
    };
-   detail.append(create('p',spanish?'Adivina dónde se hizo cada foto.':'Guess where each photo was taken.'),create('small','Beta 0.1.94 · 5.4 MiB'),status);
-   if(downloaded(a))btn.textContent=spanish?'Volver a descargar':'Download again';
+   detail.append(create('p',spanish?'Adivina dónde se hizo cada foto.':'Guess where each photo was taken.'),create('small','Beta '+betaPackage.envelope.manifest.version+' · '+(betaPackage.envelope.manifest.artifact.bytes/1048576).toFixed(1)+' MiB'),status);
+   if(downloaded(a)&&!update)btn.textContent=spanish?'Volver a descargar':'Download again';
   }else if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);card.prepend(detail);card.append(star);el('apps').append(card);
  }
 }
@@ -302,6 +313,8 @@ async function refresh(quiet=false){
 }
 function refreshUpdates(){
  const ids=pendingUpdates(data.apps.filter(a=>a.id!==demoId),available,localStorage);
+ const m=betaPackage.envelope.manifest,prior=savedSequence(localStorage,m.project);
+ if(withBeta(data.apps).includes(beta)&&prior>0&&prior<m.sequence&&!ids.includes(beta.id))ids.push(beta.id);
  const b=el('pendingUpdates');
  b.hidden=!ids.length;
  b.textContent=ids.length+' '+translate(ids.length===1?'actualización disponible':'actualizaciones disponibles')+' →';
