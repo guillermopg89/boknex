@@ -102,14 +102,7 @@ public final class Main extends Activity {
     return SavedApps.installed(Main.this,pkg)!=null?pkg:null;
    }
    switch(id){
-    case "guillermopg89/bobak-pro-releases": return "com.iptv.salon";
-    case "com.caderazo.app":
-    case "com.iptv.salon":
-    case "com.iptv.salon.iptv":
-    case "com.bobak.finanzas":
-    case "com.guillermo.trinab":
-    case "com.bobak.bobifly":
-    case "com.bobak.remote": return id;
+    case "com.guillermo.trinab": return id;
     default: return null;
    }
   }

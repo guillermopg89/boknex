@@ -16,14 +16,10 @@ test('batch consecutive misses but skip valid cached blocks',async()=>{
  await assert.rejects(assemble(file,map,read(data,[]),cache,undefined,33));
 });
 
-test('Bobak public archive matches the original ARM64 release',async()=>{
+test('removed apps have no public listings, downloads or Sia routes',async()=>{
  const {readFile}=await import('node:fs/promises');
- const json=async name=>JSON.parse(await readFile(new URL('../docs/catalogo/v2/'+name+'.json',import.meta.url)));
- const id='guillermopg89/bobak-pro-releases';
- const m=(await json('downloads')).data.entries.find(e=>e.id===id).envelope.manifest;
- const route=(await json('sources')).entries.find(e=>e.route.data.id===id);
- assert.equal(m.artifact.sha256,'3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee');
- assert.equal(m.version,'1.0.22');assert.equal(m.details.architecture,'arm64');
- assert.equal(route.route.data.sha256,m.artifact.sha256);
- assert.equal(route.blocks.length,32);
+ for(const path of ['','v2/'])for(const feed of ['listings','downloads','sources']){
+  const text=await readFile(new URL('../docs/catalogo/'+path+feed+'.json',import.meta.url),'utf8');
+  assert.doesNotMatch(text,/bobak-pro|com\.caderazo/i);
+ }
 });

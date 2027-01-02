@@ -8,7 +8,7 @@ import {normalizeManifest,exactKeys} from './manifest-schema.mjs';
 const $=id=>document.getElementById(id),hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''),encode=s=>new TextEncoder().encode(s);
 let en=savedLanguage()!=='es',link='',until=0,pending=0;
 const t=(a,b)=>en?b:a;
-const entries=[['Boknex Reader','boknex-reader','Apache-2.0'],['Caderazo','caderazo','Android'],['Bobak IPTV','bobak-iptv','Android']];
+const entries=[['Boknex Reader','boknex-reader','Apache-2.0']];
 const rows=()=>{try{const a=JSON.parse(localStorage.getItem('studio-v1'));return Array.isArray(a)?a.slice(0,50):[]}catch{return []}};
 function record(m,kind){
  const entry={project:m.project,version:m.version,sequence:m.sequence,bytes:m.artifact.bytes,kind};

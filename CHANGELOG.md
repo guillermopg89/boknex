@@ -1,5 +1,9 @@
 # Release notes
 
+## Android 1.0.23, Portable 1.0.32 and web · 2027-01-02
+
+Explore lists apps distributed on Sia. Removed store-only shortcuts and withdrawn listings.
+
 ## Android 1.0.22, Portable 1.0.31 and web · 2027-01-02
 
 Find TriNab in Explore and download the signed Android beta from Sia until 1 February at 12:00 UTC. Android opens an installed copy directly.

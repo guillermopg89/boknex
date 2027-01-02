@@ -11,7 +11,7 @@ import {watchCatalog,pendingUpdates,savedSequence} from './pending.js';
 import {translate,spanish} from './language.js';
 import {bounded,publicReleases,verifiedBytes} from './download.js';
 import {destination,verifyListings} from './listings.js';
-const seed={"schema":1,"revision":1,"apps":[{"id":"com.caderazo.app","name":"Caderazo","author":"GPG Digital","category":"Juegos","description":"Crea tu jugador y vive una carrera de balonmano. Elige equipo, compite y construye tu legado.","source":"play"},{"id":"guillermopg89/boknex","name":"Boknex Reader","author":"Boknex","category":"Herramientas","description":"Comprueba en el ordenador que el archivo recibido coincide con el que firmó su autor. Requiere Node.js 24.","source":"github"}]};
+const seed={"schema":1,"revision":6,"apps":[{"id":"guillermopg89/boknex","name":"Boknex Reader","author":"Boknex","category":"Herramientas","description":"Compara dos archivos o verifica una descarga con el SHA-256 del autor. Hasta 128 MiB por archivo.","source":"github"}]};
 const key='MCowBQYDK2VwAyEApbr5c1I8Z07jmdKTnT1/od3xz7/gzcoNuFjqsB/Oj7g=';
 
 const el=id=>document.getElementById(id);
@@ -67,8 +67,7 @@ function attachDownload(detail,item,id,card,appName){
   if(percent)meter.value=Number(percent[1]);else meter.removeAttribute('value');
   state.textContent=text;
  };
- const archive=a.sha256==='3dd39fa1795a49826b1d7d95215fd50d6e9fcd47bd948ea255ccf459ad6647ee';
- const note=create('p',archive?(spanish?'Android 8+ · ARM64. Versión pública anterior. Conserva tu versión si es más reciente.':'Android 8+ · ARM64. Public archive. Keep your newer version if installed.'):translate(m.details?.notes)||a.name);note.style.padding='0';
+ const note=create('p',translate(m.details?.notes)||a.name);note.style.padding='0';
  let syncLabel=()=>{};
  const last=savedSequence(localStorage,m.project);
  if(last)btn.textContent=Number(last)<m.sequence?(spanish?'Actualizar':'Update'):translate('Descargar otra vez');
@@ -105,13 +104,8 @@ function attachDownload(detail,item,id,card,appName){
   }catch(e){state.textContent=e.name==='AbortError'?translate('Guardado cancelado.'):translate('No se pudo completar. Actualiza el catálogo y comprueba la conexión.')}
   finally{meter.hidden=true;downloading=false;el('language').disabled=false;btn.disabled=false}
  };
- if(archive){
-  const source=create('a',spanish?'Código y licencias':'Sources and licenses');
-  source.href='https://github.com/guillermopg89/bobak-pro-releases/releases/tag/v1.0.22';source.rel='noreferrer';source.style.color='#a3edcf';
-  note.append(' ',source);
- }
  box.append(note,btn,meter,state,info);
- if(viaSia&&!archive){
+ if(viaSia){
   const quick=create('button','');
   quick.type='button';quick.className='quick';
   quick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>';
@@ -136,7 +130,7 @@ function attachDownload(detail,item,id,card,appName){
 }
 function artwork(a){
  const icon=create('i','');icon.className='glyph';icon.setAttribute('aria-hidden','true');
- const type=a.id==='com.caderazo.app'?'sport':a.id==='guillermopg89/boknex'?'reader':a.name==='Bobak Pro'?'video':'';
+ const type=a.id===demoId?'reader':'';
  if(!type){icon.textContent=a.name[0].toUpperCase();return icon}
  icon.classList.add(type);
  const paths={
@@ -211,7 +205,7 @@ function display(){
  document.querySelector('.filters').hidden=mine;libraryFilters(mine,downloaded);
  const sampleQuery=['reader','boknex reader','sample','sample download','ejemplo','ejemplo de descarga','demo'].includes(q);
  const appTitle=a=>a.id===demoId?(spanish?'Ejemplo de descarga':'Sample download'):a.name;
- const eligible=withBeta(data.apps).filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
+ const eligible=withBeta(data.apps).filter(a=>a===beta||a.id===demoId||available.has(a.id)&&matchesSource(routes.get(a.id),available.get(a.id))).filter(a=>(a.id!==demoId||mine||filter==='stars'||(filter==='all'&&sampleQuery))&&(mine&&(collection==='stars'?favorites.has(a.id):collection==='saved'?downloaded(a):favorites.has(a.id)||downloaded(a))||filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
  const {items,suggestion}=discover(eligible,q,translate,android,demoId);
  if(mine){const priority=a=>pending.includes(a.id)?0:downloaded(a)?1:2;items.sort((a,b)=>priority(a)-priority(b))}
  el('heading').parentElement.hidden=!q&&filter!=='updates';

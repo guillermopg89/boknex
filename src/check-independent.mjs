@@ -43,7 +43,7 @@ const catalog=await check('catalogo/',`(async()=>{
 const studio=await check('portal/publish.html',`!!document.getElementById('dropZone')`);
 if(!studio||!catalog.objects)throw Error('Missing catalog or Studio');
 let count=0,stats;
-for(const app of ['guillermopg89/boknex','guillermopg89/bobak-pro-releases']){
+for(const app of ['guillermopg89/boknex']){
  stats=await check('catalogo/reader-sia.html?app='+encodeURIComponent(app),`(async()=>{
  const button=document.getElementById('get');
  for(let i=0;i<300&&!button.onclick;i++)await new Promise(r=>setTimeout(r,150));

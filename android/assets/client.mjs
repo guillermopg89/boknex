@@ -59,7 +59,7 @@ function render(){
   };
   $('mine').append(button);
  }
- const rows=history().filter(x=>!/^Boknex-Reader-.*[.]html$/i.test(x.name));$('recent').replaceChildren();$('empty').hidden=!!rows.length||!!mine.length;
+ const rows=history().filter(x=>!/^Bobak[ ._-]*Pro/i.test(x.name)&&!/^Boknex-Reader-.*[.]html$/i.test(x.name));$('recent').replaceChildren();$('empty').hidden=!!rows.length||!!mine.length;
  $('clearRecent').hidden=!rows.length&&!mine.some(a=>a.id.startsWith('saved:'));
  $('restore').textContent=translate('Buscar actualizaciones');
  $('recent').previousElementSibling.hidden=!rows.length;

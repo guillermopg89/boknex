@@ -58,13 +58,13 @@ test('credits include complete distribution notices on all entry points',async()
  }
 });
 
-test('Android 1.0.22 default signed download matches published digest',async()=>{
+test('Android 1.0.23 default signed download matches published digest',async()=>{
  const base=new URL('../docs/android/',import.meta.url);
  const page=await readFile(new URL('index.html',base),'utf8');
- const file=await readFile(new URL('Boknex-1.0.22.apk',base));
+ const file=await readFile(new URL('Boknex-1.0.23.apk',base));
  const digest=createHash('sha256').update(file).digest('hex');
- assert.equal(digest,'d1e9fa3d574ed7d95558f76e69261a10dfd7e39eeb84d067996f9a141519f2da');
- assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.22.apk"'));
+ assert.equal(digest,'7167d3ca172f4496e47e5318d341c0041d122467f86a1ff5fe1cdfb6a6000003');
+ assert.ok(page.includes(digest)&&page.includes('id="apk" href="./Boknex-1.0.23.apk"'));
 });
 
 import {download} from '../docs/android/download.mjs';
@@ -87,7 +87,7 @@ test('Sia Android package matches signed APK and publisher channel',async()=>{
 test('My apps restricts built-in packages and gates additional APKs by saved signer',async()=>{
  const manifest=await readFile(new URL('../android/AndroidManifest.xml',import.meta.url),'utf8');
  const java=await readFile(new URL('../android/Main.java',import.meta.url),'utf8');
- const expected=["com.caderazo.app","com.iptv.salon","com.iptv.salon.iptv","com.bobak.finanzas","com.guillermo.trinab","com.bobak.bobifly","com.bobak.remote"];
+ const expected=["com.guillermo.trinab"];
  assert.doesNotMatch(manifest,/QUERY_ALL_PACKAGES/);
  assert.deepEqual([...manifest.matchAll(/<package android:name="([^"]+)"/g)].map(m=>m[1]),expected);
  for(const id of expected)assert.ok(java.includes('case "'+id+'":'));
@@ -97,5 +97,5 @@ test('My apps restricts built-in packages and gates additional APKs by saved sig
  assert.ok(java.includes('SavedApps.installed(Main.this,pkg)'));
  assert.ok(saved.includes('expected.equals(certificateSet(current))'));
  assert.ok(java.indexOf('SavedApps.remember(')>java.indexOf('VerifiedExport.save('));
- assert.ok(java.includes('case "guillermopg89/bobak-pro-releases": return "com.iptv.salon"'));
+ assert.doesNotMatch(java,/com\.iptv\.salon|com\.caderazo/);
 });

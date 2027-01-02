@@ -2,7 +2,7 @@
 
 [Publish from Studio or the CLI · updates and CI](PUBLISH.md)
 
-[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.22 · Signed APK via Sia. The browser checks the release signature and SHA-256 before saving. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
+[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.23 · Signed APK via Sia. The browser checks the release signature and SHA-256 before saving. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
 
 [Android source and build instructions](android/README.md)
 
@@ -96,9 +96,9 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-**Start without GitHub Pages.** From a trusted copy of Boknex for Android, tap the share icon and choose a nearby device. Android shares the installed APK only. To save a fresh copy from Sia, use My apps → Options → Save Boknex installer. To update Boknex, select My apps → Check for updates and open the verified APK in Files. The recipient decides whether to install it. Alternatively, copy [Boknex-Start.html](https://guillermopg89.github.io/boknex/Boknex-Start.html) (SHA-256 87c6b2c2979d3725b4346ab99d44ede3f01475737be64dbaed7e8bb605ddc390) from the Portable docs folder to another computer, open it in Chrome and choose Android or Portable. The launcher includes the Sia SDK. It needs internet access to Sia and verifies the publisher signature and file digest before saving. Only use a launcher received from a trusted source.
+**Start without GitHub Pages.** From a trusted copy of Boknex for Android, tap the share icon and choose a nearby device. Android shares the installed APK only. To save a fresh copy from Sia, use My apps → Options → Save Boknex installer. To update Boknex, select My apps → Check for updates and open the verified APK in Files. The recipient decides whether to install it. Alternatively, copy [Boknex-Start.html](https://guillermopg89.github.io/boknex/Boknex-Start.html) (SHA-256 a76adb56151d13184af0bfb165dd72ee010ba8a9ee7f5b97b98a2359dd4120b6) from the Portable docs folder to another computer, open it in Chrome and choose Android or Portable. The launcher includes the Sia SDK. It needs internet access to Sia and verifies the publisher signature and file digest before saving. Only use a launcher received from a trusted source.
 
-Download [Boknex Portable 1.0.31 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 0c71904312e3a44a80a8734aa0d21887403e9091dbdc0371806d0062e9ce1d7a). The ZIP includes Studio, catalog, licenses and the signed 1.0.22 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
+Download [Boknex Portable 1.0.32 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 9e19c907299e4e69b18a46dfee298c928183fc5fc4fdcad5efdaa66504fbcf88). The ZIP includes Studio, catalog, licenses and the signed 1.0.23 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
 ```sh
 node src/local-studio.mjs
@@ -118,9 +118,9 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 ## Independent catalogs and offline use
 
-In Android 1.0.22, open My apps. In the web catalog, select My apps. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
+In Android 1.0.23, open My apps. In the web catalog, select My apps. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
-Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.31 portable archive includes offline saving.
+Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.32 portable archive includes offline saving.
 
 ## Reproduce the portable release
 
