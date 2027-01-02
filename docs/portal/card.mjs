@@ -16,6 +16,15 @@ export async function readCard(m,pem,bytes){
  const key=await crypto.subtle.importKey('spki',decode(pem.replace(/-----[^-]+-----|\s/g,'')),'Ed25519',false,['verify']);
  if(await crypto.subtle.verify('Ed25519',key,decode(proof),message(m,card)))return card;
 }
+// The same reviewed payload is used for preview, capacity and final consent.
+export function reviewCardState({publicMode,description='',selected=0,prepared,failed=false}){
+ if(!publicMode)return {status:'hidden',blocked:false,card:null};
+ const text=description.trim();
+ if(selected&&(failed||selected>2||prepared&&prepared.images?.length!==selected))return {status:'invalid',blocked:true,card:null};
+ if(selected&&!prepared)return {status:'pending',blocked:true,card:null};
+ const images=selected?prepared.images:[];
+ return text||images.length?{status:'ready',blocked:false,card:{description:text,images}}:{status:'empty',blocked:false,card:null};
+}
 export async function preview(files,description){
  if(files.length>2)throw Error('Two screenshots maximum');
  const images=[];

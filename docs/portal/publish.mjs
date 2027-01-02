@@ -1,5 +1,5 @@
 import {inspectApk,apkReleaseHint} from './apk-info.mjs';
-import {preview,paint} from './card.mjs';
+import {preview,paint,reviewCardState} from './card.mjs';
 import {actions,saveChannel,clearChannels} from './dashboard.mjs';
 import {releaseTrack,releaseTrackProject} from './manifest-schema.mjs';
 import {publishSia,channelParts} from './sia-channel.mjs';
@@ -329,28 +329,36 @@ $('finish').onclick=async()=>{
   else say('Check approval in Sia and try again.','Comprueba la autorización en Sia y vuelve a intentarlo.');
  }
 };
-let draftCard,previewId=0;
+let draftCard,previewId=0,previewFailed=false;
+const currentCard=()=>reviewCardState({publicMode:isPublic(),description:$('cardText').value,selected:$('shots').files.length,prepared:draftCard,failed:previewFailed});
+function drawCard(state){
+ const status=$('cardStatus');status.dataset.state=state.status;
+ status.textContent=state.status==='pending'?t('Preparing screenshots…','Preparando capturas…'):state.status==='invalid'?t('Choose valid images or remove them.','Elige imágenes válidas o quítalas.'):state.status==='ready'?t('Preview ready · extra Sia storage included in total.','Vista previa lista · espacio extra incluido en el total.'):t('No preview added.','Sin ficha añadida.');
+ $('clearShots').hidden=!$('shots').files.length;
+ const target=$('preview');target.hidden=!state.card;paint(target,state.card||{description:'',images:[]});
+}
+$('clearShots').onclick=()=>{$('shots').value='';previewId++;draftCard=null;previewFailed=false;changeMode()};
 $('cardText').oninput=()=>changeMode();
 $('binaryOpt').onchange=()=>changeMode();
 $('shots').onchange=async()=>{
  const id=++previewId;
- draftCard=null;
- $('preview').replaceChildren();
- $('consent').checked=false;$('publish').disabled=true;
+ draftCard=null;previewFailed=false;
+ changeMode();
  try{
   const result=await preview([...$('shots').files],'');
   if(id!==previewId)return;
-  draftCard=result;paint($('preview'),result);changeMode();
+  draftCard=result;changeMode();
  }catch{
   if(id!==previewId)return;
-  $('shots').value='';changeMode();
+  previewFailed=true;changeMode();
   say('Choose up to two PNG, JPEG or WebP files, 8 MiB each.','Elige hasta dos PNG, JPEG o WebP de 8 MiB cada uno.');
  }
 };
 function changeMode(){
  $('appCard').hidden=!isPublic();
  say('','');
- const card=$('cardText').value.trim()||draftCard?.images.length;
+ const state=currentCard();drawCard(state);
+ const card=!!state.card;
  const review=binaryReviewPlan({fileBytes:file.size,publicMode:isPublic(),card,estimate:binaryBase?binaryEstimate:null,quota,checked:$('binaryOpt').checked});
  $('binaryOption').hidden=!review.eligible;
  $('binaryOpt').disabled=!review.available;
@@ -369,7 +377,7 @@ function changeMode(){
  }
  const {required,left}=review;
  $('summary').textContent=[amount(required)+t(' of Sia storage',' de espacio en Sia'),left<0n?t('Insufficient space','Falta espacio'):amount(Number(left))+t(' left after upload',' libres tras la subida')].join(' · ');
- $('consent').checked=false;$('consent').disabled=left<0n;$('publish').disabled=true;
+ $('consent').checked=false;$('consent').disabled=left<0n||state.blocked;$('publish').disabled=true;
  $('repoFields').hidden=!isPublic();
  $('recheck').hidden=left>=0n&&!(review.eligible&&!review.available);
 }
@@ -384,14 +392,13 @@ $('recheck').onclick=async()=>{
  }catch{say('Could not check storage. Try again.','No se pudo consultar el espacio. Vuelve a intentarlo.')}
  finally{$('recheck').disabled=$('shareMode').disabled=false}
 };
-$('consent').onchange=()=>{$('publish').disabled=started||!$('consent').checked};
+$('consent').onchange=()=>{$('publish').disabled=started||$('consent').disabled||!$('consent').checked||currentCard().blocked};
 $('publish').onclick=async()=>{
- if(started||!account||$('review').hidden||!$('consent').checked)return;
- const publicMode=isPublic();
- if(publicMode&&$('shots').files.length&&!draftCard){say('Wait for the preview.','Espera a la vista previa.');return}
- const description=$('cardText').value.trim();
- const card=publicMode&&(description||draftCard?.images.length)?{description,images:draftCard?.images||[]}:undefined;
- $('shots').disabled=$('cardText').disabled=true;
+ if(started||!account||$('review').hidden||$('consent').disabled||!$('consent').checked)return;
+ const publicMode=isPublic(),state=currentCard();
+ if(state.blocked){say('Finish the preview or remove the screenshots.','Termina la ficha o quita las capturas.');return}
+ const card=state.card||undefined;
+ $('shots').disabled=$('cardText').disabled=$('clearShots').disabled=true;
  $('shareMode').disabled=true;
  started=true;$('consent').disabled=$('publish').disabled=true;
  const warn=e=>{e.preventDefault();e.returnValue=true};
@@ -472,7 +479,7 @@ $('publish').onclick=async()=>{
    say('Public listing too long. Restart with shorter notes or file name. Nothing uploaded.','Ficha demasiado larga. Reinicia con un nombre o notas más cortos. No se subió nada.');return;
   }
   if(error?.code==='CAPACITY'&&typeof error.available==='bigint'){
-   quota=error.available;started=false;$('shots').disabled=$('cardText').disabled=false;$('shareMode').disabled=false;changeMode();
+   quota=error.available;started=false;$('shots').disabled=$('cardText').disabled=$('clearShots').disabled=false;$('shareMode').disabled=false;changeMode();
    return;
   }
   say('Publication stopped. Check storage in Sia before retrying. An uploaded file may still use space.','Publicación detenida. Revisa el almacenamiento en Sia antes de repetir. El archivo puede seguir ocupando espacio.');

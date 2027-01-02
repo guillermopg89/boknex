@@ -62,6 +62,7 @@ body:has(#trial[open]) #openCodes{display:none}
 #shareMode strong{font-weight:600}
 #shareMode:disabled label{cursor:default}
 #apkMeta{margin:10px 0;padding:10px;background:#10202a;border:1px solid #30434d;border-radius:12px}.apkRow{display:flex;align-items:center;gap:10px}.apkRow>div{min-width:0;overflow-wrap:anywhere}.apkRow strong,.apkRow small{display:block}.apkRow small,#apkStatus{font-size:12px;color:#b5cbd6;margin-top:3px}#apkStatus{margin-bottom:0}#apkIcon{object-fit:contain;flex:none;border-radius:10px;background:#20323a}
+#appCard{margin:12px 0;padding:12px;border:1px solid #405461;border-radius:12px;background:#101b22}#appCard label{margin:10px 0}#cardStatus{font-size:13px;color:#b9eedc;overflow-wrap:anywhere;flex:1}#cardStatus[data-state=invalid]{color:#ffb7a4}#appCard .cardControls{display:flex;align-items:center;gap:8px;justify-content:space-between}#appCard #clearShots{font-size:12px;background:none;color:#b9eedc;min-height:44px;padding:8px;max-width:45%}#appCard #preview{border:1px solid #335c52;background:#15232b;border-radius:12px;padding:9px;margin-top:8px;overflow-wrap:anywhere}#appCard #preview p{font-size:14px;margin:2px 0 8px}#appCard #preview img{vertical-align:top}
 </style>
 <header><a href="../catalogo/"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="11" fill="#133c39"/><path fill="#adf5cc" d="M8 9l10-5 10 5-10 5zM8 14l10 5 10-5v5l-10 5-10-5zM8 23l10 5 10-5v4l-10 5-10-5z"/></svg>Boknex</a><button id="lang"></button></header>
 <h1 data-i="Publish an app|Publicar una app"></h1><ol id="steps" aria-label="Boknex Studio"><li aria-current="step" data-i="File|Archivo"></li><li data-i="Access|Acceso"></li><li data-i="Review|Revisión"></li><li data-i="Done|Listo"></li></ol>
@@ -114,9 +115,9 @@ body:has(#trial[open]) #openCodes{display:none}
 <label id="binaryOption" hidden><input id="binaryOpt" type="checkbox" autocomplete="off"> <span data-i="Smaller updates when possible|Actualizaciones m&aacute;s peque&ntilde;as si es posible"></span></label>
 <p id="binaryEstimate" hidden role="status" aria-live="polite"></p>
 <button type="button" id="recheck" hidden data-i="Check space again|Volver a consultar espacio"></button>
-<div id="reviewAudience"></div><details id="appCard" hidden><summary data-i="App preview (+40 MiB)|Ficha de la app (+40 MiB)"></summary>
-<label><span data-i="Short description|Descripción breve"></span><input id="cardText" maxlength="140"></label>
-<label><span data-i="Up to 2 screenshots · 8 MiB each|Hasta 2 capturas · 8 MiB cada una"></span><input type="file" id="shots" multiple accept="image/png,image/jpeg,image/webp"></label><div id="preview"></div></details>
+<div id="reviewAudience"></div><details id="appCard" hidden><summary data-i="App preview (optional)|Ficha de la app (opcional)"></summary>
+<label><span data-i="Short description|Descripción breve"></span><input id="cardText" maxlength="140" autocomplete="off"></label>
+<label><span data-i="Up to 2 screenshots · 8 MiB each|Hasta 2 capturas · 8 MiB cada una"></span><input type="file" id="shots" multiple accept="image/png,image/jpeg,image/webp"></label><div class="cardControls"><span id="cardStatus" role="status" aria-live="polite"></span><button type="button" id="clearShots" hidden data-i="Remove screenshots|Quitar capturas"></button></div><div id="preview" hidden></div></details>
 <p id="repoFields" hidden data-i="Your catalog shows all public versions. Listings use 40 MiB each until removed.|Tu catálogo muestra todas las versiones públicas. Cada ficha ocupa 40 MiB hasta que la elimines."></p>
 
 <p id="resumeHint" data-i="Over 40 MiB? After an interruption, reopen this page in the same browser with the same account, project and file to resume saved parts. Check your Sia storage first.|¿Más de 40 MiB? Si se corta la subida, vuelve a esta página con el mismo navegador, cuenta, proyecto y archivo para recuperar los tramos guardados. Revisa antes el espacio en Sia."></p>
