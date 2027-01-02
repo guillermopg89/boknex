@@ -4,7 +4,7 @@
 
 [Browser guide and local checklist](https://guillermopg89.github.io/boknex/portal/pilot.html).
 
-Start with **Run local demo** in the browser guide: two synthetic signed files, exact reconstruction, payload savings and rejected corruption. No account or Sia connection; this is not adoption evidence. Then use your own files for the real pilot.
+Start with **Run local demo** in the browser guide: two synthetic signed files, exact reconstruction, payload savings and rejected corruption. No account or Sia connection; this is not adoption evidence. Use [Compare releases](https://guillermopg89.github.io/boknex/portal/estimate.html) to measure the dense patch for your own files (up to 32 MiB each), locally. This is potential transfer savings, not Sia quota savings, a signed update or real usage. Then use your own files for the real pilot.
 
 1. [Try Studio](https://guillermopg89.github.io/boknex/portal/publish.html?try). Choose your own non-sensitive test build, then **Continue with this file**. The check runs locally. The built-in example stays in the demo.
 2. Select **By link** (24 hours), then **Continue**. Check your Sia quota and any charges before publishing. Two files up to 40 MiB each require approximately 80 MiB of pinned storage by link. Stop if charges appear. Save your original access file and password separately and privately.
