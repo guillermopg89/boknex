@@ -1,5 +1,10 @@
 # Release notes
 
+## 2027-01-02 — Android 1.0.26 / Portable 1.0.35
+- Real TriNab screenshots, expandable gallery and compact native catalog controls.
+- Local binary estimate and publisher preview; verified native differential test harness.
+
+
 ## Android 1.0.25, Portable 1.0.34 and web (2027-01-02)
 
 - Verified native differential downloads with full-file fallback when no eligible base exists.

@@ -1,3 +1,4 @@
+import {renderGallery} from './gallery.mjs';
 import {beta,betaPackage,withBeta} from './beta.mjs';
 import {mountTransferStatus} from './download-progress.mjs';
 import {discover,topic} from './discover.mjs';
@@ -287,9 +288,9 @@ function display(){
     }catch{status.textContent=spanish?'No se pudo verificar. Reintenta.':'Verification failed. Retry.';transfer.finish(token,status.textContent,'error')}
     finally{window.removeEventListener('beforeunload',warnLeaving);el('language').disabled=false;downloading=btn.disabled=false}
    };
-   detail.append(create('p',spanish?'Adivina dónde se hizo cada foto.':'Guess where each photo was taken.'),status);
+   detail.append(create('p',spanish?'Encuentra la foto de una ciudad diferente.':'Find the photo from a different city.'),status);
    if(downloaded(a)&&!update)btn.textContent=spanish?'Volver a descargar':'Download again';
-  }else if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);if(release&&a.id!==demoId)renderReleaseHistory(detail,localStorage,release,a===beta?betaReleasePin:item.identity?.fingerprint,spanish);card.prepend(detail);card.append(star);el('apps').append(card);
+  }else if(item){attachDownload(detail,item,a.id,card,appTitle(a))}else detail.append(create('p',translate(a.description)));detail.append(controls);if(a===beta)renderGallery(detail,release,spanish);if(release&&a.id!==demoId)renderReleaseHistory(detail,localStorage,release,a===beta?betaReleasePin:item.identity?.fingerprint,spanish);card.prepend(detail);card.append(star);el('apps').append(card);
  }
 }
 async function refresh(quiet=false){

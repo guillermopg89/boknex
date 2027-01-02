@@ -12,7 +12,7 @@ export function localStudio(){
   if(path==='/')path='/boknex/portal/publish.html';
   if(['/boknex/portal/','/boknex/catalogo/','/boknex/android/'].includes(path))path+='index.html';
   const lib=path.match(/^\/boknex\/portal\/vendor\/((?:dist|wasm)\/[a-zA-Z0-9_-]+\.(?:js|wasm))$/);
-  const asset=path.match(/^\/boknex\/((?:portal|catalogo|android)\/(?:hash\/)?[a-zA-Z0-9_-]+\.(?:html|mjs|js)|android\/Boknex-[0-9.]+[.]apk|catalogo\/trinab[.]png|built-on-sia.png|licenses.txt)$/);
+  const asset=path.match(/^\/boknex\/((?:portal|catalogo|android)\/(?:hash\/)?[a-zA-Z0-9_-]+\.(?:html|mjs|js)|android\/Boknex-[0-9.]+[.]apk|catalogo\/trinab[.]png|catalogo\/trinab-(?:en|es)-(?:home|answer|training)[.]png|built-on-sia.png|licenses.txt)$/);
   if(!lib&&!asset)return deny();
   try{
    let bytes=await readFile(lib?join(docs,'portal/vendor',lib[1]):join(docs,asset[1]));

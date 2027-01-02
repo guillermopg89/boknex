@@ -2,7 +2,7 @@
 
 [Publish from Studio or the CLI · updates and CI](PUBLISH.md)
 
-[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.25 · Signed APK via Sia. The browser checks the release signature and SHA-256 before saving. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
+[Download Boknex for Android](https://guillermopg89.github.io/boknex/android/) · 1.0.26 · Signed APK via Sia. The browser checks the release signature and SHA-256 before saving. Android 9+ with current WebView. Download signed catalog files from Sia inside the app. [View public Sia storage](https://guillermopg89.github.io/boknex/catalogo/network.html). This release installs separately from internal builds.
 
 [Android source and build instructions](android/README.md)
 
@@ -98,9 +98,9 @@ In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. 
 
 [Recovery checklist, trusted checksums and end-to-end rehearsal](RECOVERY.md).
 
-**Start without GitHub Pages.** From a trusted copy of Boknex for Android, tap the share icon and choose a nearby device. Android shares the installed APK only. To save a fresh copy from Sia, use My apps → Options → Save Boknex installer. To update Boknex, select My apps → Check for updates and open the verified APK in Files. The recipient decides whether to install it. Alternatively, copy [Boknex-Start.html](https://guillermopg89.github.io/boknex/Boknex-Start.html) (SHA-256 660d25da9211efe515322f42f3cf8c9955b65007a2d6830bc493679c3087e4de) from the Portable docs folder to another computer, open it in Chrome and choose Android or Portable. The launcher includes the Sia SDK. It needs internet access to Sia and verifies the publisher signature and file digest before saving. Only use a launcher received from a trusted source.
+**Start without GitHub Pages.** From a trusted copy of Boknex for Android, tap the share icon and choose a nearby device. Android shares the installed APK only. To save a fresh copy from Sia, use My apps → Options → Save Boknex installer. To update Boknex, select My apps → Check for updates and open the verified APK in Files. The recipient decides whether to install it. Alternatively, copy [Boknex-Start.html](https://guillermopg89.github.io/boknex/Boknex-Start.html) (SHA-256 5f25a5e452b724b0045a38b2360a9c1d2e0c29e541058db0ab3b0fd2fb43028d) from the Portable docs folder to another computer, open it in Chrome and choose Android or Portable. The launcher includes the Sia SDK. It needs internet access to Sia and verifies the publisher signature and file digest before saving. Only use a launcher received from a trusted source.
 
-Download [Boknex Portable 1.0.34 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 32e1b606bfb627607df75cb75e39f0f8b301e8924da372f20419a231b96cf17d). The ZIP includes Studio, catalog, licenses and the signed 1.0.25 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
+Download [Boknex Portable 1.0.35 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 2608faa27cbfd0e822aa9f02d12328ba3a291266d3992e341d02d7b8e047fa3c). The ZIP includes Studio, catalog, licenses and the signed 1.0.26 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
 ```sh
 node src/local-studio.mjs
@@ -120,13 +120,13 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 ## Independent catalogs and offline use
 
-In Android 1.0.25, open My apps. In the web catalog, select My apps. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
+In Android 1.0.26, open My apps. In the web catalog, select My apps. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
-Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and eligible files from the signed curated feed in this browser. Separate beta downloads, new versions and publisher feeds require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.34 portable archive includes offline saving.
+Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and eligible files from the signed curated feed in this browser. Separate beta downloads, new versions and publisher feeds require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.35 portable archive includes offline saving.
 
 ## Reproduce the portable release
 
-With Node 24, Git and JDK 17 installed, run `node src/build-portable.mjs` from the repository root. For a byte-identical rebuild of Portable 1.0.34, use [the release commit](https://github.com/guillermopg89/boknex/tree/portable-1.0.34) rather than subsequent web or documentation changes. In the extracted folder, open `Publish.cmd` to go straight to Studio or `Start Boknex.cmd` for the catalog. Paste a Boknex download or update link in the local catalog search field and choose Open. The browser checks the signed package locally without visiting the original host. Fresh Sia downloads still need a working indexer. The builder reads the signed Android manifest, checks the APK digest and excludes historical APKs. Run `node --test` for the JavaScript suite.
+With Node 24, Git and JDK 17 installed, run `node src/build-portable.mjs` from the repository root. For a byte-identical rebuild of Portable 1.0.35, use [the release commit](https://github.com/guillermopg89/boknex/tree/portable-1.0.35) rather than subsequent web or documentation changes. In the extracted folder, open `Publish.cmd` to go straight to Studio or `Start Boknex.cmd` for the catalog. Paste a Boknex download or update link in the local catalog search field and choose Open. The browser checks the signed package locally without visiting the original host. Fresh Sia downloads still need a working indexer. The builder reads the signed Android manifest, checks the APK digest and excludes historical APKs. Run `node --test` for the JavaScript suite.
 
 To exercise the native save code without a phone, compile and run:
 

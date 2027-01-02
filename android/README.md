@@ -1,4 +1,4 @@
-# Boknex for Android 1.0.25
+# Boknex for Android 1.0.26
 
 The recipient keeps download progress when switching tabs or searching. An update is offered only for an older installed TriNab with the exact expected signing certificate. A saved APK still requires manual installation.
 

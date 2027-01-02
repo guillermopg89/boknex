@@ -1,3 +1,4 @@
+import {renderGallery} from './gallery.mjs';
 import {beta,betaPackage,withBeta,betaUpdateAvailable} from './beta.mjs';
 import {discover,topic} from './discover.mjs';
 import {betaReleasePin,formatReleaseSize,recordReleaseReceipt,renderReleaseHistory} from './release-info.mjs';
@@ -160,7 +161,10 @@ function display(){
 
  const pending=refreshUpdates();
  const android=a=>a.category==='Android'||a.source==='play'||available.get(a.id)?.manifest.details?.platform==='android';
- const eligible=withBeta(data.apps).filter(a=>a===beta||a.id===demoId||available.has(a.id)&&sources.has(a.id)&&Date.parse(sources.get(a.id))>Date.now()).filter(a=>a.id!==demoId&&(filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id)));
+ const catalog=withBeta(data.apps).filter(a=>a.id!==demoId&&(a===beta||available.has(a.id)&&sources.has(a.id)&&Date.parse(sources.get(a.id))>Date.now()));
+ const both=catalog.some(android)&&catalog.some(a=>!android(a));
+ document.querySelector('.filters').hidden=!both&&!['play','github','stars'].includes(filter);
+ const eligible=catalog.filter(a=>filter==='updates'&&pending.includes(a.id)||filter==='all'||filter===(android(a)?'play':a.source)||filter==='play'&&available.get(a.id)?.manifest.details?.platform==='any'||filter==='stars'&&favorites.has(a.id));
  const {items,suggestion}=discover(eligible,q,translate,android,demoId,a=>a===beta?betaPackage.envelope.manifest:available.get(a.id)?.manifest);
  el('apps').replaceChildren();el('heading').textContent=filter==='updates'?translate('Actualizaciones'):filter==='stars'?translate('Favoritas'):q?translate('Resultados'):translate('Aplicaciones');
  el('count').textContent=items.length+' '+(items.length===1?translate('ficha'):translate('fichas'));
@@ -217,7 +221,8 @@ function display(){
    }
    if(betaUpdate){const open=create('button',spanish?'Abrir':'Open');open.className='secondary';open.onclick=()=>PrivateStage.openApp(a.id);controls.append(open)}
    const m=betaPackage.envelope.manifest;
-   detail.append(create('p',version&&!betaUpdate?(spanish?'Ya instalada':'Already installed'):(betaUpdate?(spanish?'Nueva versión · ':'New version · '):'')+m.version+' · '+formatReleaseSize(m.artifact.bytes)+' · Sia'),controls,status);
+   if(betaUpdate)detail.append(create('p',(spanish?'Nueva versión · ':'New version · ')+m.version));
+   detail.append(controls,status,create('p',spanish?'Encuentra la foto de una ciudad diferente.':'Find the photo from a different city.'));
   }else if(version){
    detail.append(controls);
    const more=create('details','');more.className='more';
@@ -229,7 +234,7 @@ function display(){
   }else{
    if(item)attachDownload(detail,item,a.id);else detail.append(create('p',translate(a.description)));
    (detail.querySelector('.more')||detail).append(controls);
-  }if(release)renderReleaseHistory(detail,localStorage,release,a===beta?betaReleasePin:item.identity?.fingerprint,spanish);card.append(detail,star);
+  }if(a===beta)renderGallery(detail,release,spanish);if(release)renderReleaseHistory(detail,localStorage,release,a===beta?betaReleasePin:item.identity?.fingerprint,spanish);card.append(detail,star);
   const action=create('button',betaUpdate?(spanish?'Actualizar':'Update'):version?(spanish?'Abrir':'Open'):a===beta?(spanish?'Descargar':'Download'):(spanish?'Ver':'View'));
   action.className='primaryAction';action.type='button';
   action.setAttribute('aria-label',action.textContent+' '+a.name);

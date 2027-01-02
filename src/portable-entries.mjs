@@ -1,1 +1,1 @@
-export function portableCatalogEntry(path){return path==="docs/catalogo/trinab.png"||/^docs\/catalogo\/[\w-]+\.(?:html|mjs|js)$/.test(path)}
+export function portableCatalogEntry(path){return path==="docs/catalogo/trinab.png"||/^docs\/catalogo\/trinab-(?:en|es)-(?:home|answer|training)[.]png$/.test(path)||/^docs\/catalogo\/[\w-]+\.(?:html|mjs|js)$/.test(path)}

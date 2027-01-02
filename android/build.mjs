@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join,resolve} from 'node:path';
+import {galleryAssets} from '../docs/catalogo/gallery.mjs';
 const src='android',jdk=process.env.JAVA_HOME,sdk=process.env.ANDROID_SDK_ROOT;
 const tools=join(sdk,'build-tools',fs.existsSync(join(sdk,'build-tools','36.1.0','lib','d8.jar'))?'36.1.0':'35.0.1'),platform=join(sdk,'platforms','android-36','android.jar');
 const run=(exe,...args)=>execFileSync(exe,args,{encoding:'utf8',windowsHide:true});
@@ -25,7 +26,7 @@ for(const [path,digest] of pins){
  fs.writeFileSync(f('payload/assets/vendor/'+path),body);
 }
 fs.copyFileSync('docs/licenses.txt',f('payload/assets/licenses.txt'));
-for(const name of ['release-info.mjs','trinab.png'])fs.copyFileSync('docs/catalogo/'+name,f('payload/assets/'+name));
+for(const name of ['release-info.mjs','trinab.png','gallery.mjs',...galleryAssets])fs.copyFileSync('docs/catalogo/'+name,f('payload/assets/'+name));
 for(const name of ['beta','discover','blocks','reader-route','activity','download-progress','transfer','sdk','sia-index','following','offline','sia-channel','package-check','native-delta','binary-offer-verify','extra']){
  const path=['sdk','sia-channel','package-check','native-delta','binary-offer-verify','extra'].includes(name)?'docs/portal/':'docs/catalogo/';
  const body=fs.readFileSync(path+name+'.mjs','utf8').replaceAll('../portal/','./').replaceAll('./manifest-schema.mjs','./manifest.mjs').replaceAll('./download.js','./download.mjs').replaceAll('./listings.js','./listings.mjs').replaceAll('./manifest.js','./manifest.mjs');

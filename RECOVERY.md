@@ -4,10 +4,10 @@ Keep one trusted copy of **Boknex-Start.html** on a USB drive, in your downloads
 
 ## Save the first copy now
 
-For the Android 1.0.25 / Portable 1.0.34 release (2027-01-02), the launcher is 2838237 bytes:
+For the Android 1.0.26 / Portable 1.0.35 release (2027-01-02), the launcher is 2838237 bytes:
 
 ```
-660d25da9211efe515322f42f3cf8c9955b65007a2d6830bc493679c3087e4de  Boknex-Start.html
+5f25a5e452b724b0045a38b2360a9c1d2e0c29e541058db0ab3b0fd2fb43028d  Boknex-Start.html
 ```
 
 Obtain the checksum independently from the file or a sender you already trust. A checksum delivered with an untrusted executable does not establish its authenticity. Use the checksum for this specific release, not to reject a legitimate later release with a different trusted checksum.
