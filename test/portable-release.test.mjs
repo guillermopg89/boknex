@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {portablePackage} from '../docs/portal/portable.mjs';
 import {release} from '../docs/android/release.mjs';
 import {inspectPackage,decodePackage} from '../docs/portal/receive.mjs';
@@ -29,4 +30,11 @@ test('Android follows the signed Portable publisher and offers the current ZIP',
  assert.equal(pin,fingerprint);
  assert.equal(project,manifest.project);
  assert.ok(source.includes('resolveSia(portableChannel,localStorage)'));
+});
+
+test('README standalone launcher digest matches the actual published file',async()=>{
+ const launcher=await readFile(new URL('../docs/Boknex-Start.html',import.meta.url));
+ const doc=await readFile(new URL('../README.md',import.meta.url),'utf8');
+ const published=doc.match(/Boknex-Start[.]html\]\([^)]*\) \(SHA-256 ([a-f0-9]{64})\)/)?.[1];
+ assert.equal(published,createHash('sha256').update(launcher).digest('hex'));
 });

@@ -22,7 +22,7 @@ For real Sia transfers, follow the [private setup instructions](PILOT.md#check-y
 
 ## Scope
 
-This independent Apache-2.0 preview includes the command-line reader, the browser demo, catalog and public review tools. Studio prepares local drafts and verifies signed submissions. The [Sia publishing preview](https://guillermopg89.github.io/boknex/portal/publish.html) signs in the browser after checking the uploaded bytes. It loads the bundled Sia SDK 0.2.0 with integrity checks. Keep your encrypted .boknex file and password separate and private. Use the same identity and increase the release number for updates. Check your account terms before approving transfers. Link sharing expires after 24 hours. Public catalog releases last 30 days. Stored files may still use quota after expiry or an interrupted transfer. Keep the tab open until you save the signed package. Network uploads do not resume after closing the tab. The public catalog offers verified HTTPS downloads and a [direct Sia copy of Reader](https://guillermopg89.github.io/boknex/catalogo/reader-sia.html). See the [delivery test and reproduction steps](SIA-DELIVERY.md). The optional CLI transport reads directly from Sia. The private Android candidate and signing credentials are excluded.
+This independent Apache-2.0 project includes the command-line reader, browser Studio, catalog, Android app and Portable distribution. Studio checks uploaded bytes before signing a release and uses the bundled integrity-checked Sia SDK 0.2.0. Keep your encrypted .boknex file and password separate and private. Use the same identity and increase the release number for updates. Check your account terms before approving transfers. Link sharing expires after 24 hours; public catalog releases last 30 days. Stored files may still use quota after expiry or interruption. Keep the tab open until you save the signed package; larger uploads may reuse sealed checkpoints as described below. Explore shows apps available through Sia, and the [Reader sample](https://guillermopg89.github.io/boknex/catalogo/demo.html) is separate. See the [delivery test and reproduction steps](SIA-DELIVERY.md). The optional CLI transport reads directly from Sia. Private builds and signing credentials are excluded.
 
 The QR encoder under docs/portal is MIT licensed. See docs/portal/NOTICE.txt.
 
@@ -54,7 +54,7 @@ Apache-2.0. See LICENSE.
 
 [Request review of a signed public release](REVIEW.md)
 
-The “Built on Sia” badge is the unchanged light primary PNG from the [Sia Foundation brand guidelines](https://docs.sia.tech/miscellaneous/sia-brand-guidelines). Its use indicates integration only. The badge is excluded from the software license.
+The “Built on Sia” badge is the unchanged light primary PNG from the [Sia Foundation brand guidelines](https://docs.sia.tech/miscellaneous/sia-brand-guidelines). Its use indicates integration only. Boknex is an independent project, not an official Sia Foundation application or an endorsed project. The badge is excluded from the software license.
 
 ## Desktop catalog and updates
 
@@ -96,7 +96,7 @@ Links from earlier versions also open the download screen. The fragment is clear
 
 In Studio choose **Publish in my Sia catalog**. A public release lasts 30 days. Each signed listing uses an extra 40 MiB of pinned quota and remains until removed. Keep your signing key and Sia account. Use the same project ID and increase the sequence to update an existing link. A project link also grants read access to that publisher's public catalog. Use the default 24-hour transfer for a one-off file. Treat any link as a read capability.
 
-**Start without GitHub Pages.** From a trusted copy of Boknex for Android, tap the share icon and choose a nearby device. Android shares the installed APK only. To save a fresh copy from Sia, use My apps → Options → Save Boknex installer. To update Boknex, select My apps → Check for updates and open the verified APK in Files. The recipient decides whether to install it. Alternatively, copy [Boknex-Start.html](https://guillermopg89.github.io/boknex/Boknex-Start.html) (SHA-256 a76adb56151d13184af0bfb165dd72ee010ba8a9ee7f5b97b98a2359dd4120b6) from the Portable docs folder to another computer, open it in Chrome and choose Android or Portable. The launcher includes the Sia SDK. It needs internet access to Sia and verifies the publisher signature and file digest before saving. Only use a launcher received from a trusted source.
+**Start without GitHub Pages.** From a trusted copy of Boknex for Android, tap the share icon and choose a nearby device. Android shares the installed APK only. To save a fresh copy from Sia, use My apps → Options → Save Boknex installer. To update Boknex, select My apps → Check for updates and open the verified APK in Files. The recipient decides whether to install it. Alternatively, copy [Boknex-Start.html](https://guillermopg89.github.io/boknex/Boknex-Start.html) (SHA-256 4f06223f07e268eec3dc74c84d0daa72ee2245e9ec5acad6d97c9a5935880e5f) from the Portable docs folder to another computer, open it in Chrome and choose Android or Portable. The launcher includes the Sia SDK. It needs internet access to Sia and verifies the publisher signature and file digest before saving. Only use a launcher received from a trusted source.
 
 Download [Boknex Portable 1.0.33 via Sia](https://guillermopg89.github.io/boknex/portal/receive.html?portable) (SHA-256 d2188ee944d2e462b04943eab9ca7ed1dbffc2883c378846de8a26987d9dce6e). The ZIP includes Studio, catalog, licenses and the signed 1.0.24 APK. On Windows with Node 24, extract the archive and open `Start Boknex.cmd`. Extract it and run this command from the extracted directory or a checkout with Node 24:
 
@@ -108,7 +108,7 @@ Open http://127.0.0.1:4176/boknex/portal/publish.html and paste a #sia= code or 
 
 The curated catalog polls the Sia share for signed snapshots. The initial v5 object is pinned by digest. For each later revision, serialize the three public v2 documents in listings, downloads, sources order using JSON.stringify. Sign signingBytes({revision,bytes,sha256}) from docs/catalogo/sia-index.mjs with the current catalog key (Ed25519). Store those three fields and the base64 signature in UTF-8 JSON object metadata. Pin, share under the same catalog key and read back with a fresh client. Retain the initial object for older clients. Rotate the bootstrap share before 2027-06-26 and renew releases before their respective deadlines. Cached copies remain subject to digest, signature and expiry checks.
 
-Decentralization limits: the indexer is sia.storage. Curated listings require operator review. GitHub hosts the public web interface, source, optional HTTPS copies including the APK and some legacy tools. Hosted pages and Android include the integrity-checked SDK. Play listings open externally. The local Sia path works without GitHub or jsDelivr after setup.
+Decentralization limits: the indexer is sia.storage. Curated listings require operator review. GitHub hosts the public web interface, source, optional HTTPS copies including the APK and some legacy tools. Hosted pages and Android include the integrity-checked SDK. Store-only links are not listed in Explore. The local Sia path works without GitHub or jsDelivr after setup.
 
 ## Adoption evidence
 
@@ -120,11 +120,11 @@ Maintainers review external reports before applying the usage-reviewed label. Ex
 
 In Android 1.0.24, open My apps. In the web catalog, select My apps. Select **My catalogs** and paste a public publisher catalog link. Following stores its read capability in this browser. Open the saved entry to fetch signed releases directly. Only follow publishers you trust. Remove an entry to forget its link.
 
-Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and current Sia files in this browser. Play links, new versions and publisher feeds still require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.33 portable archive includes offline saving.
+Choose **Save offline** while connected. Wait for the verified count before disconnecting. This stores the catalog interface and eligible files from the signed curated feed in this browser. Separate beta downloads, new versions and publisher feeds require connectivity. Expiry checks apply offline. Clearing browser data or storage eviction can remove saved copies. The 1.0.33 portable archive includes offline saving.
 
 ## Reproduce the portable release
 
-With Node 24, Git and JDK 17 installed, run `node src/build-portable.mjs` from the repository root. This builds the current Portable release with the signed APK. In the extracted folder, open `Publish.cmd` to go straight to Studio or `Start Boknex.cmd` for the catalog. Paste a Boknex download or update link in the local catalog search field and choose Open. The browser checks the signed package locally without visiting the original host. Fresh Sia downloads still need a working indexer. The builder reads the signed Android manifest, checks the APK digest and excludes historical APKs. Run `node --test` for the JavaScript suite.
+With Node 24, Git and JDK 17 installed, run `node src/build-portable.mjs` from the repository root. For a byte-identical rebuild of Portable 1.0.33, use [the release commit](https://github.com/guillermopg89/boknex/tree/7c5dab7a031a900a24d101ca5662ce58c21ec5ee) rather than subsequent web or documentation changes. In the extracted folder, open `Publish.cmd` to go straight to Studio or `Start Boknex.cmd` for the catalog. Paste a Boknex download or update link in the local catalog search field and choose Open. The browser checks the signed package locally without visiting the original host. Fresh Sia downloads still need a working indexer. The builder reads the signed Android manifest, checks the APK digest and excludes historical APKs. Run `node --test` for the JavaScript suite.
 
 To exercise the native save code without a phone, compile and run:
 
@@ -137,7 +137,7 @@ Append a file path and its SHA-256 digest to the Java command for a real disk ro
 
 ### Check the local catalog without GitHub
 
-From a checkout with Node 24 and Chrome, run `node src/check-independent.mjs`. Set `CHROME_PATH` if Chrome is outside its standard Windows location. This uses a fresh temporary profile, blocks GitHub and jsDelivr in the test tab, opens Studio and checks both current catalog downloads via Sia (about 33 MB of payload). The final JSON compares verified browser counters with signed catalog sizes and reports pinned storage. Downloads stay in memory. This requires internet and sia.storage. It does not test a first install, publishing, Google Play, or external adoption.
+From a checkout with Node 24 and Chrome, run `node src/check-independent.mjs`. Set `CHROME_PATH` if Chrome is outside its standard Windows location. This uses a fresh temporary profile, blocks GitHub and jsDelivr, opens Studio and verifies the curated Reader sample via Sia. Run `node src/check-trinab.mjs` separately to verify the current TriNab beta and catalog download route without installing it. Downloads stay in memory. These checks require internet and sia.storage and do not demonstrate external adoption.
 
 ### First release in Studio
 
